@@ -1,8 +1,19 @@
+import type { ReactNode } from "react"
+import Link from "next/link"
 import { SiteFooter } from "@/components/site-footer"
 
 export const metadata = {
   title: "ÁSZF | Matrózkereső",
   description: "A Matrózkereső platform Általános Szerződési Feltételei.",
+}
+
+function Section({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className="mt-8 space-y-2 text-sm leading-6 text-foreground">
+      <h2 className="text-base font-semibold">{title}</h2>
+      {children}
+    </section>
+  )
 }
 
 export default function AszfPage() {
@@ -11,93 +22,155 @@ export default function AszfPage() {
       <main className="mx-auto w-full max-w-4xl flex-1 px-4 py-10 sm:px-6 sm:py-14">
         <article className="rounded-2xl border border-border bg-card p-6 shadow-sm sm:p-8">
           <h1 className="text-3xl font-bold tracking-tight text-foreground">Általános Szerződési Feltételek</h1>
-          <p className="mt-2 text-sm text-muted-foreground">Hatályos: 2026.06.19.</p>
+          <p className="mt-2 text-sm text-muted-foreground">Hatályos: 2026.11.29.</p>
 
-          <section className="mt-8 space-y-2 text-sm leading-6 text-foreground">
-            <h2 className="text-base font-semibold">1. Szolgáltató adatai</h2>
-            <p>Név: Herkó Dániel</p>
-            <p>Nyilvántartási szám: 58237485</p>
-            <p>Székhely: 1137 Budapest XIII., Angyalföldi út 5.</p>
-            <p>Adószám: 43925346-1-41</p>
-            <p>E-mail: matrozkereso@gmail.com</p>
-          </section>
-
-          <section className="mt-8 space-y-2 text-sm leading-6 text-foreground">
-            <h2 className="text-base font-semibold">2. Az ÁSZF hatálya</h2>
+          <Section title="1. A szolgáltató">
+            <div className="space-y-1">
+              <p>Herkó Dániel egyéni vállalkozó (a továbbiakban: Szolgáltató)</p>
+              <p>Nyilvántartási szám: 58237485</p>
+              <p>Székhely: 1137 Budapest XIII., Angyalföldi út 5.</p>
+              <p>Adószám: 43925346-1-41</p>
+              <p>E-mail: matrozkereso@gmail.com</p>
+            </div>
             <p>
-              Jelen ÁSZF a Matrózkereső platform (a továbbiakban: Platform) használatára vonatkozik. A Platform
-              használatával a felhasználó elfogadja jelen feltételeket.
+              Tárhelyszolgáltató: Vercel Inc., 440 N Barranca Ave #4133, Covina, CA 91723, USA; privacy@vercel.com;
+              vercel.com
             </p>
-          </section>
+          </Section>
 
-          <section className="mt-8 space-y-2 text-sm leading-6 text-foreground">
-            <h2 className="text-base font-semibold">3. A szolgáltatás leírása</h2>
-            <p>
-              A Platform célja kapitányok és legénységi tagok kapcsolatba hozása. A Platform hirdetési, jelentkezési és
-              kommunikációs felületet biztosít, de nem fele a felhasználók között létrejövő külön megállapodásoknak.
-            </p>
-          </section>
-
-          <section className="mt-8 space-y-2 text-sm leading-6 text-foreground">
-            <h2 className="text-base font-semibold">4. Regisztráció és fiókhasználat</h2>
-            <p>A felhasználó köteles valós adatokat megadni és azokat naprakészen tartani.</p>
-            <p>A felhasználó felelős a fiókjához tartozó hozzáférési adatok biztonságáért.</p>
-            <p>A Szolgáltató jogosult a szabályszegő fiókok korlátozására vagy törlésére.</p>
-          </section>
-
-          <section className="mt-8 space-y-2 text-sm leading-6 text-foreground">
-            <h2 className="text-base font-semibold">5. Hirdetések és jelentkezések szabályai</h2>
-            <p>A közzétett hirdetéseknek valós, pontos és jogszerű információkat kell tartalmazniuk.</p>
-            <p>Tilos jogsértő, sértő, megtévesztő vagy másokat veszélyeztető tartalmat közzétenni.</p>
-            <p>
-              A felhasználók egymás felé tett nyilatkozataikért és a közöttük létrejövő együttműködésekért teljes
-              felelősséggel tartoznak.
-            </p>
-          </section>
-
-          <section className="mt-8 space-y-2 text-sm leading-6 text-foreground">
-            <h2 className="text-base font-semibold">6. Tiltott magatartások</h2>
-            <p>Tilos különösen:</p>
-            <ul className="list-disc pl-6">
-              <li>hamis személyazonossággal regisztrálni vagy más adatait jogosulatlanul használni,</li>
-              <li>a Platform működését akadályozni vagy automatizált visszaélést végezni,</li>
-              <li>jogsértő, gyűlöletkeltő, zaklató vagy obszcén tartalmat közzétenni.</li>
+          <Section title="2. Fogalmak">
+            <ul className="list-disc space-y-1 pl-6">
+              <li>Platform: a www.matrozkereso.com weboldal és szolgáltatásai.</li>
+              <li>Felhasználó: aki a Platformon regisztrált.</li>
+              <li>Kapitány: az a Felhasználó, aki hajót vett fel a Platformra, és ahhoz eseményeket, hirdetéseket, csapatot szervez.</li>
+              <li>Csapattag: az a Felhasználó, aki elfogadta egy kapitány meghívását a hajó csapatába.</li>
+              <li>Hirdetés: szabad hely meghirdetése egy alkalomra vagy egy szezonra, amelyre más Felhasználók jelentkezhetnek.</li>
+              <li>Esemény: a hajó programja (verseny, edzés vagy egyéb), amelyre a csapattagok jelezhetik a részvételüket.</li>
             </ul>
-          </section>
+          </Section>
 
-          <section className="mt-8 space-y-2 text-sm leading-6 text-foreground">
-            <h2 className="text-base font-semibold">7. Felelősségkorlátozás</h2>
+          <Section title="3. A szolgáltatás">
             <p>
-              A szolgáltatás "adott állapotban" érhető el. A Szolgáltató nem vállal felelősséget a Platform átmeneti
-              kieséséért, a felhasználók által közzétett tartalmakért, valamint a felhasználók közötti vitákért.
+              A Platform segít a kapitányoknak és a vitorlázóknak egymásra találni és csapatot szervezni: hirdetéseket,
+              jelentkezéseket, csapatokat, eseményeket, részvételi visszajelzéseket és értesítéseket kezel.
             </p>
-          </section>
-
-          <section className="mt-8 space-y-2 text-sm leading-6 text-foreground">
-            <h2 className="text-base font-semibold">8. Adatkezelés</h2>
+            <p>A Platform használata jelenleg ingyenes.</p>
             <p>
-              A személyes adatok kezelése a külön Adatkezelési Tájékoztató alapján történik. A Platform használatával a
-              felhasználó tudomásul veszi az adatkezelési szabályokat.
+              A Szolgáltató csak a felületet biztosítja. Nem szervez vitorlázást, és nem részese a Felhasználók között
+              létrejövő megállapodásoknak (például a közös vitorlázásnak, a költségek megosztásának vagy a nevezésnek).
             </p>
-          </section>
+          </Section>
 
-          <section className="mt-8 space-y-2 text-sm leading-6 text-foreground">
-            <h2 className="text-base font-semibold">9. ÁSZF módosítása</h2>
+          <Section title="4. Regisztráció és fiók">
             <p>
-              A Szolgáltató jogosult jelen ÁSZF-et egyoldalúan módosítani. A módosítás a Platformon történő közzététel
-              napjától hatályos, kivéve ha a Szolgáltató eltérően rendelkezik.
+              A Platformot csak 18. életévét betöltött személy használhatja. A regisztrációval a Felhasználó kijelenti, hogy
+              elmúlt 18 éves.
             </p>
-          </section>
+            <p>A Felhasználó köteles valós adatokat megadni és azokat naprakészen tartani. Egy személy egy fiókot használhat.</p>
+            <p>A fiókhoz tartozó hozzáférési adatok titokban tartásáért a Felhasználó felel.</p>
+            <p>
+              A Felhasználó a fiókját a Profilom oldalon bármikor törölheti. A törléssel az adatai a Platformról törlődnek,
+              az adatkezelési tájékoztatóban leírtak szerint.
+            </p>
+          </Section>
 
-          <section className="mt-8 space-y-2 text-sm leading-6 text-foreground">
-            <h2 className="text-base font-semibold">10. Irányadó jog, jogvita</h2>
+          <Section title="5. Hirdetések, jelentkezések és csapatok">
+            <p>A hirdetések és az események adatainak valósnak és pontosnak kell lenniük.</p>
+            <p>
+              Jelentkezéskor a kapitány látja a jelentkező profiladatait és elérhetőségét. A jelentkezésről a kapitány dönt,
+              és elfogadáskor megoszthatja a saját elérhetőségét. Az elfogadás az adott alkalomra szól, nem jelent
+              csapattagságot.
+            </p>
+            <p>
+              Csapatba a kapitány meghívással vehet fel tagot. A csapattagok látják egymás nevét, posztját és elérhetőségét,
+              valamint az eseményekre adott válaszokat. A csapattag bármikor kiléphet a csapatból, és a kapitány bármikor
+              eltávolíthat egy tagot.
+            </p>
+            <p>
+              A Platformon megismert elérhetőséget csak a közös vitorlázással kapcsolatos kapcsolattartásra szabad használni.
+              Tilos más célra (például reklámra) felhasználni vagy másnak továbbadni.
+            </p>
+          </Section>
+
+          <Section title="6. Biztonság a vízen és felelősség">
+            <p>A vitorlázás kockázatos tevékenység. Mindenki a saját felelősségére vesz részt egy eseményen.</p>
+            <p>
+              A hajó biztonságos üzemeltetéséért a kapitány felel: a jogszabályok szerinti képesítésért, a hajó műszaki
+              állapotáért, a kötelező felszerelésekért és biztosításokért, valamint azért, hogy az időjárás ismeretében
+              döntsön az indulásról.
+            </p>
+            <p>
+              A Szolgáltató nem ellenőrzi a Felhasználók képesítését, tapasztalatát és személyazonosságát, sem a hajók
+              állapotát, felszereltségét és biztosítását. Ezekről a Felhasználók egymással egyeztessenek.
+            </p>
+            <p>
+              A Platformon megjelenő időjárási adatok tájékoztató jellegűek, és nem helyettesítik a hivatalos előrejelzést
+              és a viharjelzést.
+            </p>
+          </Section>
+
+          <Section title="7. Tiltott magatartások">
+            <p>Tilos különösen:</p>
+            <ul className="list-disc space-y-1 pl-6">
+              <li>hamis személyazonossággal regisztrálni vagy más adatait jogosulatlanul használni,</li>
+              <li>jogsértő, megtévesztő, sértő, zaklató, gyűlöletkeltő vagy obszcén tartalmat közzétenni,</li>
+              <li>a Platformot reklámra, kéretlen üzenetek küldésére vagy a vitorlázáshoz nem kapcsolódó kereskedelmi célra használni,</li>
+              <li>a Platform működését akadályozni, automatizált eszközzel adatokat gyűjteni vagy egyéb visszaélést elkövetni.</li>
+            </ul>
+          </Section>
+
+          <Section title="8. Bejelentés és moderálás">
+            <p>A szabálytalan hirdetést bármely Felhasználó bejelentheti a Platformon.</p>
+            <p>
+              A Szolgáltató a szabályszegő tartalmat elrejtheti vagy törölheti, a szabályszegő fiókot korlátozhatja,
+              letilthatja vagy törölheti. A döntés ellen a matrozkereso@gmail.com címen lehet kifogást tenni.
+            </p>
+          </Section>
+
+          <Section title="9. Felhasználói tartalom">
+            <p>
+              A Felhasználó által feltöltött tartalom (szöveg, kép) az övé marad. A feltöltéssel hozzájárul ahhoz, hogy a
+              Szolgáltató azt a Platform működéséhez szükséges mértékben megjelenítse.
+            </p>
+            <p>A Felhasználó csak olyan tartalmat tölthet fel, amelyhez joga van (például saját fényképet).</p>
+          </Section>
+
+          <Section title="10. Felelősségkorlátozás">
+            <p>
+              A Platform „adott állapotban” érhető el; a Szolgáltató nem garantálja a folyamatos és hibamentes működést.
+            </p>
+            <p>
+              A Szolgáltató a jogszabályok által megengedett mértékben nem felel a Felhasználók által közzétett tartalmakért,
+              a Felhasználók közötti megállapodásokért és vitákért, valamint az eseményeken bekövetkező károkért.
+            </p>
+          </Section>
+
+          <Section title="11. Panaszkezelés és jogviták">
+            <p>Panaszt a matrozkereso@gmail.com címen lehet tenni; arra 30 napon belül írásban válaszolunk.</p>
+            <p>
+              Fogyasztói jogvita esetén a Felhasználó a Budapesti Kereskedelmi és Iparkamara mellett működő Budapesti
+              Békéltető Testülethez (bkik.hu) vagy a lakóhelye szerint illetékes békéltető testülethez, illetve bírósághoz
+              fordulhat.
+            </p>
             <p>Jelen ÁSZF-re a magyar jog irányadó.</p>
-            <p>
-              A felek vitáikat elsődlegesen békés úton rendezik, ennek sikertelensége esetén a hatáskörrel és
-              illetékességgel rendelkező magyar bíróság jár el.
-            </p>
-          </section>
+          </Section>
 
+          <Section title="12. Adatkezelés">
+            <p>
+              A személyes adatok kezelését az{" "}
+              <Link href="/adatkezelesi-tajekoztato" className="font-medium text-brand-ink underline underline-offset-4">
+                Adatkezelési Tájékoztató
+              </Link>{" "}
+              írja le.
+            </p>
+          </Section>
+
+          <Section title="13. Az ÁSZF módosítása">
+            <p>
+              A Szolgáltató jogosult az ÁSZF-et módosítani. A lényeges változásokról a hatálybalépés előtt legalább 15 nappal
+              értesíti a Felhasználókat a Platformon vagy e-mailben. Aki a módosítást nem fogadja el, a fiókját törölheti.
+            </p>
+          </Section>
         </article>
       </main>
       <SiteFooter />

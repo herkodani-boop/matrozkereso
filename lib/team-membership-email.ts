@@ -1,22 +1,5 @@
 import { Resend } from "resend"
-import { escapeHtml, getSafeImageUrl } from "@/lib/email-html"
-
-function getAppBaseUrl() {
-  const configuredUrl = process.env.NEXT_PUBLIC_APP_URL?.trim()
-  if (!configuredUrl || /localhost|127\.0\.0\.1/i.test(configuredUrl)) {
-    return "https://www.matrozkereso.com"
-  }
-
-  try {
-    const url = new URL(configuredUrl)
-    if (url.protocol === "https:" || url.protocol === "http:") {
-      return url.toString().replace(/\/$/, "")
-    }
-    return "https://www.matrozkereso.com"
-  } catch {
-    return "https://www.matrozkereso.com"
-  }
-}
+import { escapeHtml, getAppBaseUrl, getReplyToEmail, getSafeImageUrl } from "@/lib/email-html"
 
 export async function sendTeamMembershipEmail({
   email,
@@ -69,7 +52,7 @@ export async function sendTeamMembershipEmail({
     const { error } = await new Resend(apiKey).emails.send({
       from: `${senderName} <${senderEmail}>`,
       to: [email],
-      replyTo: senderEmail,
+      replyTo: getReplyToEmail(),
       subject: `Csatlakoztál a(z) ${boatName} csapatához`,
       html: `
         <div style="font-family: Arial, sans-serif; line-height: 1.7; color: #111827; max-width: 600px; margin: 0 auto; padding: 24px;">

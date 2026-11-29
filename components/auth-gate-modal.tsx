@@ -542,7 +542,7 @@ export function AuthGateModal({
     else if (!isValidPhoneNumber(phone)) errors.phone = "Adj meg egy érvényes telefonszámot (7–15 számjegy)."
     if (!birthdate) errors.birthdate = "A születési dátum megadása kötelező."
     else if (birthdate > getTodayDateInputValue()) errors.birthdate = "A születési dátum nem lehet a jövőben."
-    if (!termsAccepted) errors.terms = "A regisztrációhoz el kell fogadnod az ÁSZF-et."
+    if (!termsAccepted) errors.terms = "A regisztrációhoz meg kell erősítened, hogy elmúltál 18 éves, és el kell fogadnod az ÁSZF-et."
     if (Object.keys(errors).length > 0) {
       setAuthErrors(errors)
       return
@@ -1388,13 +1388,13 @@ export function AuthGateModal({
                     setTermsAccepted(e.target.checked)
                     clearAuthError("terms")
                   }}
-                  aria-label="Kijelentem, hogy az Általános Szerződési Feltételeket elolvastam, megértettem és elfogadom."
+                  aria-label="Kijelentem, hogy elmúltam 18 éves, az Általános Szerződési Feltételeket elolvastam és elfogadom, és az Adatkezelési Tájékoztatót megismertem."
                   aria-invalid={!!authErrors.terms}
                   className={`mt-1 h-4 w-4 shrink-0 accent-accent ${authErrors.terms ? "outline outline-2 outline-destructive" : ""}`}
                 />
                 <p className="leading-relaxed">
                   <label htmlFor="reg-terms" className="inline cursor-pointer font-normal">
-                    Kijelentem, hogy az{" "}
+                    Kijelentem, hogy elmúltam 18 éves, az{" "}
                   </label>
                   <a
                     href="/aszf"
@@ -1405,7 +1405,18 @@ export function AuthGateModal({
                     Általános Szerződési Feltételeket
                   </a>{" "}
                   <label htmlFor="reg-terms" className="inline cursor-pointer font-normal">
-                    elolvastam, megértettem és elfogadom.
+                    elolvastam és elfogadom, és az{" "}
+                  </label>
+                  <a
+                    href="/adatkezelesi-tajekoztato"
+                    target="_blank"
+                    rel="noreferrer"
+                    className="text-primary underline underline-offset-4 hover:text-primary/80"
+                  >
+                    Adatkezelési Tájékoztatót
+                  </a>{" "}
+                  <label htmlFor="reg-terms" className="inline cursor-pointer font-normal">
+                    megismertem.
                   </label>
                 </p>
               </div>

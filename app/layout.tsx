@@ -20,6 +20,8 @@ export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL && !/localhost|127\.0\.0\.1/i.test(process.env.NEXT_PUBLIC_APP_URL) ? process.env.NEXT_PUBLIC_APP_URL : 'https://www.matrozkereso.com'),
   title: 'Matrózkereső – Találd meg a csapatod',
   description: siteDescription,
+  // A teszt (Vercel Preview) és a helyi változat ne kerüljön a keresőkbe, csak az éles oldal.
+  robots: process.env.VERCEL_ENV === 'production' ? undefined : { index: false, follow: false },
   // Facebook, Messenger, WhatsApp és társaik előnézete: a balatoni fotó a címmel.
   openGraph: {
     type: 'website',

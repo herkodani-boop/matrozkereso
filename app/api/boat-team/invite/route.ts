@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server"
 import { createClient } from "@supabase/supabase-js"
 import { Resend } from "resend"
-import { escapeHtml, getSafeImageUrl } from "@/lib/email-html"
+import { escapeHtml, getAppBaseUrl, getReplyToEmail, getSafeImageUrl } from "@/lib/email-html"
 
 function normalizeEmail(value: unknown) {
   if (typeof value !== "string") return null
@@ -24,16 +24,6 @@ function getSenderEmail() {
   }
 
   return senderEmail
-}
-
-function getAppBaseUrl() {
-  const configuredUrl = process.env.NEXT_PUBLIC_APP_URL?.trim()
-
-  if (!configuredUrl || /localhost|127\.0\.0\.1/.test(configuredUrl)) {
-    return "https://www.matrozkereso.com"
-  }
-
-  return configuredUrl.replace(/\/$/, "")
 }
 
 async function createEmailBoatImage(imageUrl: string, supabaseUrl: string) {
@@ -214,10 +204,10 @@ async function handleInvite(request: NextRequest) {
   const emailResult = await resend.emails.send({
     from: fromAddress,
     to: [email],
-    replyTo: senderEmail,
+    replyTo: getReplyToEmail(),
     subject: "Meghívás csapatba a Matrózkeresőn",
     headers: {
-      "List-Unsubscribe": `mailto:${senderEmail}?subject=Unsubscribe`,
+      "List-Unsubscribe": `mailto:${getReplyToEmail()}?subject=Unsubscribe`,
     },
     attachments: boatImageAttachment
       ? [{ filename: "boat-image.jpg", content: boatImageAttachment, contentType: "image/jpeg", contentId: "boat-image" }]

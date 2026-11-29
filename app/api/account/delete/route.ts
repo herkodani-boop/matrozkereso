@@ -1,12 +1,13 @@
 import { NextRequest, NextResponse } from "next/server"
 import { createClient } from "@supabase/supabase-js"
 
-function getAvatarStoragePath(avatarUrl?: string | null): string | null {
-  if (!avatarUrl) return null
+// Egy nyilvános Storage-URL útvonala a tárolón (bucketen) belül, pl. ".../object/public/boats/boats/<id>-123.webp" → "boats/<id>-123.webp".
+function getStoragePath(publicUrl: string | null | undefined, bucket: string): string | null {
+  if (!publicUrl) return null
 
   try {
-    const url = new URL(avatarUrl)
-    const marker = "/object/public/avatars/"
+    const url = new URL(publicUrl)
+    const marker = `/object/public/${bucket}/`
     const markerIndex = url.pathname.indexOf(marker)
     if (markerIndex === -1) return null
     const rawPath = url.pathname.slice(markerIndex + marker.length)
@@ -63,14 +64,19 @@ export async function POST(request: NextRequest) {
 
   const { data: boats, error: boatsLoadError } = await adminClient
     .from("boats")
-    .select("id")
+    .select("id, image_url, original_image_url")
     .eq("user_id", user.id)
 
   if (boatsLoadError) {
     return NextResponse.json({ error: boatsLoadError.message }, { status: 400 })
   }
 
-  const boatIds = (boats ?? []).map((boat: any) => String(boat.id)).filter(Boolean)
+  const boatIds = (boats ?? []).map((boat) => String(boat.id)).filter(Boolean)
+  const boatImagePaths = Array.from(new Set(
+    (boats ?? [])
+      .flatMap((boat) => [getStoragePath(boat.image_url, "boats"), getStoragePath(boat.original_image_url, "boats")])
+      .filter((path): path is string => Boolean(path)),
+  ))
 
   let adIds: string[] = []
   if (boatIds.length > 0) {
@@ -83,7 +89,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: adsByBoatError.message }, { status: 400 })
     }
 
-    adIds = (adsByBoat ?? []).map((ad: any) => String(ad.id)).filter(Boolean)
+    adIds = (adsByBoat ?? []).map((ad) => String(ad.id)).filter(Boolean)
   }
 
   const { data: adsByUser, error: adsByUserError } = await adminClient
@@ -96,7 +102,7 @@ export async function POST(request: NextRequest) {
   }
 
   const allAdIds = Array.from(
-    new Set([...adIds, ...(adsByUser ?? []).map((ad: any) => String(ad.id)).filter(Boolean)]),
+    new Set([...adIds, ...(adsByUser ?? []).map((ad) => String(ad.id)).filter(Boolean)]),
   )
 
   if (allAdIds.length > 0) {
@@ -141,7 +147,16 @@ export async function POST(request: NextRequest) {
     }
   }
 
-  const avatarPath = getAvatarStoragePath(profileRow?.avatar_url)
+  // A hajóképek is törlődnek. Ha ez elakad, a fióktörlés megy tovább (a hajók és hirdetések már törlődtek),
+  // a megmaradt fájlokat a napló alapján kézzel lehet eltávolítani.
+  if (boatImagePaths.length > 0) {
+    const { error: removeBoatImagesError } = await adminClient.storage.from("boats").remove(boatImagePaths)
+    if (removeBoatImagesError) {
+      console.error("Fióktörlés: a hajóképek törlése nem sikerült:", boatImagePaths, removeBoatImagesError)
+    }
+  }
+
+  const avatarPath = getStoragePath(profileRow?.avatar_url, "avatars")
   if (avatarPath) {
     const { error: removeAvatarError } = await adminClient.storage.from("avatars").remove([avatarPath])
 

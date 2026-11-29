@@ -40,3 +40,10 @@ export function getAppBaseUrl() {
     return "https://www.matrozkereso.com"
   }
 }
+
+// A rendszerlevelekre adott válasz ide megy. A küldő (@matrozkereso.com) címnek nincs postafiókja,
+// így az arra küldött válasz elveszne; alapból a láblécben is szereplő kapcsolati cím.
+export function getReplyToEmail() {
+  const configured = process.env.RESEND_REPLY_TO?.trim()
+  return configured && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(configured) ? configured : "matrozkereso@gmail.com"
+}

@@ -1,8 +1,19 @@
+import type { ReactNode } from "react"
+import Link from "next/link"
 import { SiteFooter } from "@/components/site-footer"
 
 export const metadata = {
   title: "Adatkezelési Tájékoztató | Matrózkereső",
   description: "A Matrózkereső platform adatkezelési tájékoztatója.",
+}
+
+function Section({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className="mt-8 space-y-3 text-sm leading-6 text-foreground">
+      <h2 className="text-base font-semibold">{title}</h2>
+      {children}
+    </section>
+  )
 }
 
 export default function PrivacyNoticePage() {
@@ -11,115 +22,204 @@ export default function PrivacyNoticePage() {
       <main className="mx-auto w-full max-w-4xl flex-1 px-4 py-10 sm:px-6 sm:py-14">
         <article className="rounded-2xl border border-border bg-card p-6 shadow-sm sm:p-8">
           <h1 className="text-3xl font-bold tracking-tight text-foreground">Adatkezelési Tájékoztató</h1>
-          <p className="mt-2 text-sm text-muted-foreground">Hatályos: 2026.06.19.</p>
+          <p className="mt-2 text-sm text-muted-foreground">Hatályos: 2026.11.29.</p>
+          <p className="mt-6 text-sm leading-6 text-foreground">
+            Ez a tájékoztató leírja, milyen személyes adatokat kezelünk a Matrózkereső (www.matrozkereso.com, a
+            továbbiakban: Platform) használata során, mire használjuk őket, ki láthatja őket, meddig őrizzük őket, és
+            milyen jogaid vannak.
+          </p>
 
-          <section className="mt-8 space-y-2 text-sm leading-6 text-foreground">
-            <h2 className="text-base font-semibold">1. Adatkezelő adatai</h2>
-            <p>Név: Herko Dániel</p>
-            <p>Nyilvántartási szám: 58237485</p>
-            <p>Székhely: 1137 Budapest XIII., Angyalföldi út 5.</p>
-            <p>Adószám: 43925346-1-41</p>
-            <p>E-mail: matrozkereso@gmail.com</p>
-          </section>
+          <Section title="1. Az adatkezelő">
+            <div className="space-y-1">
+              <p>Herkó Dániel egyéni vállalkozó</p>
+              <p>Nyilvántartási szám: 58237485</p>
+              <p>Székhely: 1137 Budapest XIII., Angyalföldi út 5.</p>
+              <p>Adószám: 43925346-1-41</p>
+              <p>E-mail: matrozkereso@gmail.com</p>
+            </div>
+          </Section>
 
-          <section className="mt-8 space-y-2 text-sm leading-6 text-foreground">
-            <h2 className="text-base font-semibold">2. A tájékoztató célja</h2>
+          <Section title="2. Kik használhatják a Platformot">
             <p>
-              Jelen tájékoztató összefoglalja, hogy a Matrózkereső platform használata során milyen személyes adatokat,
-              milyen célból, milyen jogalapon és meddig kezelünk.
+              A Platformot csak 18. életévüket betöltött személyek használhatják. Ha kiderül, hogy egy fiókot kiskorú
+              hozott létre, a fiókot és az adatait töröljük.
             </p>
-          </section>
+          </Section>
 
-          <section className="mt-8 space-y-3 text-sm leading-6 text-foreground">
-            <h2 className="text-base font-semibold">3. Kezelt adatok köre</h2>
-            <p>A platform használata során különösen az alábbi adatok kezelése történhet:</p>
+          <Section title="3. Milyen adatokat kezelünk">
             <ul className="list-disc space-y-1 pl-6">
-              <li>azonosító és kapcsolati adatok: név, e-mail cím, telefonszám,</li>
-              <li>profiladatok: avatar, születési dátum, tapasztalati szint, preferált posztok,</li>
-              <li>hirdetési adatok: hirdetés címe, helyszín, dátum, keresett posztok, kapitányi megjegyzés,</li>
-              <li>jelentkezési adatok: jelentkezés státusza, jelentkezés időpontja,</li>
-              <li>technikai adatok: naplóbejegyzések, munkamenet adatok, IP-címhez kapcsolódó biztonsági adatok.</li>
+              <li>
+                Fiókadatok: név, e-mail-cím, jelszó (titkosítva tároljuk, mi sem látjuk), telefonszám, születési dátum,
+                tapasztalati szint, profilkép.
+              </li>
+              <li>
+                Hajó és szervezés: a hajó neve, típusa, kikötője, fényképe és létszáma; az események (cím, típus, időpont,
+                helyszín, kapitányi megjegyzés); a hirdetések (cím, helyszín, időpont, keresett posztok és létszám,
+                kapitányi megjegyzés).
+              </li>
+              <li>
+                Jelentkezések: a jelentkezés időpontja és állapota (elbírálás alatt, elfogadva, elutasítva), a döntés
+                időpontja, a jelentkezéshez írt üzenet, valamint a kapitány elérhetősége, ha megosztja.
+              </li>
+              <li>
+                Csapatok és részvétel: a meghívó adatai (a meghívott e-mail-címe és neve), a csapattagság (poszt,
+                csatlakozás ideje), az eseményekre adott válaszok (megyek, nem megyek), a kilépés és az eltávolítás ténye.
+              </li>
+              <li>
+                Értesítések: a Platformon belüli értesítések (például új vagy lemondott esemény, döntés egy
+                jelentkezésről, csapatmeghívó) és az értesítések legutóbbi megnézésének ideje.
+              </li>
+              <li>
+                Bejelentések és moderálás: egy hirdetésre tett bejelentés (ki tette, melyik hirdetésre, milyen okból, és
+                mi lett az elbírálás eredménye); tiltás vagy adminisztrátori törlés ténye, időpontja és oka.
+              </li>
+              <li>
+                Technikai adatok: a bejelentkezési munkamenet, biztonsági és hibanaplók (például IP-cím, időpont, böngésző
+                típusa), valamint süti nélküli, összesített látogatottsági statisztika.
+              </li>
             </ul>
-          </section>
+          </Section>
 
-          <section className="mt-8 space-y-3 text-sm leading-6 text-foreground">
-            <h2 className="text-base font-semibold">4. Adatkezelési célok és jogalapok</h2>
+          <Section title="4. Ki mit lát a Platformon">
             <ul className="list-disc space-y-1 pl-6">
-              <li>felhasználói fiók létrehozása és kezelése (GDPR 6. cikk (1) b),</li>
-              <li>hirdetések közzététele és jelentkezések kezelése (GDPR 6. cikk (1) b),</li>
-              <li>kapcsolattartás és ügyfélszolgálat (GDPR 6. cikk (1) b) és f)),</li>
-              <li>jogszabályi kötelezettségek teljesítése, számviteli és adózási megfelelés (GDPR 6. cikk (1) c),</li>
-              <li>a szolgáltatás biztonságának és működésének biztosítása (GDPR 6. cikk (1) f)).</li>
+              <li>
+                Bárki, bejelentkezés nélkül is: az aktív hirdetések adatait, a hirdető hajó nevét, típusát, kikötőjét és
+                képét, valamint a kapitány nevét és profilképét.
+              </li>
+              <li>
+                A kapitány, akinek a hirdetésére jelentkezel: a nevedet, profilképedet, életkorodat (a születési dátumodból
+                számolva), tapasztalati szintedet, telefonszámodat, e-mail-címedet és a jelentkezési üzenetedet.
+              </li>
+              <li>
+                Ha a kapitány elfogadja a jelentkezésedet, és megosztja az elérhetőségét: te megkapod a kapitány nevét,
+                e-mail-címét és telefonszámát.
+              </li>
+              <li>
+                Egy csapat tagjai, a kapitánnyal együtt: egymás nevét, profilképét, posztját, telefonszámát és
+                e-mail-címét, valamint azt, ki jön a csapat eseményeire. A meghívó elfogadásakor erről a Platform is
+                tájékoztat.
+              </li>
+              <li>A kapitány a saját csapatában: a tagok és a függő meghívók adatait, és az eseményekre adott válaszokat.</li>
+              <li>Az adminisztrátorok: a Platform üzemeltetéséhez és moderálásához szükséges adatokat.</li>
             </ul>
-          </section>
+            <p>
+              A Platformon keresztül megismert elérhetőséget csak a közös vitorlázással kapcsolatos kapcsolattartásra
+              szabad használni (lásd az ÁSZF-et).
+            </p>
+          </Section>
 
-          <section className="mt-8 space-y-3 text-sm leading-6 text-foreground">
-            <h2 className="text-base font-semibold">5. Adatkezelés időtartama</h2>
+          <Section title="5. Az adatkezelés céljai és jogalapjai">
             <ul className="list-disc space-y-1 pl-6">
-              <li>felhasználói profiladatok: a fiók megszüntetéséig,</li>
-              <li>hirdetések és jelentkezések adatai: a szolgáltatás működéséhez szükséges ideig,</li>
-              <li>számviteli bizonylatokon szereplő adatok: jogszabályban meghatározott ideig,</li>
-              <li>naplóállományok: jellemzően rövid, biztonsági célú megőrzési idővel.</li>
+              <li>
+                Fiók, profil, hirdetések, jelentkezések, csapatok, események, értesítések és rendszerlevelek: a szolgáltatás
+                nyújtása, vagyis a veled kötött szerződés teljesítése (GDPR 6. cikk (1) b) pont).
+              </li>
+              <li>
+                A Platform biztonsága, a visszaélések megelőzése, a bejelentések kezelése, a moderálás és a hibakeresés:
+                jogos érdek (GDPR 6. cikk (1) f) pont).
+              </li>
+              <li>
+                Összesített, süti nélküli látogatottsági statisztika a Platform fejlesztéséhez: jogos érdek (GDPR 6. cikk
+                (1) f) pont).
+              </li>
+              <li>Kapcsolattartás és panaszkezelés: szerződés teljesítése és jogos érdek (GDPR 6. cikk (1) b) és f) pont).</li>
+              <li>Jogszabályi kötelezettségek teljesítése: jogi kötelezettség (GDPR 6. cikk (1) c) pont).</li>
             </ul>
-          </section>
+            <p>Automatizált döntéshozatalt és profilalkotást nem végzünk.</p>
+          </Section>
 
-          <section className="mt-8 space-y-3 text-sm leading-6 text-foreground">
-            <h2 className="text-base font-semibold">6. Adattovábbítás, adatfeldolgozók</h2>
-            <p>
-              A szolgáltatás működtetése során adatfeldolgozók vehetők igénybe, különösen tárhely- és infrastruktúra
-              szolgáltatók, adatbázis- és authentikációs szolgáltatók.
-            </p>
-            <p>Jelenleg tipikusan igénybe vett technológiai szolgáltatók:</p>
+          <Section title="6. Meddig őrizzük az adatokat">
             <ul className="list-disc space-y-1 pl-6">
-              <li>Supabase (adatbázis, authentikáció, storage),</li>
-              <li>Vercel (hoszting és üzemeltetési infrastruktúra).</li>
+              <li>
+                A fiókadatokat a fiók törléséig. A fiókodat a Profilom oldalon bármikor törölheted: ekkor a profilod, a
+                profilképed, a hajóid (képeikkel és eseményeikkel), a hirdetéseid, a jelentkezéseid, a csapattagságaid és
+                az eseményekre adott válaszaid azonnal törlődnek.
+              </li>
+              <li>A lejárt vagy lezárt hirdetéseket a fiók törléséig őrizzük, hogy a kapitány visszanézhesse őket.</li>
+              <li>Az értesítéseket a fiók törléséig őrizzük; a Platform az elmúlt két hét értesítéseit mutatja.</li>
+              <li>
+                A bejelentéseket, a moderálási döntéseket, valamint a tiltott vagy adminisztrátor által törölt fiókok és
+                tartalmak adatait rejtve, addig őrizzük, amíg a visszaélés kivizsgálásához, megismétlődésének
+                megakadályozásához vagy jogi igény érvényesítéséhez szükséges.
+              </li>
+              <li>A biztonsági és hibanaplókat csak a biztonság és a hibakeresés érdekében, az ehhez szükséges ideig őrizzük.</li>
             </ul>
-            <p>
-              Harmadik országba történő adattovábbítás esetén az Adatkezelő megfelelő garanciákat alkalmaz (pl. EU
-              standard szerződéses klauzulák).
-            </p>
-          </section>
+          </Section>
 
-          <section className="mt-8 space-y-3 text-sm leading-6 text-foreground">
-            <h2 className="text-base font-semibold">7. Az érintettek jogai</h2>
-            <p>Az érintettet a GDPR alapján különösen az alábbi jogok illetik meg:</p>
+          <Section title="7. Adatfeldolgozók">
+            <p>
+              A Platform működtetéséhez az alábbi szolgáltatókat vesszük igénybe. Ők az adatokat csak a megbízásunkból, a
+              szolgáltatás nyújtásához kezelik.
+            </p>
             <ul className="list-disc space-y-1 pl-6">
-              <li>hozzáféréshez való jog,</li>
-              <li>helyesbítéshez való jog,</li>
-              <li>törléshez való jog,</li>
-              <li>adatkezelés korlátozásához való jog,</li>
-              <li>adathordozhatósághoz való jog,</li>
-              <li>tiltakozáshoz való jog.</li>
+              <li>Supabase Inc. (supabase.com): adatbázis, felhasználói fiókok és bejelentkezés, fájltárolás (profilképek, hajóképek).</li>
+              <li>
+                Vercel Inc. (440 N Barranca Ave #4133, Covina, CA 91723, USA; vercel.com): a weboldal tárhelye és
+                üzemeltetése, valamint az összesített látogatottsági statisztika.
+              </li>
+              <li>Resend Inc. (resend.com): rendszerlevelek küldése (például regisztráció, jelentkezés, csapatmeghívó).</li>
             </ul>
             <p>
-              Kéréseit a fenti e-mail címen küldheti meg. Az Adatkezelő indokolatlan késedelem nélkül, de legkésőbb 30
-              napon belül válaszol.
+              Ezek a szolgáltatók az Európai Unión kívül, az Egyesült Államokban is kezelhetnek adatot. Ilyenkor az
+              adattovábbítás megfelelő garanciák mellett történik, például az Európai Bizottság általános szerződési
+              feltételei vagy az EU–USA adatvédelmi keretrendszer alapján.
             </p>
-          </section>
-
-          <section className="mt-8 space-y-2 text-sm leading-6 text-foreground">
-            <h2 className="text-base font-semibold">8. Jogorvoslat</h2>
             <p>
-              Ha úgy véli, hogy adatkezelésünk nem felel meg a jogszabályoknak, panaszt tehet a Nemzeti Adatvédelmi és
-              Információszabadság Hatóságnál (NAIH), illetve bírósághoz fordulhat.
+              Az események időjárás-előrejelzéséhez az esemény helyszínének nevét (személyes adatot nem) az Open-Meteo
+              nyilvános szolgáltatásának küldjük el.
             </p>
-          </section>
+          </Section>
 
-          <section className="mt-8 space-y-2 text-sm leading-6 text-foreground">
-            <h2 className="text-base font-semibold">9. Sütik és technikai azonosítók</h2>
+          <Section title="8. Sütik és a böngészőben tárolt adatok">
             <p>
-              A weboldal működéséhez szükséges technikai sütik és munkamenet azonosítók használata történhet. A
-              statisztikai és analitikai mérés kizárólag a vonatkozó jogszabályoknak megfelelően történik.
+              Csak a működéshez szükséges sütiket és böngészőben tárolt adatokat használunk: a bejelentkezés megőrzését,
+              valamint néhány kényelmi beállítást (például az elrejtett elutasított jelentkezéseket). Hirdetési vagy követő
+              sütit nem használunk, a látogatottsági statisztika süti nélkül, név nélkül, összesítve mér. Ezért a sütikhez
+              nem kérünk külön hozzájárulást.
             </p>
-          </section>
+          </Section>
 
-          <section className="mt-8 space-y-2 text-sm leading-6 text-foreground">
-            <h2 className="text-base font-semibold">10. A tájékoztató módosítása</h2>
+          <Section title="9. Az adatok biztonsága">
             <p>
-              Az Adatkezelő jogosult a jelen tájékoztatót módosítani. A módosított verzió a közzététellel lép hatályba.
+              Az adatokat titkosított kapcsolaton (HTTPS) keresztül továbbítjuk, a jelszavakat visszafejthetetlen formában
+              tároljuk. Az adatbázisban szabályok biztosítják, hogy mindenki csak azt az adatot érje el, amelyhez joga van,
+              és az adminisztrátori hozzáférés néhány személyre korlátozott.
             </p>
-          </section>
+          </Section>
 
+          <Section title="10. Jogaid">
+            <ul className="list-disc space-y-1 pl-6">
+              <li>Hozzáférés: tájékoztatást kérhetsz arról, milyen adatot kezelünk rólad.</li>
+              <li>Helyesbítés: az adataidat a Profilom oldalon magad is javíthatod.</li>
+              <li>Törlés: a fiókodat a Profilom oldalon magad is törölheted.</li>
+              <li>Korlátozás és tiltakozás: kérheted az adatkezelés korlátozását, és tiltakozhatsz a jogos érdeken alapuló adatkezelés ellen.</li>
+              <li>Adathordozhatóság: kérheted az általad megadott adatok géppel olvasható formában történő kiadását.</li>
+            </ul>
+            <p>
+              Kérésedet a matrozkereso@gmail.com címre küldheted. Indokolatlan késedelem nélkül, de legkésőbb egy hónapon
+              belül válaszolunk; ez szükség esetén két hónappal meghosszabbítható, amiről értesítünk.
+            </p>
+          </Section>
+
+          <Section title="11. Jogorvoslat">
+            <p>
+              Ha úgy érzed, hogy megsértettük az adatvédelmi jogaidat, először írj nekünk. Panaszt tehetsz a Nemzeti
+              Adatvédelmi és Információszabadság Hatóságnál (NAIH; 1055 Budapest, Falk Miksa utca 9–11.; levelezési cím:
+              1363 Budapest, Pf. 9.; ugyfelszolgalat@naih.hu; naih.hu), és bírósághoz is fordulhatsz. A pert a lakóhelyed
+              vagy tartózkodási helyed szerinti törvényszék előtt is megindíthatod.
+            </p>
+          </Section>
+
+          <Section title="12. A tájékoztató módosítása">
+            <p>
+              A tájékoztatót módosíthatjuk; a hatályos változat mindig ezen az oldalon olvasható. Lényeges változásról a
+              Platformon vagy e-mailben előre értesítünk. A Platform használatának feltételei az{" "}
+              <Link href="/aszf" className="font-medium text-brand-ink underline underline-offset-4">
+                ÁSZF-ben
+              </Link>{" "}
+              olvashatók.
+            </p>
+          </Section>
         </article>
       </main>
       <SiteFooter />

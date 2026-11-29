@@ -1,5 +1,5 @@
 import { Resend } from "resend"
-import { escapeHtml, getAppBaseUrl } from "@/lib/email-html"
+import { escapeHtml, getAppBaseUrl, getReplyToEmail } from "@/lib/email-html"
 
 export async function sendWelcomeEmail({
   email,
@@ -33,7 +33,7 @@ export async function sendWelcomeEmail({
     const { error } = await new Resend(apiKey).emails.send({
       from: `${senderName} <${senderEmail}>`,
       to: [email],
-      replyTo: senderEmail,
+      replyTo: getReplyToEmail(),
       subject: "Sikeres regisztráció a Matrózkeresőn",
       html: `
         <div style="font-family: Arial, sans-serif; line-height: 1.7; color: #111827; max-width: 600px; margin: 0 auto; padding: 24px;">

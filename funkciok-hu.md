@@ -59,7 +59,7 @@ A kezdőlap három változatban jelenik meg:
 ## Bejelentkezés és regisztráció
 
 - Email és jelszavas bejelentkezés.
-- Regisztráció új felhasználóknak.
+- Regisztráció új felhasználóknak; csak 18 év felett. A jelölőnégyzettel a felhasználó kijelenti, hogy elmúlt 18 éves, elfogadja az ÁSZF-et, és megismerte az adatkezelési tájékoztatót.
 - Kapitányi regisztráció külön csapat- és hajóadatokkal.
 - Profilkép feltöltés regisztrációkor.
 - Automatikus session-kezelés Supabase segítségével.
@@ -148,6 +148,7 @@ A kezdőlap három változatban jelenik meg:
 
 - Felhasználói profil mentése Supabase users táblába.
 - Név, email, telefonszám, születési dátum, szerep és avatar kezelése.
+- Fióktörlés a profilban: a profil, a profilkép, a hajók (képeikkel és eseményeikkel), a hirdetések, a jelentkezések, a csapattagságok és az eseményekre adott válaszok azonnal törlődnek.
 - A fejlécben a bejelentkezett felhasználó adatai jelennek meg.
 
 ## Értesítések és állapotok
@@ -170,6 +171,8 @@ A kezdőlap három változatban jelenik meg:
   - Adatkezelési tájékoztató oldal
   - kattintható kapcsolat e-mail cím
 - Reszponzív kialakítás mobilra és asztali nézetre.
+- Magyar 404-oldal és hibaoldal „Újrapróbálom” gombbal.
+- `robots.txt` és `sitemap.xml`: élesben a nyilvános oldalak kereshetők, a teszt oldal (és minden bejelentkezéshez kötött oldal) ki van zárva a keresőkből.
 - Kártyás, vizuálisan kiemelt felületet használ a fontos funkciókhoz.
 
 ## Adminisztráció
@@ -184,8 +187,8 @@ A kezdőlap három változatban jelenik meg:
 
 ## Jogi és tájékoztató oldalak
 
-- Külön ÁSZF oldal.
-- Külön Adatkezelési Tájékoztató oldal.
+- Külön ÁSZF oldal (18 éves korhatár, csapatok szabályai, biztonság a vízen és felelősség, bejelentés és moderálás, panaszkezelés).
+- Külön Adatkezelési Tájékoztató oldal (milyen adatot kezelünk, ki mit lát, jogalapok, megőrzés, adatfeldolgozók, sütik, jogok).
 - Külön Súgó oldal gyakori kérdésekkel és gyors induló leírással.
 
 ## Backend és adatok
@@ -197,6 +200,8 @@ A kezdőlap három változatban jelenik meg:
   - ads
   - applications
 - Hirdetésekhez és jelentkezésekhez valós idejű lekérdezések és mentések tartoznak.
+- A rendszerlevelekre adott válasz a kapcsolati címre megy (`RESEND_REPLY_TO`, alapból matrozkereso@gmail.com); a kapitányi üzenetekre adott válasz a kapitányhoz.
+- Élesítés: az [elesites.md](elesites.md) a lépések listája. A `supabase/rollout/migration-status.sql` megmutatja, melyik migráció futott le egy adatbázison; a `supabase/rollout/schema-export.sql` a teljes sémát egy szkriptbe menti. A környezeti változók leírása a `.env.example` fájlban van.
 
 ## Röviden
 

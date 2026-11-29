@@ -1,6 +1,6 @@
 import { Resend } from "resend"
 import type { SupabaseClient } from "@supabase/supabase-js"
-import { escapeHtml, getAppBaseUrl } from "@/lib/email-html"
+import { escapeHtml, getAppBaseUrl, getReplyToEmail } from "@/lib/email-html"
 
 export type ApplicationEmailContext = {
   applicant: { email: string | null; name: string }
@@ -93,7 +93,7 @@ async function sendApplicationEmail(content: EmailContent): Promise<boolean> {
     const { error } = await new Resend(apiKey).emails.send({
       from: `${senderName} <${senderEmail}>`,
       to: [content.to],
-      replyTo: senderEmail,
+      replyTo: getReplyToEmail(),
       subject: content.subject,
       html: `
         <div style="font-family: Arial, sans-serif; line-height: 1.7; color: #111827; max-width: 600px; margin: 0 auto; padding: 24px;">

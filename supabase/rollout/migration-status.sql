@@ -1,0 +1,93 @@
+-- Melyik migráció futott már le ezen az adatbázison?
+--
+-- Futtasd a Supabase SQL Editorban. Csak olvas, semmit nem módosít. Minden sor egy migrációs fájl a
+-- futtatási sorrendben. Ahol a "megvan" értéke false, azt a fájlt kell lefuttatni, fentről lefelé haladva.
+-- Ahol null, az a fájl külön nem ellenőrizhető, de bármikor biztonságosan újra lefuttatható.
+--
+-- Az archive-migration.sql nincs a listán: a data-consistency-migration.sql teljesen lefedi, és az
+-- archive nem futtatható kétszer. A delete-user-by-email.sql nem migráció, hanem egy felhasználó
+-- törlésére szolgáló segédszkript.
+
+with checks (sorrend, migracio, ellenorzes, megvan) as (
+  values
+    (1, 'data-consistency-migration.sql', 'ads.is_active oszlop és idx_users_role index',
+      exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'ads' and column_name = 'is_active')
+      and to_regclass('public.idx_users_role') is not null),
+    (2, 'test-feedback-migration.sql', 'test_feedback tábla',
+      to_regclass('public.test_feedback') is not null),
+    (3, 'application-message-migration.sql', 'applications.message oszlop',
+      exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'applications' and column_name = 'message')),
+    (4, 'team-membership-migration.sql', 'boat_team_members és boat_team_invitations tábla',
+      to_regclass('public.boat_team_members') is not null and to_regclass('public.boat_team_invitations') is not null),
+    (5, 'boat-events-migration.sql', 'boat_events tábla',
+      to_regclass('public.boat_events') is not null),
+    (6, 'event-attendees-migration.sql', 'boat_event_attendees tábla',
+      to_regclass('public.boat_event_attendees') is not null),
+    (7, 'soft-delete-listings-migration.sql', 'ads.is_deleted oszlop',
+      exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'ads' and column_name = 'is_deleted')),
+    (8, 'application-contact-sharing-migration.sql', 'applications.captain_contact_shared_at oszlop',
+      exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'applications' and column_name = 'captain_contact_shared_at')),
+    (9, 'listing-event-link-migration.sql', 'ads.event_id oszlop',
+      exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'ads' and column_name = 'event_id')),
+    (10, 'team-invitation-display-name-migration.sql', 'csak függvénycsere, mindig újrafuttatható',
+      null::boolean),
+    (11, 'event-attendee-unset-status-migration.sql', 'a résztvevő állapota lehet "unset"',
+      exists (select 1 from pg_constraint where conname = 'boat_event_attendees_status_check' and pg_get_constraintdef(oid) like '%unset%')),
+    (12, 'user-profile-level-migration.sql', 'users.level oszlop',
+      exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'users' and column_name = 'level')),
+    (13, 'revoke-application-contact-migration.sql', 'revoke_application_contact függvény',
+      exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'revoke_application_contact')),
+    (14, 'prevent-owner-applications-migration.sql', 'prevent_owner_application trigger',
+      exists (select 1 from pg_trigger where tgname = 'prevent_owner_application' and not tgisinternal)),
+    (15, 'captain-event-auto-attendee-migration.sql', 'boat_event_owner_auto_attendee trigger',
+      exists (select 1 from pg_trigger where tgname = 'boat_event_owner_auto_attendee' and not tgisinternal)),
+    (16, 'application-limit-migration.sql', 'ads.max_applicants oszlop és enforce_application_limit trigger',
+      exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'ads' and column_name = 'max_applicants')
+      and exists (select 1 from pg_trigger where tgname = 'enforce_application_limit' and not tgisinternal)),
+    (17, 'listing-image-focus-migration.sql', 'ads.image_focus_x oszlop',
+      exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'ads' and column_name = 'image_focus_x')),
+    (18, 'boat-original-image-migration.sql', 'boats.original_image_url oszlop',
+      exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'boats' and column_name = 'original_image_url')),
+    (19, 'rls-security-migration.sql', 'owns_boat függvény és users_select_self_or_related szabály',
+      exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'owns_boat')
+      and exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'users' and policyname = 'users_select_self_or_related')),
+    (20, 'admin-users-migration.sql', 'admin_users tábla és is_admin függvény',
+      to_regclass('public.admin_users') is not null
+      and exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'is_admin')),
+    (21, 'admin-platform-migration.sql', 'is_active_user függvény és users.is_banned oszlop (az új kód enélkül nem működik)',
+      exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'is_active_user')
+      and exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'users' and column_name = 'is_banned')),
+    (22, 'ad-reports-migration.sql', 'ad_reports tábla',
+      to_regclass('public.ad_reports') is not null),
+    (23, 'owner-delete-listing-migration.sql', 'owner_soft_delete_ad függvény',
+      exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'owner_soft_delete_ad')),
+    (24, 'ad-report-review-migration.sql', 'ad_reports.evaluation_status oszlop és admin_review_ad_report függvény',
+      exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'ad_reports' and column_name = 'evaluation_status')
+      and exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'admin_review_ad_report')),
+    (25, 'boats-insert-rls-migration.sql', 'csak szabálycsere, mindig újrafuttatható',
+      null::boolean),
+    (26, 'boats-select-returning-rls-migration.sql', 'a boats_select_visible szabály az is_public_boat függvényt használja',
+      exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'boats' and policyname = 'boats_select_visible' and qual like '%is_public_boat%')),
+    (27, 'admin-listing-report-reasons-migration.sql', 'ads.deletion_reason oszlop és admin_user_listing_report_metrics függvény',
+      exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'ads' and column_name = 'deletion_reason')
+      and exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'admin_user_listing_report_metrics')),
+    (28, 'application-captain-notified-migration.sql', 'applications.captain_notified_at oszlop',
+      exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'applications' and column_name = 'captain_notified_at')),
+    (29, 'crew-roles-migration.sql', 'ads.crew_needed oszlop',
+      exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'ads' and column_name = 'crew_needed')),
+    (30, 'notifications-seen-migration.sql', 'users.notifications_seen_at oszlop',
+      exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'users' and column_name = 'notifications_seen_at')),
+    (31, 'application-decided-at-migration.sql', 'applications.decided_at oszlop és applications_set_decided_at trigger',
+      exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'applications' and column_name = 'decided_at')
+      and exists (select 1 from pg_trigger where tgname = 'applications_set_decided_at' and not tgisinternal)),
+    (32, 'crew-notices-migration.sql', 'crew_notices tábla, lemondás- és eltávolítás-trigger',
+      to_regclass('public.crew_notices') is not null
+      and exists (select 1 from pg_trigger where tgname = 'boat_events_notify_cancelled' and not tgisinternal)
+      and exists (select 1 from pg_trigger where tgname = 'boat_team_members_handle_removed' and not tgisinternal)),
+    (33, 'team-leave-migration.sql', 'leave_boat_team függvény és a "member-left" értesítéstípus',
+      exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'leave_boat_team')
+      and exists (select 1 from pg_constraint where conname = 'crew_notices_kind_check' and pg_get_constraintdef(oid) like '%member-left%'))
+)
+select sorrend, migracio, megvan, ellenorzes
+from checks
+order by sorrend;
