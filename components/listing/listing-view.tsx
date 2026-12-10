@@ -69,11 +69,13 @@ export function ListingView({ listing, others }: { listing: PublicListing; other
       ) : (
         <>
           <main className="mx-auto w-full max-w-2xl flex-1 lg:grid lg:max-w-6xl lg:grid-cols-[minmax(0,1fr)_350px] lg:items-start lg:gap-8 lg:px-6 lg:py-8">
-            <article className="flex min-w-0 flex-col gap-5 pb-6 lg:gap-7 lg:pb-0">
-              <Photo listing={listing} className="h-[210px] sm:h-[280px] lg:h-80 lg:rounded-[20px]">
+            {/* Gépen a bal oldal egyetlen kártya, benne egymás alatt a kép, a cím, a keresett posztok és a kapitány üzenete;
+                így a hosszú üzenet sem bontja szét az oldalt külön oszlopokra. */}
+            <article className="flex min-w-0 flex-col gap-5 pb-6 lg:gap-0 lg:overflow-hidden lg:rounded-[20px] lg:border lg:border-border lg:bg-card lg:pb-0">
+              <Photo listing={listing} className="h-[210px] sm:h-[280px] lg:h-80">
                 <span className="rounded-full bg-brand px-3 py-1.5 text-[13px] font-semibold text-white">{commitmentLabel(listing.commitment, listing.eventType)}</span>
               </Photo>
-              <div className="flex flex-col gap-5 px-5 lg:gap-7 lg:px-0">
+              <div className="flex flex-col gap-5 px-5 lg:gap-0 lg:px-8 lg:pb-8 lg:pt-7">
                 <div className="flex flex-col gap-1">
                   <p className="text-sm font-semibold text-brand-ink lg:text-[15px]">Szabad hely a fedélzeten</p>
                   <h1 className="text-balance break-words text-[28px] font-bold leading-[1.2] tracking-tight lg:text-[38px] lg:leading-[1.15]">{listing.title}</h1>
@@ -84,23 +86,21 @@ export function ListingView({ listing, others }: { listing: PublicListing; other
                   <ListingFacts listing={listing} />
                 </div>
 
-                <div className="flex flex-col gap-5 lg:grid lg:grid-cols-2 lg:items-start lg:gap-6">
-                  <section className="flex flex-col gap-2.5">
-                    <div className="flex items-center justify-between gap-3 lg:justify-start">
-                      <h2 className="text-[17px] font-semibold lg:text-[19px]">Kit keresnek?</h2>
-                      <LevelChip level={listing.level} />
-                    </div>
-                    <WantedRoles roles={listing.roles} level={listing.level} />
-                  </section>
+                <section className="flex flex-col gap-2.5 lg:mt-7 lg:gap-3.5 lg:border-t lg:border-border/70 lg:pt-7">
+                  <div className="flex items-center justify-between gap-3 lg:justify-start">
+                    <h2 className="text-[17px] font-semibold lg:text-[19px]">Kit keresnek?</h2>
+                    <LevelChip level={listing.level} />
+                  </div>
+                  <WantedRoles roles={listing.roles} level={listing.level} />
+                </section>
 
-                  <section className="flex flex-col gap-2.5 rounded-2xl bg-secondary p-4 lg:border lg:border-border lg:bg-card">
-                    <div className="flex items-center gap-3">
-                      <span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand font-semibold text-white">{listing.captainName.charAt(0)}</span>
-                      <h2 className="min-w-0 break-words text-base font-semibold">{listing.captainName === "A kapitány" ? listing.captainName : `${listing.captainName}, a kapitány`}</h2>
-                    </div>
-                    {listing.note ? <p className="whitespace-pre-line break-words text-base leading-normal text-foreground/90">{listing.note}</p> : null}
-                  </section>
-                </div>
+                <section className="flex flex-col gap-2.5 rounded-2xl bg-secondary p-4 lg:mt-7 lg:gap-3.5 lg:rounded-none lg:border-t lg:border-border/70 lg:bg-transparent lg:px-0 lg:pb-0 lg:pt-7">
+                  <div className="flex items-center gap-3">
+                    <span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand font-semibold text-white">{listing.captainName.charAt(0)}</span>
+                    <h2 className="min-w-0 break-words text-base font-semibold lg:text-[19px]">{listing.captainName === "A kapitány" ? listing.captainName : `${listing.captainName}, a kapitány`}</h2>
+                  </div>
+                  {listing.note ? <p className="whitespace-pre-line break-words text-base leading-normal text-foreground/90 lg:max-w-[68ch] lg:text-[17px] lg:leading-relaxed">{listing.note}</p> : null}
+                </section>
 
                 <div className="flex flex-col gap-2.5 lg:hidden">
                   <Steps captainName={listing.captainName} />

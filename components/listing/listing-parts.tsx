@@ -51,9 +51,10 @@ export function LevelChip({ level }: { level: Level }) {
   )
 }
 
+// Gépen több poszt két oszlopban, hogy a széles kártyán ne maradjon üresen a jobb fele.
 export function WantedRoles({ roles, level }: { roles: string[]; level: Level }) {
   return (
-    <ul className="flex flex-col gap-2.5">
+    <ul className={`flex flex-col gap-2.5 ${roles.length > 1 ? "lg:grid lg:grid-cols-2 lg:gap-x-8 lg:gap-y-4" : ""}`}>
       {roles.map((role) => {
         const help = crewRoleHelp(role, level === "kezdo")
         return (
