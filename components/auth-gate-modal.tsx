@@ -1065,7 +1065,7 @@ export function AuthGateModal({
                     <div className="flex flex-col gap-1.5">
                       <Label htmlFor="reg-level">Tapasztalati szint</Label>
                       <Select value={level} onValueChange={(v) => setLevel(v as string)}>
-                        <SelectTrigger id="reg-level" className="h-11 w-full">
+                        <SelectTrigger id="reg-level" className="w-full data-[size=default]:h-11">
                           <SelectValue>{(v: string) => levelOptions[v] ?? "Válassz"}</SelectValue>
                         </SelectTrigger>
                         <SelectContent>

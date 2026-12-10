@@ -296,7 +296,7 @@ export function CrewOverview({ data, userId, mode }: { data: CrewOverviewData; u
   const timelineCard = timeline.length > 0 || crew.teams.length > 0 || data.failed || actionError ? (
     <section aria-labelledby="crew-timeline" className="overflow-hidden rounded-2xl border border-border bg-card">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border/70 px-5 py-3.5">
-        <h2 id="crew-timeline" className="text-base font-semibold">{next ? "Később" : "Vitorlázásaim"}</h2>
+        <h2 id="crew-timeline" className="text-base font-semibold">{next ? "Később" : "Közelgő alkalmak"}</h2>
         {timeline.length > 3 ? (
           <div role="group" aria-label="Szűrés" className="flex gap-1.5 overflow-x-auto">
             {filters.map((item) => (
@@ -407,7 +407,9 @@ export function crewSummary(data: CrewOverviewData) {
   const parts: string[] = []
   if (data.accepted.length > 0 && !next) {
     const first = data.accepted[0]
-    parts.push(`Elfogadták a jelentkezésedet: ${first.title} (${first.boatName})${first.startDate ? `, ${relativeDay(first.startDate)}` : ""}.`)
+    const sentence = `Elfogadták a jelentkezésedet: ${first.title} (${first.boatName})${first.startDate ? `, ${relativeDay(first.startDate)}` : ""}`
+    // A távoli dátum már ponttal végződik ("január 19."), oda nem kell még egy.
+    parts.push(sentence.endsWith(".") ? sentence : `${sentence}.`)
   }
   if (next) {
     // Közel: "Holnap: Hajószerelés (Nemere)."; távol: "Következő vitorlázásod: május 8., Balatoni Évadnyitó (Sirocco)."

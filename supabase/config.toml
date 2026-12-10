@@ -245,11 +245,11 @@ otp_expiry = 3600
 # A két használt levélsablon. Az éles és a teszt projektben is ezeket kell beállítani
 # (Authentication → Emails → Templates: Confirm signup, Reset password).
 [auth.email.template.confirmation]
-subject = "Erősítsd meg az e-mail-címedet – Matrózkereső"
+subject = "E-mail cím megerősítése"
 content_path = "./supabase/templates/confirmation.html"
 
 [auth.email.template.recovery]
-subject = "Új jelszó beállítása – Matrózkereső"
+subject = "Elfelejtett jelszó visszaállítás"
 content_path = "./supabase/templates/recovery.html"
 
 # Uncomment to customize email template

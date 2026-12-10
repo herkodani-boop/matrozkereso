@@ -36,6 +36,9 @@ describe("crewSummary", () => {
 
   it("celebrates an accepted application when there is no team event yet", () => {
     expect(crewSummary(data({ accepted: [application("accepted")] }))).toBe("Elfogadták a jelentkezésedet: Őszi túra (Nemere), 7 nap múlva.")
+    // Távoli alkalomnál a dátum saját pontja zárja a mondatot.
+    const far = { ...application("accepted"), startDate: `${new Date().getFullYear() + 1}-12-19` }
+    expect(crewSummary(data({ accepted: [far] }))).toMatch(/december 19\.$/)
   })
 
   it("names the date instead of counting days for a far-away sailing", () => {

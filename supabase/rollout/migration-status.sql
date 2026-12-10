@@ -86,7 +86,21 @@ with checks (sorrend, migracio, ellenorzes, megvan) as (
       and exists (select 1 from pg_trigger where tgname = 'boat_team_members_handle_removed' and not tgisinternal)),
     (33, 'team-leave-migration.sql', 'leave_boat_team függvény és a "member-left" értesítéstípus',
       exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'leave_boat_team')
-      and exists (select 1 from pg_constraint where conname = 'crew_notices_kind_check' and pg_get_constraintdef(oid) like '%member-left%'))
+      and exists (select 1 from pg_constraint where conname = 'crew_notices_kind_check' and pg_get_constraintdef(oid) like '%member-left%')),
+    (34, 'team-invitation-grants-migration.sql', 'a meghívó-függvényeket csak a szerver hívhatja',
+      not exists (
+        select 1
+        from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+        where n.nspname = 'public'
+          and p.proname in ('create_boat_team_invitation', 'accept_boat_team_invitation')
+          and (has_function_privilege('anon', p.oid, 'execute') or has_function_privilege('authenticated', p.oid, 'execute'))
+      )),
+    (35, 'email-log-migration.sql', 'email_log tábla (napi levélkeret)',
+      to_regclass('public.email_log') is not null),
+    (36, 'access-rules-migration.sql', 'owns_event függvény, egy jelentkezés hirdetésenként, képfeltöltési korlát',
+      exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'owns_event')
+      and to_regclass('public.applications_one_per_user_per_ad_idx') is not null
+      and not exists (select 1 from storage.buckets where id in ('avatars', 'boats') and file_size_limit is null))
 )
 select sorrend, migracio, megvan, ellenorzes
 from checks
