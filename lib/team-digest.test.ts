@@ -86,6 +86,12 @@ describe("buildDigests", () => {
     expect(summary(digests({ updates: [cancelled], preferences }))).toEqual({ gergo: ["cancelled:edzes"] })
   })
 
+  it("leaves out what has already started by the evening", () => {
+    const today = event("mai", TODAY, { endDate: "2027-04-22" })
+    expect(digests({ events: [today], updates: [update(today, "new")] })).toEqual([])
+    expect(digests({ updates: [update(today, "cancelled", { affectedIds: ["anna"] })] })).toEqual([])
+  })
+
   it("respects the daily switch and tells guests only about changes", () => {
     const now = event("edzes", "2027-04-29", { location: "Csopak" })
     const opener = event("evadnyito", "2027-05-08")

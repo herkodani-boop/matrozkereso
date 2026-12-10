@@ -29,6 +29,7 @@ export async function sendWelcomeLetters(adminClient: SupabaseClient, boat: Boat
       const unanswered = events.filter((event) => !["confirmed", "declined"].includes(answers.get(event.id)?.get(userId) ?? ""))
       return [{
         to: person.email,
+        replyTo: captain?.email,
         ...renderWelcomeToTeam({
           recipient: person,
           boat: { id: boat.id, name: boat.name?.trim() || "Hajó" },
@@ -131,13 +132,16 @@ export async function sendUrgentLetters(adminClient: SupabaseClient, boatId: str
   const userIds = new Set([captainId, ...team.members.map((member) => member.userId)])
   for (const { update } of letters) for (const userId of [...update.affectedIds, ...(answers.get(update.eventId)?.keys() ?? [])]) userIds.add(userId)
   const [preferences, people] = await Promise.all([loadPreferences(adminClient, userIds), loadPeople(adminClient, userIds)])
-  const captainName = people.get(captainId)?.name ?? null
+  const captain = people.get(captainId)
+  const memberIds = new Set(team.members.map((member) => member.userId))
 
   const mails = letters
     .flatMap(({ update, current }) => buildUrgentMails({ update, current, team, answers, preferences }))
     .flatMap(({ userId, item }) => {
       const person = people.get(userId)
-      return person ? [{ to: person.email, ...renderUrgent(person, captainName, item, todayKey) }] : []
+      // A tag a levélre válaszolva is a kapitányt éri el. A vendég nem feltétlenül kapta meg az elérhetőségét.
+      const replyTo = memberIds.has(userId) ? captain?.email : undefined
+      return person ? [{ to: person.email, replyTo, ...renderUrgent(person, captain?.name ?? null, item, todayKey) }] : []
     })
   if (mails.length === 0) return { urgent: true, sent: 0, limited: false }
   if (!(await claimEmailQuota(adminClient, captainId, "event-urgent", mails.length))) {

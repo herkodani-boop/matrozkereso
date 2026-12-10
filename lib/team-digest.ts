@@ -108,7 +108,8 @@ export function buildDigests({
   // Mióta nem kapott a felhasználó összefoglalót (ISO időpont).
   sinceFor: (userId: string) => string
 }): Digest[] {
-  const upcoming = events.filter((event) => isUpcoming(event, todayKey)).sort((first, second) => first.startDate.localeCompare(second.startDate))
+  // A levél este megy ki: ami ma kezdődött, arról már késő írni. A napközbeni változást a sürgős levél viszi.
+  const upcoming = events.filter((event) => event.startDate > todayKey).sort((first, second) => first.startDate.localeCompare(second.startDate))
   const updatesByEvent = new Map<string, EventUpdate[]>()
   for (const update of [...updates].sort((first, second) => first.createdAt.localeCompare(second.createdAt))) {
     updatesByEvent.set(update.eventId, [...(updatesByEvent.get(update.eventId) ?? []), update])
@@ -168,7 +169,7 @@ export function buildDigests({
 
     const cancelled: MailItem[] = updates
       .filter((update) => {
-        if (update.kind !== "cancelled" || !update.affectedIds.includes(userId) || !isUpcoming(update.snapshot, todayKey)) return false
+        if (update.kind !== "cancelled" || !update.affectedIds.includes(userId) || update.snapshot.startDate <= todayKey) return false
         if (!isNews(update, userSince)) return false
         // Amit még aznap felvettek és töröltek, az többnyire elírás: csak annak szólunk, aki már jelezte, hogy megy.
         const addedNow = (updatesByEvent.get(update.eventId) ?? []).some((row) => row.kind === "new" && row.createdAt > userSince)

@@ -65,7 +65,13 @@ async function sendDigests(adminClient: SupabaseClient, now: Date, todayKey: str
   const updates: EventUpdate[] = updateRows.map((row) => toEventUpdate(row as unknown as Parameters<typeof toEventUpdate>[0]))
   const { events, teams, answers } = await loadTeams(adminClient, eventRows)
   const digests = buildDigests({ todayKey, events, updates, teams, answers, preferences, sinceFor })
-  const people = await loadPeople(adminClient, digests.map((digest) => digest.userId))
+  const people = await loadPeople(adminClient, [...digests.map((digest) => digest.userId), ...teams.map((team) => team.captainId)])
+  // Ha a levél egyetlen csapatáról szól, a válasz a kapitányhoz megy; több csapatnál nem tudnánk, melyikhez.
+  const replyTo = (digest: Digest) => {
+    const boatIds = new Set(digest.items.map((item) => item.event.boatId))
+    const team = boatIds.size === 1 ? teams.find((row) => boatIds.has(row.boatId)) : undefined
+    return team?.members.some((member) => member.userId === digest.userId) ? people.get(team.captainId)?.email : undefined
+  }
   const queue = digests.filter((digest) => people.has(digest.userId)).sort((first, second) => priority(first) - priority(second))
 
   const { data: log, error: logError } = await adminClient.from("email_log").select("recipients").gte("created_at", new Date(now.getTime() - DAY_MS).toISOString())
@@ -76,7 +82,7 @@ async function sendDigests(adminClient: SupabaseClient, now: Date, todayKey: str
 
   const sent = await sendMails(batch.map((digest) => {
     const person = people.get(digest.userId)!
-    return { to: person.email, ...renderDigest(person, digest.items) }
+    return { to: person.email, replyTo: replyTo(digest), ...renderDigest(person, digest.items) }
   }))
   const unsent: Record<string, string> = {}
   queue.forEach((digest, index) => {

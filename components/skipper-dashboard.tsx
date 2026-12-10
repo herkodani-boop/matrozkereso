@@ -1104,6 +1104,15 @@ export function SkipperDashboard() {
     setIsEditEventModalOpen(true)
   }
 
+  // A mentés kész; a csapat levele a háttérben megy el, és utána egészíti ki a visszajelzést.
+  function announceToTeam(message: string) {
+    setActionNotice(message)
+    if (!boat?.id) return
+    void notifyTeam(boat.id, activeCrewCount).then((news) => {
+      if (news) setActionNotice(`${message} ${news}`)
+    })
+  }
+
   async function handleCreateEvent(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     setEventErrors({})
@@ -1208,11 +1217,9 @@ export function SkipperDashboard() {
         setShowPastEvents(true)
       }
       setActiveDashboardTab("events")
-      setActionNotice("Az új esemény hozzáadva.")
       setIsNewEventModalOpen(false)
       resetNewEventForm()
-      const teamNews = await notifyTeam(boat.id, activeCrewCount)
-      if (teamNews) setActionNotice(`Az új esemény hozzáadva. ${teamNews}`)
+      announceToTeam("Az új esemény hozzáadva.")
     } catch (error) {
       console.error("Esemény mentési hiba:", error)
       setEventErrors({ submit: "Az esemény mentése nem sikerült. Ellenőrizd a kapcsolatot, majd próbáld újra." })
@@ -1307,12 +1314,11 @@ export function SkipperDashboard() {
         ),
       )
 
-      setActionNotice("Az esemény frissítve.")
       setIsEditEventModalOpen(false)
       setEditingEventId(null)
       setEditEventForm(EMPTY_EVENT_FORM)
-      const teamNews = teamShouldKnow && boat?.id ? await notifyTeam(boat.id, activeCrewCount) : ""
-      if (teamNews) setActionNotice(`Az esemény frissítve. ${teamNews}`)
+      if (teamShouldKnow) announceToTeam("Az esemény frissítve.")
+      else setActionNotice("Az esemény frissítve.")
     } catch (error) {
       console.error("Esemény frissítési hiba:", error)
       setEventErrors({ submit: "Az esemény frissítése nem sikerült. Ellenőrizd a kapcsolatot, majd próbáld újra." })
@@ -1342,14 +1348,12 @@ export function SkipperDashboard() {
         setPastEventsFetched((count) => Math.max(0, count - 1))
       }
       setEvents((prev) => prev.filter((event) => event.id !== id))
-      setActionNotice("Az esemény törölve.")
       setConfirmEventDeleteId(null)
       setIsEditEventModalOpen(false)
       setEditingEventId(null)
       setEditEventForm(EMPTY_EVENT_FORM)
-      const upcoming = deletedEvent && (deletedEvent.endDate || deletedEvent.startDate) >= getTodayKey()
-      const teamNews = upcoming && boat?.id ? await notifyTeam(boat.id, activeCrewCount) : ""
-      if (teamNews) setActionNotice(`Az esemény törölve. ${teamNews}`)
+      if (deletedEvent && (deletedEvent.endDate || deletedEvent.startDate) >= getTodayKey()) announceToTeam("Az esemény törölve.")
+      else setActionNotice("Az esemény törölve.")
     } catch (error) {
       console.error("Esemény törlési hiba:", error)
       setActionError("Az esemény törlése nem sikerült. Ellenőrizd a kapcsolatot, majd próbáld újra.")

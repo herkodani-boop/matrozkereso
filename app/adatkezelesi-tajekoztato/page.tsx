@@ -115,8 +115,9 @@ export default function PrivacyNoticePage() {
               </li>
               <li>
                 A csapatleveleid „Megyek” és „Nem megyek” gombja személyre szóló link, amely belépés nélkül működik. Aki
-                megkapja tőled a levelet, a nevedben válaszolhat arra az eseményre, és látja az esemény adatait, valamint a
-                résztvevők keresztnevét és profilképét. Elérhetőséget ezen az úton sem lát.
+                megkapja tőled a levelet, a nevedben válaszolhat a levélben szereplő és a még megválaszolatlan
+                eseményeidre, és látja ezek adatait, valamint a résztvevők keresztnevét és profilképét. Elérhetőséget ezen
+                az úton sem lát.
               </li>
               <li>Az adminisztrátorok: a Platform üzemeltetéséhez és moderálásához szükséges adatokat.</li>
             </ul>

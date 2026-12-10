@@ -1,7 +1,8 @@
 import { Resend } from "resend"
 import { getReplyToEmail } from "@/lib/email-html"
 
-export type Mail = { to: string; subject: string; html: string; text: string; headers?: Record<string, string> }
+// replyTo: ha nincs megadva, a válasz a Matrózkereső címére megy.
+export type Mail = { to: string; subject: string; html: string; text: string; headers?: Record<string, string>; replyTo?: string }
 
 // Ennyi levél mehet egy hívásban (a Resend korlátja).
 const BATCH_SIZE = 100
@@ -38,7 +39,7 @@ export async function sendMails(mails: Mail[]): Promise<boolean[]> {
     const payload = mails.slice(start, start + BATCH_SIZE).map((mail) => ({
       from: sender.from,
       to: [mail.to],
-      replyTo: getReplyToEmail(),
+      replyTo: mail.replyTo ?? getReplyToEmail(),
       subject: mail.subject,
       html: mail.html,
       text: mail.text,
