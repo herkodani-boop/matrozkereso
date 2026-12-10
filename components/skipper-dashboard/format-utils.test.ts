@@ -59,6 +59,7 @@ describe("isMatchingListingToEvent", () => {
     details: "",
     startDate: "2026-09-29",
     endDate: "2026-09-29",
+    meetingTime: null,
     oneDay: true,
     participants: [],
   }

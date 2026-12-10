@@ -100,7 +100,15 @@ with checks (sorrend, migracio, ellenorzes, megvan) as (
     (36, 'access-rules-migration.sql', 'owns_event függvény, egy jelentkezés hirdetésenként, képfeltöltési korlát',
       exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'owns_event')
       and to_regclass('public.applications_one_per_user_per_ad_idx') is not null
-      and not exists (select 1 from storage.buckets where id in ('avatars', 'boats') and file_size_limit is null))
+      and not exists (select 1 from storage.buckets where id in ('avatars', 'boats') and file_size_limit is null)),
+    (37, 'team-links-and-mail-migration.sql', 'találkozó időpontja, meghívó link, levelek a csapatnak (az új kód enélkül nem működik)',
+      exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'boat_events' and column_name = 'meeting_time')
+      and to_regclass('public.event_updates') is not null
+      and to_regclass('public.boat_join_requests') is not null
+      and exists (select 1 from pg_trigger where tgname = 'boat_events_log_deleted' and not tgisinternal)
+      and exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'approve_boat_join_request')),
+    (38, 'error-log-migration.sql', 'app_errors tábla (hibanapló)',
+      to_regclass('public.app_errors') is not null)
 )
 select sorrend, migracio, megvan, ellenorzes
 from checks

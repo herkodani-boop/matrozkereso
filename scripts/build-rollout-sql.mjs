@@ -24,9 +24,12 @@ const BUNDLES = {
       "admin-listing-report-reasons-migration.sql",
       "email-log-migration.sql",
       "access-rules-migration.sql",
+      "team-links-and-mail-migration.sql",
+      "error-log-migration.sql",
     ],
   },
-  teszt: { backup: false, files: ["email-log-migration.sql", "access-rules-migration.sql"] },
+  // Ami a legutóbbi (2026. december 10-i) futtatás óta készült.
+  teszt: { backup: false, files: ["team-links-and-mail-migration.sql", "error-log-migration.sql"] },
 }
 
 const name = process.argv[2]

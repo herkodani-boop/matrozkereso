@@ -1,8 +1,9 @@
 "use client"
 
-import { useState, type ReactNode } from "react"
+import { useCallback, useState, type ReactNode } from "react"
 import Link from "next/link"
 import { EventDetailsModal, type EventDetailsSummary } from "@/components/event-details-modal"
+import { EventMeta } from "@/components/event-facts"
 import {
   AcceptedApplicationDetails,
   ApplicationItem,
@@ -13,6 +14,8 @@ import {
   type MyApplication,
 } from "@/components/my-applications"
 import { daysUntil } from "@/components/captain-home/use-captain-home-data"
+import { eventTypeLabel, weekdayRange } from "@/lib/event-format"
+import { AnswerToast, type AnswerNotice } from "./answer-toast"
 import { notifyCrewDataChanged, respondToEvent, useCrewData, type CrewTeam, type OtherBoatEvent } from "./crew-data"
 import {
   BoatTag,
@@ -24,12 +27,10 @@ import {
   capitalize,
   compactPrimary,
   compactSecondary,
-  formatDateRange,
   groupHeading,
   monthGroupLabel,
   relativeDay,
   rowClass,
-  weekday,
 } from "./crew-ui"
 
 export type CrewOverviewData = ReturnType<typeof useCrewOverviewData>
@@ -85,6 +86,8 @@ export function CrewOverview({ data, userId, mode }: { data: CrewOverviewData; u
   const { crew, applications, going, awaiting, accepted, otherApplications } = data
   const [respondingId, setRespondingId] = useState<string | null>(null)
   const [actionError, setActionError] = useState<string | null>(null)
+  const [notice, setNotice] = useState<AnswerNotice | null>(null)
+  const closeNotice = useCallback(() => setNotice(null), [])
   const [details, setDetails] = useState<EventDetailsSummary | null>(null)
   const [filter, setFilter] = useState<TimelineFilter>("all")
   const [showAll, setShowAll] = useState(false)
@@ -100,6 +103,7 @@ export function CrewOverview({ data, userId, mode }: { data: CrewOverviewData; u
       await respondToEvent(event.id, status)
       crew.setAnswer(event.id, status)
       notifyCrewDataChanged()
+      setNotice({ eventId: event.id, title: event.title, status, previous: event.answer, captainName: teamFor(event.boatId)?.captainName ?? null })
       if (status === "declined") setDetails(null)
     } catch (error) {
       console.error("Esemény-visszajelzés mentési hiba:", error)
@@ -109,11 +113,28 @@ export function CrewOverview({ data, userId, mode }: { data: CrewOverviewData; u
     }
   }
 
+  async function undo() {
+    if (!notice || respondingId) return
+    setRespondingId(notice.eventId)
+    setActionError(null)
+    try {
+      await respondToEvent(notice.eventId, notice.previous === "open" ? "unset" : notice.previous)
+      crew.setAnswer(notice.eventId, notice.previous)
+      notifyCrewDataChanged()
+    } catch (error) {
+      console.error("Esemény-visszajelzés visszavonási hiba:", error)
+      setActionError(error instanceof Error ? error.message : "A visszavonás nem sikerült. Próbáld újra.")
+    } finally {
+      setNotice(null)
+      setRespondingId(null)
+    }
+  }
+
   const openDetails = (event: OtherBoatEvent) =>
-    setDetails({ id: event.id, title: event.title, date: formatDateRange(event.startDate, event.endDate), location: event.location, boatName: event.boatName })
+    setDetails({ id: event.id, title: event.title, startDate: event.startDate, endDate: event.endDate, meetingTime: event.meetingTime, location: event.location, boatName: event.boatName })
   const detailsEvent = details ? crew.events.find((event) => event.id === details.id) ?? null : null
 
-  // Válaszra váró sor halvány narancs háttérrel és pöttyel; a lemondott halványítva, szerény "Mégis jövök"-kel.
+  // Válaszra váró sor halvány narancs háttérrel és pöttyel; a lemondott halványítva, szerény "Mégis megyek" gombbal.
   const awaitingRow = (event: OtherBoatEvent) => {
     const busy = respondingId === event.id
     const declinedRow = event.answer === "declined"
@@ -132,28 +153,35 @@ export function CrewOverview({ data, userId, mode }: { data: CrewOverviewData; u
           </button>
           <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground">
             {crew.teams.length > 1 ? <BoatTag name={event.boatName} color={colorFor(event.boatId)} /> : null}
-            {[event.type, crew.teams.length > 1 ? null : event.boatName, event.location].filter(Boolean).join(" · ")}
+            <span>
+              <EventMeta
+                when={[eventTypeLabel(event.type), crew.teams.length > 1 ? null : event.boatName, weekdayRange(event.startDate, event.endDate)].filter(Boolean).join(" · ")}
+                meetingTime={event.meetingTime}
+                location={event.location}
+              />
+            </span>
           </p>
         </div>
         {declinedRow ? (
           <div className="flex shrink-0 items-center gap-1">
-            <span className="text-sm text-muted-foreground">Nem mész</span>
+            <span className="rounded-full bg-secondary px-3 py-1 text-[13px] font-semibold text-muted-foreground">Nem mész</span>
             <button
               type="button"
               disabled={respondingId !== null}
               onClick={() => void respond(event, "confirmed")}
-              className={`${compactSecondary} border-transparent bg-transparent font-medium text-muted-foreground hover:text-foreground`}
+              className={`${compactSecondary} border-transparent bg-transparent text-brand-ink`}
+              aria-label={`Mégis megyek: ${event.title}`}
             >
-              {busy ? "Mentés..." : "Mégis jövök"}
+              {busy ? "Mentés..." : "Mégis megyek"}
             </button>
           </div>
         ) : (
           <div className="flex shrink-0 gap-2">
-            <button type="button" disabled={respondingId !== null} onClick={() => void respond(event, "confirmed")} className={compactPrimary} aria-label={`Jövök: ${event.title}`}>
-              {busy ? "Mentés..." : "Jövök"}
+            <button type="button" disabled={respondingId !== null} onClick={() => void respond(event, "confirmed")} className={compactPrimary} aria-label={`Megyek: ${event.title}`}>
+              {busy ? "Mentés..." : "Megyek"}
             </button>
-            <button type="button" disabled={respondingId !== null} onClick={() => void respond(event, "declined")} className={compactSecondary} aria-label={`Nem jövök: ${event.title}`}>
-              Nem jövök
+            <button type="button" disabled={respondingId !== null} onClick={() => void respond(event, "declined")} className={compactSecondary} aria-label={`Nem megyek: ${event.title}`}>
+              Nem megyek
             </button>
           </div>
         )}
@@ -166,16 +194,30 @@ export function CrewOverview({ data, userId, mode }: { data: CrewOverviewData; u
       <li key={`event-${item.event.id}`} className={rowClass}>
         <DateBlock startDate={item.event.startDate} endDate={item.event.endDate} />
         <div className="min-w-0 flex-[999_1_220px]">
-          <p className="font-semibold">{item.event.title}</p>
+          <button type="button" onClick={() => openDetails(item.event)} className="text-left font-semibold hover:text-brand-ink hover:underline">{item.event.title}</button>
           <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground">
             {crew.teams.length > 1 ? <BoatTag name={item.event.boatName} color={colorFor(item.event.boatId)} /> : null}
-            {[crew.teams.length > 1 ? null : item.event.boatName, item.event.location, weekday(item.event.startDate)].filter(Boolean).join(" · ")}
+            <span>
+              <EventMeta
+                when={[crew.teams.length > 1 ? null : item.event.boatName, weekdayRange(item.event.startDate, item.event.endDate)].filter(Boolean).join(" · ")}
+                meetingTime={item.event.meetingTime}
+                location={item.event.location}
+              />
+            </span>
           </p>
         </div>
-        <GoingChip />
-        <button type="button" onClick={() => openDetails(item.event)} className={`${compactSecondary} border-transparent bg-transparent text-brand-ink`} aria-label={`Részletek: ${item.event.title}`}>
-          Részletek
-        </button>
+        <div className="flex shrink-0 items-center gap-1">
+          <GoingChip />
+          <button
+            type="button"
+            disabled={respondingId !== null}
+            onClick={() => void respond(item.event, "declined")}
+            className={`${compactSecondary} border-transparent bg-transparent text-brand-ink`}
+            aria-label={`Mégsem tudok menni: ${item.event.title}`}
+          >
+            {respondingId === item.event.id ? "Mentés..." : "Mégsem tudok"}
+          </button>
+        </div>
       </li>
     ) : (
       <li key={`application-${item.application.id}`} className={`${rowClass} items-start`}>
@@ -204,6 +246,8 @@ export function CrewOverview({ data, userId, mode }: { data: CrewOverviewData; u
   )
 
   const modal = (
+    <>
+    <AnswerToast notice={notice} busy={notice !== null && respondingId === notice.eventId} onUndo={() => void undo()} onClose={closeNotice} />
     <EventDetailsModal
       event={details}
       open={details !== null}
@@ -215,6 +259,7 @@ export function CrewOverview({ data, userId, mode }: { data: CrewOverviewData; u
       canceling={details !== null && respondingId === details.id}
       actionError={actionError}
     />
+    </>
   )
 
   if (mode === "summary") {

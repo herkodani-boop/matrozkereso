@@ -2,7 +2,9 @@
 
 import { useEffect, useState } from "react"
 import { supabase } from "@/lib/supabase"
+import { loadJoinRequests } from "@/components/skipper-dashboard/join-requests-data"
 import { isAdVisibleByDate } from "@/lib/ad-visibility"
+import { eventNote } from "@/lib/event-format"
 
 export type HomePerson = { id: string; name: string; avatarUrl: string | null }
 
@@ -12,6 +14,7 @@ export type HomeEvent = {
   type: string
   startDate: string
   endDate: string | null
+  meetingTime: string | null
   location: string
   // Az esemény megjegyzésének első sora (pl. gyülekező), üres, ha nincs.
   note: string
@@ -107,7 +110,7 @@ type RawAd = { id: string; title: string | null; commitment: string | null; star
 export type RawCaptainHome = {
   boat: { id: string; name: string | null; image_url: string | null; original_image_url: string | null; type: string | null; harbor: string | null; max_crew_size?: number | null }
   team: { user_id: string | null; status: string; display_name?: string | null; email?: string | null; invited_at?: string | null }[]
-  events: { id: string; title: string | null; type: string | null; start_date: string; end_date: string | null; location: string | null; notes?: string | null }[]
+  events: { id: string; title: string | null; type: string | null; start_date: string; end_date: string | null; meeting_time?: string | null; location: string | null; notes?: string | null }[]
   upcomingCount: number | null
   ads: RawAd[]
   attendees: { event_id: string; user_id: string; status: string; updated_at: string }[]
@@ -117,18 +120,20 @@ export type RawCaptainHome = {
   // Volt-e valaha eseménye / hirdetése (a múltbeliek és lezártak is számítanak).
   hasAnyEvent: boolean
   hasAnyListing: boolean
+  // A meghívó linkről érkezett, döntésre váró kérések.
+  joinRequests?: { name: string }[]
 }
 
 async function loadCaptainHome(boatId: string, captainId: string): Promise<CaptainHomeData | null> {
   const todayKey = getTodayKey()
 
   // 1. kör: minden, ami csak a hajótól függ. A két "head" számlálás a kezdő lépéssorhoz kell.
-  const [boatResult, teamResult, eventsResult, adsResult, anyEventResult, anyListingResult] = await Promise.all([
+  const [boatResult, teamResult, eventsResult, adsResult, anyEventResult, anyListingResult, joinRequests] = await Promise.all([
     supabase.from("boats").select("id, name, image_url, original_image_url, type, harbor, max_crew_size").eq("id", boatId).maybeSingle(),
     supabase.from("boat_team_members").select("user_id, status, display_name, email, invited_at").eq("boat_id", boatId).in("status", ["active", "invited"]),
     supabase
       .from("boat_events")
-      .select("id, title, type, start_date, end_date, location, notes", { count: "exact" })
+      .select("id, title, type, start_date, end_date, meeting_time, location, notes", { count: "exact" })
       .eq("boat_id", boatId)
       .or(`end_date.gte.${todayKey},and(end_date.is.null,start_date.gte.${todayKey})`)
       .order("start_date", { ascending: true })
@@ -142,6 +147,11 @@ async function loadCaptainHome(boatId: string, captainId: string): Promise<Capta
     supabase.from("boat_events").select("id", { count: "exact", head: true }).eq("boat_id", boatId),
     // A visszavont hirdetés nem számít: különben a lépés kész lenne, miközben nincs hirdetés.
     supabase.from("ads").select("id", { count: "exact", head: true }).eq("boat_id", boatId).eq("is_deleted", false),
+    // Ha ez nem tölthető be, a kezdőlap többi része attól még működik.
+    loadJoinRequests(boatId).then((result) => result.requests).catch((error) => {
+      console.error("Csatlakozási kérések betöltési hiba:", error)
+      return []
+    }),
   ])
 
   const firstError = boatResult.error ?? teamResult.error ?? eventsResult.error ?? adsResult.error ?? anyEventResult.error ?? anyListingResult.error
@@ -191,6 +201,7 @@ async function loadCaptainHome(boatId: string, captainId: string): Promise<Capta
     profiles: [...(teamProfilesResult.data ?? []), ...(extraProfilesResult.data ?? [])] as ProfileRow[],
     hasAnyEvent: (anyEventResult.count ?? 0) > 0,
     hasAnyListing: (anyListingResult.count ?? 0) > 0,
+    joinRequests,
   }, captainId)
 }
 
@@ -255,8 +266,9 @@ export function buildCaptainHome(raw: RawCaptainHome, captainId: string, now = D
       type: (row.type as string) || "Egyéb",
       startDate: String(row.start_date),
       endDate: (row.end_date as string | null) ?? null,
+      meetingTime: row.meeting_time ?? null,
       location: (row.location as string) || "",
-      note: String(row.notes ?? "").split("\n").map((line) => line.trim()).find(Boolean) ?? "",
+      note: eventNote(row.notes).split("\n").map((line) => line.trim()).find(Boolean) ?? "",
       audience: {
         confirmed: confirmedRows.filter((attendee) => String(attendee.user_id) !== captainId).length,
         unanswered: (unansweredByEvent.get(eventId) ?? []).length,
@@ -278,6 +290,23 @@ export function buildCaptainHome(raw: RawCaptainHome, captainId: string, now = D
   const ranked: RankedTodo[] = []
   const capacity = typeof raw.boat.max_crew_size === "number" && raw.boat.max_crew_size > 0 ? raw.boat.max_crew_size : null
   const teamIdSet = new Set(teamUserIds)
+
+  // 0. Valaki a meghívó linkről vár felvételre: ez a legelső, mert addig nem látja a csapat eseményeit.
+  const waitingToJoin = (raw.joinRequests ?? []).map((request) => request.name)
+  if (waitingToJoin.length > 0) {
+    ranked.push({
+      id: "join-requests",
+      tone: "attention",
+      icon: "applicants",
+      title: `${waitingToJoin.length === 1 ? waitingToJoin[0] : `${waitingToJoin.length} ember`} csatlakozna a csapatodhoz`,
+      detail: waitingToJoin.length === 1 ? "A meghívó linkről, a jóváhagyásodra vár." : waitingToJoin.slice(0, 3).join(" · "),
+      actionLabel: "Jóváhagyás",
+      href: "/kapitany-dashboard?ful=csapat",
+      primary: false,
+      sortDate: "",
+      rank: 0,
+    })
+  }
 
   // 1. Kevés a jelentkező egy közelgő versenyre: a hajó létszámának kevesebb mint fele jelezte, hogy jön.
   //    Edzésre, hajószerelésre nem kell teljes legénység, ezért csak versenyt figyelünk. Ha már van
@@ -440,7 +469,7 @@ export function buildCaptainHome(raw: RawCaptainHome, captainId: string, now = D
     todos,
     totalPending,
     onboarding: {
-      invitedCrew: raw.team.length > 0,
+      invitedCrew: raw.team.length > 0 || waitingToJoin.length > 0,
       createdEvent: raw.hasAnyEvent || events.length > 0,
       createdListing: raw.hasAnyListing || raw.ads.length > 0,
     },

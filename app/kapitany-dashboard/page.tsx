@@ -1,10 +1,14 @@
+import { Suspense } from "react"
 import { RequireAuth } from "@/components/require-auth"
 import { SkipperDashboard } from "@/components/skipper-dashboard"
 
 export default function KapitanyDashboardPage() {
   return (
     <RequireAuth>
-      <SkipperDashboard />
+      {/* A megnyitandó fül vagy esemény a címből jön, ehhez kell a Suspense. */}
+      <Suspense fallback={null}>
+        <SkipperDashboard />
+      </Suspense>
     </RequireAuth>
   )
 }

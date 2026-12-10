@@ -10,7 +10,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { getTodayKey, formatLongDate } from "@/components/captain-home/use-captain-home-data"
 import { useInvitations, useProfileGaps } from "./crew-data"
 import { CrewOverview, crewSummary, useCrewOverviewData } from "./crew-overview"
-import { InvitationCard, ProfileBanner, capitalize, primaryButton, secondaryButton, weekday } from "./crew-ui"
+import { InvitationCard, PendingJoins, ProfileBanner, capitalize, primaryButton, secondaryButton, weekday } from "./crew-ui"
 import { OpenListings } from "./open-listings"
 
 // A hajó nélküli bejelentkezett felhasználó kezdőlapja: ez egyben a "Vitorlázásaim" nézet.
@@ -25,7 +25,8 @@ export function CrewHome() {
   const gaps = useProfileGaps(userId)
   const invitation = invitations.invitations[0] ?? null
   const ready = !data.loading
-  const isNew = ready && data.empty && !invitation
+  const waitingForCaptain = invitations.requests.length > 0
+  const isNew = ready && data.empty && !invitation && !waitingForCaptain
 
   return (
     <div className="bg-secondary/60">
@@ -45,9 +46,11 @@ export function CrewHome() {
         ) : (
           <CrewGreeting
             firstName={firstName}
-            summary={!ready ? null : isNew ? "Még nem vagy egy hajón sem. Nézz körül a szabad helyek között, sok kapitány kezdőket is szívesen visz." : crewSummary(data) || (data.failed ? "Most nem sikerült mindent betölteni, próbáld újra egy kicsit később." : "Most nincs teendőd.")}
+            summary={!ready ? null : isNew ? "Még nem vagy egy hajón sem. Nézz körül a szabad helyek között, sok kapitány kezdőket is szívesen visz." : crewSummary(data) || (waitingForCaptain ? "A kérésed a kapitánynál van. Amint jóváhagyja, levelet kapsz." : data.failed ? "Most nem sikerült mindent betölteni, próbáld újra egy kicsit később." : "Most nincs teendőd.")}
           />
         )}
+
+        <PendingJoins requests={invitations.requests} />
 
         {!ready ? (
           <Skeleton className="h-64 w-full rounded-2xl" />

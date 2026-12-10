@@ -1,8 +1,10 @@
 import { NextRequest, NextResponse } from "next/server"
 import { createClient } from "@supabase/supabase-js"
+import { firstRow } from "@/lib/api-request"
 
-// A bejelentkezett felhasználó függő csapatmeghívói. A meghívó e-mail-címre szól, és a token maga
-// a belépőjegy, ezért a táblát a service role kliens olvassa, és csak a saját címre szólókat adjuk vissza.
+// A bejelentkezett felhasználó függő csapatmeghívói, és a meghívó linkről indított, döntésre váró kérései.
+// A meghívó e-mail-címre szól, és a token maga a belépőjegy, ezért a táblát a service role kliens olvassa,
+// és csak a saját címre szólókat adjuk vissza.
 export async function GET(request: NextRequest) {
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
   const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
@@ -24,6 +26,21 @@ export async function GET(request: NextRequest) {
   if (authError || !user?.email) {
     return NextResponse.json({ error: "Érvénytelen vagy lejárt bejelentkezés." }, { status: 401 })
   }
+
+  type RequestBoat = { id: string; name: string | null; image_url: string | null; original_image_url: string | null; is_deleted: boolean | null }
+  const { data: requestRows, error: requestsError } = await adminClient
+    .from("boat_join_requests")
+    .select("id, created_at, boat:boats(id, name, image_url, original_image_url, is_deleted)")
+    .eq("user_id", user.id)
+    .eq("status", "pending")
+    .order("created_at", { ascending: false })
+  if (requestsError) console.error("Saját csatlakozási kérések lekérdezési hiba:", requestsError)
+  const requests = (requestRows ?? []).flatMap((row) => {
+    const boat = firstRow(row.boat as RequestBoat | RequestBoat[] | null)
+    return boat && !boat.is_deleted
+      ? [{ id: String(row.id), boatId: String(boat.id), boatName: boat.name || "Hajó", imageUrl: boat.image_url ?? boat.original_image_url ?? null }]
+      : []
+  })
 
   const { data: invitations, error } = await adminClient
     .from("boat_team_invitations")
@@ -69,6 +86,7 @@ export async function GET(request: NextRequest) {
   for (const row of membersResult.data ?? []) crewByBoat.set(String(row.boat_id), (crewByBoat.get(String(row.boat_id)) ?? 0) + 1)
 
   return NextResponse.json({
+    requests,
     invitations: relevant.map((row) => {
       const boat = row.boat as BoatRow
       return {

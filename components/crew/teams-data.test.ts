@@ -7,7 +7,7 @@ import { attendance, eventDays, findClashes, monthGrid, myAnswer, orderTeams, ty
 const member = (id: string, isCaptain = false): TeamMember => ({ id, name: id, avatarUrl: null, phone: null, email: null, role: null, isCaptain })
 
 const event = (id: string, startDate: string, answers: Record<string, string> = {}, endDate: string | null = null): TeamEvent => ({
-  id, title: id, type: "", startDate, endDate, location: "", note: "", answers,
+  id, title: id, type: "", startDate, endDate, meetingTime: null, location: "", note: "", answers,
 })
 
 const team = (boatId: string, events: TeamEvent[], own = false): Omit<TeamView, "color"> => ({

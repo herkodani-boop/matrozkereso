@@ -3,11 +3,13 @@
 import { useEffect } from "react"
 import Link from "next/link"
 import { AlertTriangle } from "lucide-react"
+import { reportBrowserError } from "@/lib/report-browser-error"
 
 // Váratlan hiba egy oldalon: a fejléc megmarad, és innen újra lehet próbálni.
 export default function ErrorPage({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
   useEffect(() => {
-    console.error("Oldalhiba:", error)
+    console.error("Oldal:", error)
+    reportBrowserError(`Oldal: ${error.message}`, error.stack)
   }, [error])
 
   return (

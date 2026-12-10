@@ -23,6 +23,7 @@ export type TeamEvent = {
   type: string
   startDate: string
   endDate: string | null
+  meetingTime: string | null
   location: string
   note: string
   // userId → confirmed / declined / pending / unset
@@ -147,7 +148,7 @@ export function useTeams(userId: string | null) {
   }, [userId, reloadKey])
 
   // A saját válasz helyben frissül, újratöltés nélkül.
-  const setAnswer = useCallback((eventId: string, status: "confirmed" | "declined") => {
+  const setAnswer = useCallback((eventId: string, status: "confirmed" | "declined" | "unset") => {
     if (!userId) return
     setState((previous) => ({
       ...previous,

@@ -2,23 +2,21 @@
 
 import { useEffect, useState } from "react"
 import Image from "next/image"
-import { CalendarDays, LoaderCircle, MapPin, MessageSquareText, ShipWheel, UserX, Users } from "lucide-react"
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog"
-import { Badge } from "@/components/ui/badge"
+import { LoaderCircle, UserX } from "lucide-react"
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Button } from "@/components/ui/button"
+import { EventFacts } from "@/components/event-facts"
 import { Skeleton } from "@/components/ui/skeleton"
+import { NoteText } from "@/components/crew/crew-ui"
+import { eventNote } from "@/lib/event-format"
 import { supabase } from "@/lib/supabase"
 
 export type EventDetailsSummary = {
   id: string
   title: string
-  date: string
+  startDate: string
+  endDate: string | null
+  meetingTime: string | null
   location: string
   boatName: string
 }
@@ -26,61 +24,51 @@ export type EventDetailsSummary = {
 type Participant = {
   userId: string
   name: string
-  avatar: string
-  status: "confirmed" | "pending" | "declined" | "unset"
+  avatar: string | null
+  status: "confirmed" | "declined" | "open"
 }
 
-const statusLabels: Record<Participant["status"], string> = {
-  confirmed: "Részt vesz",
-  pending: "Nem döntött",
-  declined: "Nem vesz részt",
-  unset: "Nem döntött",
+const GROUPS: { status: Participant["status"]; title: string }[] = [
+  { status: "confirmed", title: "Megy" },
+  { status: "declined", title: "Nem megy" },
+  { status: "open", title: "Még nem válaszolt" },
+]
+
+// Egy más hajó eseményének részletei a legénység kezdőlapján. A Csapataim oldal ablaka (TeamEventDialog) a teljes
+// csapatot ismeri; itt csak azok látszanak, akik már szerepelnek az eseményen.
+export function EventDetailsModal({ event, open, onOpenChange, ...details }: { event: EventDetailsSummary | null; open: boolean; onOpenChange: (open: boolean) => void } & DetailsProps) {
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-w-lg gap-0 overflow-hidden rounded-2xl p-0 sm:max-w-lg">
+        {/* Eseményenként külön példány: másik esemény megnyitásakor tiszta állapottal, újra tölt. */}
+        {event ? <EventDetails key={event.id} event={event} {...details} /> : null}
+      </DialogContent>
+    </Dialog>
+  )
 }
 
-const statusDotClass: Record<Participant["status"], string> = {
-  confirmed: "bg-emerald-500",
-  pending: "bg-amber-500",
-  declined: "bg-rose-500",
-  unset: "bg-slate-400",
-}
-
-export function EventDetailsModal({
-  event,
-  open,
-  onOpenChange,
-  currentUserId = null,
-  onCancelParticipation,
-  canceling = false,
-  actionError = null,
-}: {
-  event: EventDetailsSummary | null
-  open: boolean
-  onOpenChange: (open: boolean) => void
+type DetailsProps = {
   currentUserId?: string | null
   onCancelParticipation?: () => void
   canceling?: boolean
   actionError?: string | null
-}) {
-  const [loading, setLoading] = useState(false)
+}
+
+function EventDetails({ event, currentUserId = null, onCancelParticipation, canceling = false, actionError = null }: { event: EventDetailsSummary } & DetailsProps) {
+  const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState(false)
   const [boatImage, setBoatImage] = useState<string | null>(null)
-  const [notes, setNotes] = useState<string | null>(null)
+  const [note, setNote] = useState("")
   const [participants, setParticipants] = useState<Participant[]>([])
+  const eventId = event.id
 
   useEffect(() => {
-    if (!open || !event) {
-      return
-    }
-
     let active = true
 
     const loadDetails = async () => {
-      setLoading(true)
-      setLoadError(false)
-
       const [eventResult, attendeesResult] = await Promise.all([
-        supabase.from("boat_events").select("notes, boat:boats(image_url)").eq("id", event.id).maybeSingle(),
-        supabase.from("boat_event_attendees").select("user_id, status").eq("event_id", event.id),
+        supabase.from("boat_events").select("notes, boat:boats(image_url)").eq("id", eventId).maybeSingle(),
+        supabase.from("boat_event_attendees").select("user_id, status").eq("event_id", eventId),
       ])
 
       if (!active) return
@@ -94,49 +82,33 @@ export function EventDetailsModal({
 
       const boat = Array.isArray(eventResult.data?.boat) ? eventResult.data.boat[0] : eventResult.data?.boat
       setBoatImage(boat?.image_url ?? null)
-      setNotes(eventResult.data?.notes?.trim() || null)
+      setNote(eventNote(eventResult.data?.notes))
 
       const attendeeRows = attendeesResult.data ?? []
       const userIds = Array.from(new Set(attendeeRows.map((row) => String(row.user_id))))
-      const profilesByUserId = new Map<string, { full_name?: string; avatar_url?: string | null }>()
+      const profiles = new Map<string, { full_name?: string; avatar_url?: string | null }>()
 
       if (userIds.length > 0) {
-        const { data: profiles, error: profilesError } = await supabase
-          .from("visible_event_participant_profiles")
-          .select("id, full_name, avatar_url")
-          .in("id", userIds)
-
-        if (profilesError) {
-          console.error("Résztvevő profilok lekérdezési hiba:", profilesError)
-        } else {
-          ;(profiles ?? []).forEach((profile) => {
-            if (profile?.id) {
-              profilesByUserId.set(String(profile.id), profile)
-            }
-          })
-        }
+        const { data, error } = await supabase.from("visible_event_participant_profiles").select("id, full_name, avatar_url").in("id", userIds)
+        if (error) console.error("Résztvevő profilok lekérdezési hiba:", error)
+        for (const profile of data ?? []) profiles.set(String(profile.id), profile)
       }
 
       if (!active) return
 
-      const mappedParticipants: Participant[] = attendeeRows.map((row) => {
-        const profile = profilesByUserId.get(String(row.user_id))
-        const status =
-          row.status === "confirmed" || row.status === "pending" || row.status === "declined"
-            ? row.status
-            : "unset"
-
-        return {
-          userId: String(row.user_id),
-          name: profile?.full_name || "Résztvevő",
-          avatar: profile?.avatar_url || "/placeholder.svg",
-          status,
-        }
-      })
-
-      mappedParticipants.sort((a, b) => a.name.localeCompare(b.name, "hu"))
-
-      setParticipants(mappedParticipants)
+      setParticipants(
+        attendeeRows
+          .map((row): Participant => {
+            const profile = profiles.get(String(row.user_id))
+            return {
+              userId: String(row.user_id),
+              name: profile?.full_name || "Résztvevő",
+              avatar: profile?.avatar_url || null,
+              status: row.status === "confirmed" || row.status === "declined" ? row.status : "open",
+            }
+          })
+          .sort((first, second) => first.name.localeCompare(second.name, "hu")),
+      )
       setLoading(false)
     }
 
@@ -145,141 +117,73 @@ export function EventDetailsModal({
     return () => {
       active = false
     }
-  }, [open, event])
+  }, [eventId])
 
-  useEffect(() => {
-    if (!open) {
-      setBoatImage(null)
-      setNotes(null)
-      setParticipants([])
-      setLoadError(false)
-    }
-  }, [open])
-
-  const myParticipant = currentUserId ? participants.find((participant) => participant.userId === currentUserId) : undefined
-  const canCancelParticipation =
-    Boolean(onCancelParticipation) && myParticipant && (myParticipant.status === "confirmed" || myParticipant.status === "pending")
+  const going = participants.some((person) => person.userId === currentUserId && person.status === "confirmed")
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-lg gap-0 overflow-hidden rounded-2xl p-0 sm:max-w-lg">
-        <div className="relative h-[9rem] w-full shrink-0 bg-secondary">
-          <Image
-            src={boatImage || "/placeholder.svg"}
-            alt={event?.boatName ? `${event.boatName} hajó` : "Hajó"}
-            fill
-            className="object-cover"
-            sizes="(max-width: 640px) 100vw, 512px"
-          />
+    <>
+      <div className="relative h-32 w-full shrink-0 bg-brand-soft">
+        {boatImage ? <Image src={boatImage} alt="" fill className="object-cover" sizes="(max-width: 640px) 100vw, 512px" /> : null}
+      </div>
+
+      <div className="flex flex-col gap-5 p-5 sm:p-6">
+        <DialogHeader className="gap-1">
+          <p className="text-sm font-semibold text-brand-ink">{event.boatName}</p>
+          <DialogTitle className="text-balance text-2xl font-bold leading-tight tracking-tight">{event.title}</DialogTitle>
+          <DialogDescription className="sr-only">Az esemény részletei és a résztvevők</DialogDescription>
+        </DialogHeader>
+
+        <div className="rounded-2xl border border-border px-4 py-1">
+          <EventFacts startDate={event.startDate} endDate={event.endDate} meetingTime={event.meetingTime} location={event.location} />
         </div>
 
-        <div className="flex flex-col gap-5 p-6">
-          <DialogHeader className="gap-1.5">
-            <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-accent">
-              <ShipWheel className="h-3.5 w-3.5" aria-hidden="true" />
-              {event?.boatName}
-            </p>
-            <DialogTitle className="text-balance text-xl font-bold tracking-tight text-foreground">
-              {event?.title}
-            </DialogTitle>
-            <DialogDescription className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
-              <span className="inline-flex items-center gap-1.5">
-                <CalendarDays className="h-4 w-4" aria-hidden="true" />
-                {event?.date}
-              </span>
-              {event?.location ? (
-                <span className="inline-flex items-center gap-1.5">
-                  <MapPin className="h-4 w-4" aria-hidden="true" />
-                  {event.location}
-                </span>
-              ) : null}
-            </DialogDescription>
-          </DialogHeader>
-
-          {loadError ? (
-            <p role="alert" className="text-sm text-destructive">
-              Az esemény részleteit nem sikerült betölteni. Próbáld újra később.
-            </p>
-          ) : (
-            <>
-              <div>
-                <h3 className="mb-2 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                  <MessageSquareText className="h-3.5 w-3.5" aria-hidden="true" />
-                  Kapitány megjegyzése
-                </h3>
-                {loading ? (
-                  <Skeleton className="h-10 w-full" />
-                ) : (
-                  <p className="text-sm leading-relaxed text-foreground">
-                    {notes ?? "Nincs megjegyzés a kapitánytól."}
-                  </p>
-                )}
+        {loadError ? (
+          <p role="alert" className="text-sm text-destructive">Az esemény részleteit nem sikerült betölteni. Próbáld újra később.</p>
+        ) : loading ? (
+          <div className="space-y-2">
+            <Skeleton className="h-12 w-full" />
+            <Skeleton className="h-12 w-full" />
+          </div>
+        ) : (
+          <>
+            {note ? (
+              <div className="flex flex-col gap-2">
+                <h3 className="text-sm font-semibold text-muted-foreground">A kapitány megjegyzése</h3>
+                <p className="whitespace-pre-line rounded-xl bg-secondary px-4 py-3 text-[15px] leading-relaxed"><NoteText text={note} /></p>
               </div>
+            ) : null}
 
-              <div>
-                <h3 className="mb-2 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                  <Users className="h-3.5 w-3.5" aria-hidden="true" />
-                  Résztvevők {loading ? "" : `(${participants.length})`}
-                </h3>
-                {loading ? (
-                  <div className="space-y-2">
-                    <Skeleton className="h-10 w-full" />
-                    <Skeleton className="h-10 w-full" />
-                  </div>
-                ) : participants.length > 0 ? (
-                  <ul className="divide-y divide-border border-y border-border">
-                    {participants.map((participant) => (
-                      <li key={participant.userId} className="flex items-center gap-3 py-2.5">
-                        <span className="relative h-8 w-8 shrink-0 overflow-hidden rounded-full border border-border bg-secondary">
-                          <Image
-                            src={participant.avatar}
-                            alt={participant.name}
-                            fill
-                            className="object-cover"
-                            sizes="32px"
-                          />
+            {GROUPS.map((group) => {
+              const people = participants.filter((person) => person.status === group.status)
+              return people.length > 0 ? (
+                <div key={group.status} className="flex flex-col gap-2">
+                  <h3 className="text-sm font-semibold">{group.title} ({people.length})</h3>
+                  <ul className="flex flex-wrap gap-1.5">
+                    {people.map((person) => (
+                      <li key={person.userId} className={`inline-flex items-center gap-2 rounded-full bg-secondary py-1 pl-1 pr-3 text-sm ${group.status === "confirmed" ? "font-medium" : "text-muted-foreground"}`}>
+                        <span className="relative flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded-full bg-brand-soft text-[11px] font-bold text-brand-ink" aria-hidden="true">
+                          {person.avatar ? <Image src={person.avatar} alt="" fill sizes="28px" className="object-cover" /> : person.name.charAt(0).toUpperCase()}
                         </span>
-                        <span className="min-w-0 flex-1 truncate text-sm font-medium text-foreground">
-                          {participant.name}
-                        </span>
-                        <Badge className="shrink-0 gap-1.5 border-0 bg-secondary text-secondary-foreground">
-                          <span className={`h-1.5 w-1.5 rounded-full ${statusDotClass[participant.status]}`} aria-hidden="true" />
-                          {statusLabels[participant.status]}
-                        </Badge>
+                        {person.userId === currentUserId ? "Te" : person.name}
                       </li>
                     ))}
                   </ul>
-                ) : (
-                  <p className="text-sm text-muted-foreground">Még nincs résztvevő ehhez az eseményhez.</p>
-                )}
-              </div>
+                </div>
+              ) : null
+            })}
 
-              {actionError ? (
-                <p role="alert" className="text-sm text-destructive">
-                  {actionError}
-                </p>
-              ) : null}
+            {actionError ? <p role="alert" className="text-sm text-destructive">{actionError}</p> : null}
 
-              {canCancelParticipation ? (
-                <Button
-                  type="button"
-                  variant="outline"
-                  disabled={canceling}
-                  onClick={onCancelParticipation}
-                  className="border-destructive/30 text-destructive hover:bg-destructive/10"
-                >
-                  {canceling ? (
-                    <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" />
-                  ) : (
-                    <UserX className="h-4 w-4" aria-hidden="true" />
-                  )}
-                  {canceling ? "Részvétel törlése..." : "Részvétel törlése"}
-                </Button>
-              ) : null}
-            </>
-          )}
-        </div>
-      </DialogContent>
-    </Dialog>
+            {onCancelParticipation && going ? (
+              <Button type="button" variant="outline" disabled={canceling} onClick={onCancelParticipation} className="h-11 self-start">
+                {canceling ? <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" /> : <UserX className="h-4 w-4" aria-hidden="true" />}
+                {canceling ? "Mentés..." : "Mégsem tudok menni"}
+              </Button>
+            ) : null}
+          </>
+        )}
+      </div>
+    </>
   )
 }

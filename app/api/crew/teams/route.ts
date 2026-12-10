@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server"
 import { createClient } from "@supabase/supabase-js"
+import { eventNote } from "@/lib/event-format"
 
 const EVENTS_LIMIT = 300
 const GENERIC_ROLES = new Set(["Csapattag", "Új tag", "Meghívott"])
@@ -54,7 +55,7 @@ export async function GET(request: NextRequest) {
     adminClient.from("boat_team_members").select("boat_id, user_id, role, display_name, email").in("boat_id", boatIds).eq("status", "active"),
     adminClient
       .from("boat_events")
-      .select("id, boat_id, title, type, start_date, end_date, location, notes")
+      .select("id, boat_id, title, type, start_date, end_date, meeting_time, location, notes")
       .in("boat_id", boatIds)
       .eq("is_deleted", false)
       .or(`end_date.gte.${from},and(end_date.is.null,start_date.gte.${from})`)
@@ -125,8 +126,9 @@ export async function GET(request: NextRequest) {
           type: row.type || "",
           startDate: String(row.start_date),
           endDate: (row.end_date as string | null) ?? null,
+          meetingTime: (row.meeting_time as string | null) ?? null,
           location: row.location || "",
-          note: String(row.notes ?? "").trim(),
+          note: eventNote(row.notes as string | null),
           answers: answersByEvent.get(String(row.id)) ?? {},
         })),
     }

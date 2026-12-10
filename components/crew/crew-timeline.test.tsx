@@ -18,7 +18,7 @@ function inDays(days: number) {
 }
 
 const event = (id: string, days: number, answer: OtherBoatEvent["answer"]): OtherBoatEvent => ({
-  id, boatId: "sirocco", title: id, type: "Verseny", startDate: inDays(days), endDate: null, location: "", note: "", boatName: "Sirocco", answer,
+  id, boatId: "sirocco", title: id, type: "Verseny", startDate: inDays(days), endDate: null, meetingTime: null, location: "", note: "", boatName: "Sirocco", answer,
 })
 
 function data(events: OtherBoatEvent[]): CrewOverviewData {
@@ -53,10 +53,10 @@ describe("CrewOverview timeline", () => {
     expect(order).toEqual([...order].sort((a, b) => a - b))
     expect(list.queryByText("Hajószerelés")).not.toBeInTheDocument()
 
-    expect(list.getByRole("button", { name: "Jövök: Dér Kupa" })).toBeInTheDocument()
+    expect(list.getByRole("button", { name: "Megyek: Dér Kupa" })).toBeInTheDocument()
     expect(list.getByText("Nem mész")).toBeInTheDocument()
-    expect(list.getByRole("button", { name: "Mégis jövök" })).toBeInTheDocument()
-    expect(list.getByText("Jössz")).toBeInTheDocument()
+    expect(list.getByRole("button", { name: "Mégis megyek: Évzáró grillezés" })).toBeInTheDocument()
+    expect(list.getByText("Mész")).toBeInTheDocument()
   })
 
   it("filters to what needs an answer", () => {

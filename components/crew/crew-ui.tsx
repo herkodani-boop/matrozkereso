@@ -7,8 +7,9 @@ import { CalendarDays, Check, UserRound } from "lucide-react"
 import { supabase } from "@/lib/supabase"
 import { daysUntil } from "@/components/captain-home/use-captain-home-data"
 import { EventWeatherPanel } from "@/components/captain-home/event-extras"
+import { EventMeta } from "@/components/event-facts"
 import { hungarianArticle } from "@/lib/notifications"
-import { authorizedFetch, loadCrewPeople, type CrewTeam, type OtherBoatEvent, type ProfileGaps, type TeamInvitation } from "./crew-data"
+import { authorizedFetch, loadCrewPeople, type CrewTeam, type OtherBoatEvent, type PendingJoin, type ProfileGaps, type TeamInvitation } from "./crew-data"
 
 export const primaryButton =
   "inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-lg bg-brand px-4 text-sm font-semibold text-white transition-colors hover:bg-brand/90 focus-visible:outline-2 focus-visible:outline-brand disabled:opacity-60"
@@ -117,9 +118,9 @@ export function BoatTag({ name, color }: { name: string; color?: string }) {
 
 export function GoingChip() {
   return (
-    <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-brand-soft px-3 py-1 text-[13px] font-semibold text-brand-ink">
+    <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-success-soft px-3 py-1 text-[13px] font-semibold text-success-ink">
       <Check className="h-3.5 w-3.5" aria-hidden="true" />
-      Jössz
+      Mész
     </span>
   )
 }
@@ -143,6 +144,26 @@ export function ProfileBanner({ gaps }: { gaps: ProfileGaps | null }) {
         </p>
       </div>
       <Link href="/profil" className={primaryButton}>Profil kiegészítése</Link>
+    </section>
+  )
+}
+
+// Csapatok, ahová a meghívó linkről kérte a felvételét, és a kapitány még nem döntött.
+export function PendingJoins({ requests }: { requests: PendingJoin[] }) {
+  if (requests.length === 0) return null
+  return (
+    <section aria-label="Függő csatlakozások" className="flex flex-wrap gap-3">
+      {requests.map((request) => (
+        <div key={request.id} className="flex min-w-0 flex-[1_1_300px] items-center gap-3.5 rounded-2xl border border-border bg-card p-3.5">
+          <span className="relative h-14 w-[72px] shrink-0 overflow-hidden rounded-lg bg-brand-soft">
+            {request.imageUrl ? <Image src={request.imageUrl} alt="" fill sizes="72px" className="object-cover" /> : null}
+          </span>
+          <div className="flex min-w-0 flex-col items-start gap-1.5">
+            <p className="max-w-full truncate font-semibold">{request.boatName}</p>
+            <span className="rounded-full bg-brand-orange/15 px-2.5 py-0.5 text-[13px] font-semibold text-attention-ink">Jóváhagyásra vár</span>
+          </div>
+        </div>
+      ))}
     </section>
   )
 }
@@ -297,7 +318,7 @@ export function NextSailingCard({
         <div className="min-w-0 flex-[999_1_240px]">
           <h3 className="text-[22px] font-bold tracking-tight">{event.title}</h3>
           <p className="mt-1 text-muted-foreground">
-            {[event.boatName, event.location, weekday(event.startDate)].filter(Boolean).join(" · ")}
+            <EventMeta when={`${event.boatName} · ${weekday(event.startDate)}`} meetingTime={event.meetingTime} location={event.location} />
           </p>
           {event.note ? (
             <div className="mt-3 rounded-lg border border-border/70 bg-secondary/50 px-3.5 py-2.5 text-sm text-foreground/90">
@@ -325,7 +346,7 @@ export function NextSailingCard({
               ))}
             </span>
           ) : null}
-          <span className="text-sm text-muted-foreground">{people.length > 0 ? `${people.length} fő jön, te is` : "Te jössz"}</span>
+          <span className="text-sm text-muted-foreground">{people.length > 0 ? `${people.length} fő megy, te is` : "Te mész"}</span>
         </div>
         <div className="flex flex-wrap gap-2.5">
           <button type="button" disabled={busy} onClick={onCancel} className={secondaryButton}>

@@ -62,6 +62,7 @@ export type EventItem = {
   details: string
   startDate: string
   endDate: string
+  meetingTime: string | null
   oneDay: boolean
   participants: {
     userId: string

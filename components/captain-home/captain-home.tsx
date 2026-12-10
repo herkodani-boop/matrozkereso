@@ -11,6 +11,8 @@ import { CrewOverview, useCrewOverviewData, type CrewOverviewData } from "@/comp
 import { useProfileGaps } from "@/components/crew/crew-data"
 import { ProfileBanner } from "@/components/crew/crew-ui"
 import { OpenListings } from "@/components/crew/open-listings"
+import { EventMeta } from "@/components/event-facts"
+import { eventTypeLabel as meaningfulType, formatMeetingTime } from "@/lib/event-format"
 import { EventMessageButton, EventWeatherPanel } from "./event-extras"
 import {
   daysUntil,
@@ -73,8 +75,6 @@ function isExpiringSoon(listing: HomeListing) {
   const days = daysUntil(listing.expiryDate)
   return days >= 0 && days <= EXPIRY_WARNING_DAYS
 }
-
-const meaningfulType = (type: string) => (type && type !== "Egyéb" ? type : null)
 
 const secondaryButton =
   "inline-flex h-11 items-center justify-center rounded-lg border border-border bg-card px-4 text-sm font-semibold text-foreground transition-colors hover:bg-secondary focus-visible:outline-2 focus-visible:outline-brand"
@@ -242,7 +242,7 @@ function isOnboardingDone(onboarding: CaptainHomeData["onboarding"]) {
 function GettingStarted({ onboarding }: { onboarding: CaptainHomeData["onboarding"] }) {
   const steps = [
     { done: true, title: "Hajó felvéve", text: "A hajód adatai rendben vannak.", href: null, action: null },
-    { done: onboarding.invitedCrew, title: "Hívd meg a csapatodat", text: "E-mailben küldhetsz meghívót a meglévő legénységednek.", href: "/kapitany-dashboard?meghivas=uj", action: "Meghívás" },
+    { done: onboarding.invitedCrew, title: "Hívd meg a csapatodat", text: "Egyetlen linkkel az egész csapatodat meghívhatod, vagy e-mailben egyenként.", href: "/kapitany-dashboard?meghivas=uj", action: "Meghívás" },
     { done: onboarding.createdEvent, title: "Vedd fel az első eseményt", text: "Versenyt, edzést vagy bármilyen hajós programot, és lásd, ki jön.", href: "/kapitany-dashboard?esemeny=uj", action: "Új esemény" },
   ]
   const doneCount = steps.filter((step) => step.done).length
@@ -428,7 +428,7 @@ function NextEvent({
             ) : null}
           </div>
           <p className="mt-1.5 text-muted-foreground">
-            {[formatDateRange(event.startDate, event.endDate), event.location].filter(Boolean).join(" · ")}
+            <EventMeta when={formatDateRange(event.startDate, event.endDate)} meetingTime={event.meetingTime} location={event.location} />
           </p>
           {event.note ? <p className="mt-1.5 line-clamp-2 text-sm text-foreground/85">{event.note}</p> : null}
         </div>
@@ -598,7 +598,7 @@ function LaterEvents({ events, upcomingCount, capacity }: { events: HomeEvent[];
                 <span className="min-w-0 flex-1">
                   <span className="block truncate font-semibold">{event.title}</span>
                   <span className="block truncate text-sm text-muted-foreground">
-                    {[meaningfulType(event.type), event.location].filter(Boolean).join(" · ")}
+                    {[meaningfulType(event.type), formatMeetingTime(event.meetingTime) ? `találkozó ${formatMeetingTime(event.meetingTime)}` : null, event.location].filter(Boolean).join(" · ")}
                   </span>
                 </span>
                 {status ? <span className="shrink-0 text-sm text-muted-foreground">{status}</span> : null}

@@ -1,0 +1,150 @@
+import { createHmac, timingSafeEqual } from "node:crypto"
+import type { SupabaseClient } from "@supabase/supabase-js"
+import { firstRow } from "@/lib/api-request"
+import { sendErrorReport } from "@/lib/error-log"
+import { budapestDateKey } from "@/lib/event-format"
+import { sendMails } from "@/lib/mailer"
+import { buildDigests, type Digest, type EventUpdate } from "@/lib/team-digest"
+import { notifyCaptainOfRequests } from "@/lib/team-letters"
+import { loadPeople, loadPreferences, loadTeams, loadUpcomingEvents, selectAll, toEventUpdate, UPDATE_COLUMNS } from "@/lib/team-mail-data"
+import { renderDigest } from "@/lib/team-mail"
+
+// A napi futás (app/api/cron/daily): összefoglaló levél a csapatoknak, a kapitányok értesítése a várakozó
+// kérésekről, hibajelentés és takarítás. Egy nap egyszer fut le; a lépések egymástól függetlenek.
+
+const JOB = "daily"
+const DAY_MS = 86_400_000
+// Ennél régebbi változást akkor sem küldünk ki, ha közben kimaradt pár futás.
+const OLDEST_NEWS_MS = 7 * DAY_MS
+// A Resend ingyenes csomagja napi 100 levél; a maradék a regisztráció, a meghívók és a sürgős levelek kerete.
+const DEFAULT_MAIL_CAP = 80
+const KEEP_DAYS = { event_updates: 30, app_errors: 30, email_log: 90 }
+
+type DigestResult = { ok: true; sent: number; unsent: Record<string, string> }
+export type DailyResult = { skipped: "already-ran" } | { digest: DigestResult | { ok: false }; captains: number; errors: number; failedSteps: string[] }
+
+function mailCap() {
+  const configured = Number(process.env.EMAIL_DAILY_CAP)
+  return Number.isInteger(configured) && configured > 0 ? configured : DEFAULT_MAIL_CAP
+}
+
+// Kézi indításhoz (scripts/run-daily-job.mjs): aki ismeri a szerver kulcsát, az időponttól függetlenül futtathatja.
+export function isManualRun(header: string | null) {
+  const secret = process.env.SUPABASE_SERVICE_ROLE_KEY
+  if (!header || !secret) return false
+  const expected = createHmac("sha256", secret).update("matrozkereso:napi-futas:1").digest()
+  const received = Buffer.from(header, "hex")
+  return received.length === expected.length && timingSafeEqual(received, expected)
+}
+
+// Ha nem fér bele mindenki a napi keretbe, előbb azok kapják, akiknek valami megváltozott.
+function priority(digest: Digest) {
+  if (digest.items.some((item) => item.kind === "cancelled" || item.kind === "changed")) return 0
+  return digest.items.some((item) => item.kind === "new") ? 1 : 2
+}
+
+type PreviousRun = { started_at: string; result: { digest?: { ok?: boolean; unsent?: Record<string, string> } } | null }
+
+async function sendDigests(adminClient: SupabaseClient, now: Date, todayKey: string, runs: PreviousRun[]): Promise<DigestResult> {
+  // Az előző sikeres összefoglaló óta történtek kellenek. Akinek akkor nem ment el a levele, annál a korábbi időpont.
+  const previous = runs.find((run) => run.result?.digest?.ok)
+  const previousUnsent = previous?.result?.digest?.unsent ?? {}
+  const oldest = new Date(now.getTime() - OLDEST_NEWS_MS).toISOString()
+  const lastRun = previous ? new Date(previous.started_at).toISOString() : new Date(now.getTime() - DAY_MS).toISOString()
+  const sinceFor = (userId: string) => {
+    const since = previousUnsent[userId] ?? lastRun
+    return since > oldest ? since : oldest
+  }
+
+  const [eventRows, updateRows, preferences] = await Promise.all([
+    loadUpcomingEvents(adminClient, todayKey),
+    selectAll((from, to) => adminClient.from("event_updates").select(UPDATE_COLUMNS).gte("created_at", oldest).order("id").range(from, to)),
+    loadPreferences(adminClient),
+  ])
+  const updates: EventUpdate[] = updateRows.map((row) => toEventUpdate(row as unknown as Parameters<typeof toEventUpdate>[0]))
+  const { events, teams, answers } = await loadTeams(adminClient, eventRows)
+  const digests = buildDigests({ todayKey, events, updates, teams, answers, preferences, sinceFor })
+  const people = await loadPeople(adminClient, digests.map((digest) => digest.userId))
+  const queue = digests.filter((digest) => people.has(digest.userId)).sort((first, second) => priority(first) - priority(second))
+
+  const { data: log, error: logError } = await adminClient.from("email_log").select("recipients").gte("created_at", new Date(now.getTime() - DAY_MS).toISOString())
+  if (logError) throw logError
+  const room = Math.max(0, mailCap() - (log ?? []).reduce((sum, row) => sum + Number(row.recipients), 0))
+  const batch = queue.slice(0, room)
+  if (batch.length < queue.length) console.error(`Napi levélkeret: ${queue.length - batch.length} összefoglaló holnapra maradt.`)
+
+  const sent = await sendMails(batch.map((digest) => {
+    const person = people.get(digest.userId)!
+    return { to: person.email, ...renderDigest(person, digest.items) }
+  }))
+  const unsent: Record<string, string> = {}
+  queue.forEach((digest, index) => {
+    if (!sent[index]) unsent[digest.userId] = sinceFor(digest.userId)
+  })
+  const sentCount = sent.filter(Boolean).length
+  if (sentCount > 0) {
+    const { error } = await adminClient.from("email_log").insert({ user_id: null, kind: "team-digest", recipients: sentCount })
+    if (error) console.error("Az összefoglaló naplózási hibája:", error)
+  }
+  return { ok: true, sent: sentCount, unsent }
+}
+
+async function notifyCaptains(adminClient: SupabaseClient) {
+  type BoatRow = { id: string; name: string | null; user_id: string; is_deleted: boolean }
+  const rows = await selectAll<{ boat: BoatRow | BoatRow[] | null }>((from, to) =>
+    adminClient.from("boat_join_requests").select("boat:boats(id, name, user_id, is_deleted)").eq("status", "pending").is("captain_notified_at", null).order("id").range(from, to))
+  const boats = new Map<string, BoatRow>()
+  for (const row of rows) {
+    const boat = firstRow(row.boat)
+    if (boat && !boat.is_deleted) boats.set(boat.id, boat)
+  }
+  let notified = 0
+  for (const boat of boats.values()) if (await notifyCaptainOfRequests(adminClient, boat, true)) notified += 1
+  return notified
+}
+
+async function cleanUp(adminClient: SupabaseClient, now: Date) {
+  for (const [table, days] of Object.entries(KEEP_DAYS)) {
+    const { error } = await adminClient.from(table).delete().lt("created_at", new Date(now.getTime() - days * DAY_MS).toISOString())
+    if (error) throw error
+  }
+  const { error } = await adminClient.from("job_runs").delete().lt("run_on", budapestDateKey(new Date(now.getTime() - 90 * DAY_MS)))
+  if (error) throw error
+}
+
+export async function runDailyJob(adminClient: SupabaseClient, { now = new Date(), manual = false } = {}): Promise<DailyResult> {
+  const todayKey = budapestDateKey(now)
+  const run = { job: JOB, run_on: todayKey, started_at: now.toISOString(), finished_at: null, result: null }
+
+  // A foglalás előtt olvassuk: a kézi futás felülírja a mai sort.
+  const { data: runs, error: runsError } = await adminClient.from("job_runs").select("started_at, result").eq("job", JOB).order("started_at", { ascending: false }).limit(10)
+  if (runsError) throw runsError
+  // A napi egyszeri futást az elsődleges kulcs garantálja, akkor is, ha ketten egyszerre hívják.
+  const { error: claimError } = manual
+    ? await adminClient.from("job_runs").upsert(run, { onConflict: "job,run_on" })
+    : await adminClient.from("job_runs").insert(run)
+  if (claimError?.code === "23505") return { skipped: "already-ran" }
+  if (claimError) throw claimError
+
+  const failedSteps: string[] = []
+  const step = async <T>(name: string, work: () => Promise<T>, fallback: T): Promise<T> => {
+    try {
+      return await work()
+    } catch (error) {
+      console.error(`Napi futás, ${name}:`, error)
+      failedSteps.push(name)
+      return fallback
+    }
+  }
+
+  const digest = await step<DigestResult | { ok: false }>("összefoglaló levelek", () => sendDigests(adminClient, now, todayKey, (runs ?? []) as PreviousRun[]), { ok: false })
+  const captains = await step("csatlakozási kérések", () => notifyCaptains(adminClient), 0)
+  await step("takarítás", () => cleanUp(adminClient, now), undefined)
+  const since = runs?.[0]?.started_at ?? new Date(now.getTime() - DAY_MS).toISOString()
+  const errors = await step("hibajelentés", () => sendErrorReport(adminClient, since), 0)
+
+  const result = { digest, captains, errors, failedSteps }
+  const { error: finishError } = await adminClient.from("job_runs").update({ finished_at: new Date().toISOString(), result }).eq("job", JOB).eq("run_on", todayKey)
+  if (finishError) console.error("A napi futás lezárási hibája:", finishError)
+  return result
+}

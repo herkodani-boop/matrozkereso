@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react"
 import { supabase } from "@/lib/supabase"
 import { getTodayKey } from "@/components/captain-home/use-captain-home-data"
+import { eventNote } from "@/lib/event-format"
 
 // A legénység-oldal adatai: események a nem saját hajókon, a csapatok, a meghívók és a profil állapota.
 // A kapitányi kezdőlap "Más hajókon" kivonata és a matróz kezdőlap ugyanezekből dolgozik.
@@ -14,6 +15,7 @@ export type OtherBoatEvent = {
   type: string
   startDate: string
   endDate: string | null
+  meetingTime: string | null
   location: string
   note: string
   boatName: string
@@ -38,6 +40,7 @@ type EventRow = {
   type: string | null
   start_date: string
   end_date: string | null
+  meeting_time?: string | null
   location: string | null
   notes?: string | null
   boat_id: string
@@ -64,8 +67,9 @@ export function toOtherBoatEvents(rows: EventRow[], answers: Map<string, string>
         type: row.type || "",
         startDate: row.start_date,
         endDate: row.end_date,
+        meetingTime: row.meeting_time ?? null,
         location: row.location || "",
-        note: (row.notes ?? "").trim(),
+        note: eventNote(row.notes),
         boatName: boat?.name || "Hajó",
         answer: status === "confirmed" ? "confirmed" : status === "declined" ? "declined" : "open",
       } satisfies OtherBoatEvent
@@ -112,7 +116,7 @@ export function useCrewData(userId: string | null, refreshKey: unknown = null) {
       const ownBoatIds = new Set((boatsResult.data ?? []).map((row) => String(row.id)))
       const teamBoatIds = (membershipsResult.data ?? []).map((row) => String(row.boat_id)).filter((id) => !ownBoatIds.has(id))
       const answers = new Map((answersResult.data ?? []).map((row) => [String(row.event_id), String(row.status)]))
-      const columns = "id, title, type, start_date, end_date, location, notes, boat_id, boat:boats(name)"
+      const columns = "id, title, type, start_date, end_date, meeting_time, location, notes, boat_id, boat:boats(name)"
       const upcoming = `end_date.gte.${today},and(end_date.is.null,start_date.gte.${today})`
 
       const [teamEventsResult, teamBoatsResult] = await Promise.all([
@@ -195,8 +199,8 @@ export async function authorizedFetch(url: string, init: RequestInit = {}) {
   })
 }
 
-// Részvételi válasz egy eseményre; a hibaüzenetet a hívó jeleníti meg.
-export async function respondToEvent(eventId: string, status: "confirmed" | "declined") {
+// Részvételi válasz egy eseményre ("unset": visszavonás); a hibaüzenetet a hívó jeleníti meg.
+export async function respondToEvent(eventId: string, status: "confirmed" | "declined" | "unset") {
   const response = await authorizedFetch("/api/events/respond", { method: "POST", body: JSON.stringify({ eventId, status }) })
   const result = (await response.json().catch(() => ({}))) as { ok?: boolean; error?: string }
   if (!response.ok || !result.ok) throw new Error(result.error || "A válaszod mentése nem sikerült.")
@@ -210,10 +214,14 @@ export type TeamInvitation = {
   upcomingEvents: { id: string; title: string; type: string; startDate: string; endDate: string | null; location: string }[]
 }
 
+// A meghívó linkről indított kérés, amelyről a kapitány még nem döntött.
+export type PendingJoin = { id: string; boatId: string; boatName: string; imageUrl: string | null }
+
 export function useInvitations(userId: string | null) {
-  const [state, setState] = useState<{ status: "loading" | "ready" | "error"; invitations: TeamInvitation[] }>({
+  const [state, setState] = useState<{ status: "loading" | "ready" | "error"; invitations: TeamInvitation[]; requests: PendingJoin[] }>({
     status: "loading",
     invitations: [],
+    requests: [],
   })
 
   useEffect(() => {
@@ -221,12 +229,12 @@ export function useInvitations(userId: string | null) {
     let active = true
     authorizedFetch("/api/boat-team/my-invitations")
       .then((response) => (response.ok ? response.json() : Promise.reject(new Error(`HTTP ${response.status}`))))
-      .then((data: { invitations?: TeamInvitation[] }) => {
-        if (active) setState({ status: "ready", invitations: data.invitations ?? [] })
+      .then((data: { invitations?: TeamInvitation[]; requests?: PendingJoin[] }) => {
+        if (active) setState({ status: "ready", invitations: data.invitations ?? [], requests: data.requests ?? [] })
       })
       .catch((error) => {
         console.error("Meghívók betöltési hiba:", error)
-        if (active) setState({ status: "error", invitations: [] })
+        if (active) setState({ status: "error", invitations: [], requests: [] })
       })
     return () => {
       active = false

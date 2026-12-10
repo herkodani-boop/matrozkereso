@@ -53,3 +53,18 @@ export function readUuid(value: unknown): string | null {
 export function firstRow<T>(value: T | T[] | null | undefined): T | null {
   return (Array.isArray(value) ? value[0] : value) ?? null
 }
+
+export type OwnBoat = { id: string; name: string | null; image_url: string | null; user_id: string }
+
+// A hajó, ha a hívó a kapitánya; másnak null. Adatbázishibánál kivételt dob.
+export async function findOwnBoat(adminClient: SupabaseClient, boatId: string, userId: string): Promise<OwnBoat | null> {
+  const { data, error } = await adminClient
+    .from("boats")
+    .select("id, name, image_url, user_id")
+    .eq("id", boatId)
+    .eq("user_id", userId)
+    .eq("is_deleted", false)
+    .maybeSingle()
+  if (error) throw error
+  return data as OwnBoat | null
+}

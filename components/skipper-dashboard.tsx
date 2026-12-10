@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react"
 import Image from "next/image"
 import Link from "next/link"
+import { useSearchParams } from "next/navigation"
 import { supabase } from "@/lib/supabase"
 import { useAuth } from "@/components/auth-provider"
 import {
@@ -39,7 +40,7 @@ import { AuthGateModal } from "@/components/auth-gate-modal"
 import { authorizedFetch } from "@/components/crew/crew-data"
 import { SiteFooter } from "@/components/site-footer"
 import { isAdVisibleByDate } from "@/lib/ad-visibility"
-import { clearHungarianValidationMessage, setHungarianValidationMessage } from "@/lib/hungarian-form-validation"
+import { daysBetween, eventNote, formatMeetingTime, nextDigestLabel } from "@/lib/event-format"
 import {
   type ApplicantStatus,
   type Applicant,
@@ -66,9 +67,47 @@ import { crewRoleLabel } from "@/lib/crew-roles"
 import { BoatRegistrationModal } from "@/components/skipper-dashboard/boat-registration-modal"
 import { RaceCalendarPicker } from "@/components/skipper-dashboard/race-calendar-picker"
 import { EventTypeSelector } from "@/components/skipper-dashboard/event-type-selector"
+import { InviteDialog, nameFromEmail } from "@/components/skipper-dashboard/invite-dialog"
+import { JoinRequests } from "@/components/skipper-dashboard/join-requests"
+import { loadJoinRequests, type JoinRequest } from "@/components/skipper-dashboard/join-requests-data"
 import { buildRaceNotes, type RaceCalendarEntry } from "@/lib/race-calendar"
 
 const PAST_EVENTS_PAGE_SIZE = 10
+// Ennyi napon belüli esemény változásáról a csapat azonnal levelet kap (lib/team-digest.ts).
+const URGENT_DAYS = 3
+
+const EMPTY_EVENT_FORM = {
+  type: "Verseny" as EventItem["type"],
+  title: "",
+  startDate: "",
+  endDate: "",
+  meetingTime: "",
+  oneDay: false,
+  location: "",
+  notes: "",
+}
+
+function isSoon(dateKey: string) {
+  const days = dateKey ? daysBetween(getTodayKey(), dateKey) : Infinity
+  return days >= 0 && days <= URGENT_DAYS
+}
+
+// A mentés után szól a szervernek; ha közeli az esemény, az azonnal levelet küld. Visszaadja, mit mondjunk a
+// kapitánynak. A mentés ettől függetlenül kész, ezért hibát nem dob.
+async function notifyTeam(boatId: string, crewCount: number): Promise<string> {
+  const later = `A csapat a ${nextDigestLabel()} levélben értesül róla.`
+  if (crewCount === 0) return ""
+  try {
+    const response = await authorizedFetch("/api/events/notify", { method: "POST", body: JSON.stringify({ boatId }) })
+    const result = (await response.json().catch(() => ({}))) as { ok?: boolean; urgent?: boolean; sent?: number }
+    if (!response.ok || !result.ok) return later
+    if (result.sent) return `Levelet küldtünk róla: ${result.sent} fő.`
+    return result.urgent ? "" : later
+  } catch (error) {
+    console.error("A csapat értesítési hibája:", error)
+    return later
+  }
+}
 
 function getTodayKey() {
   const today = new Date()
@@ -147,7 +186,6 @@ export function SkipperDashboard() {
   const [activeDashboardTab, setActiveDashboardTab] = useState<"team" | "events" | "listings">("events")
   const [listings, setListings] = useState<Listing[]>([])
   const [teamMembers, setTeamMembers] = useState<TeamMember[]>([])
-  const [newTeamMemberEmail, setNewTeamMemberEmail] = useState("")
   const [isInviteModalOpen, setIsInviteModalOpen] = useState(false)
   const [formerMembers, setFormerMembers] = useState<TeamMember[]>([])
   const currentMemberEmails = new Set(teamMembers.map((member) => member.email.toLowerCase()))
@@ -165,26 +203,10 @@ export function SkipperDashboard() {
   const [eventSaveMode, setEventSaveMode] = useState<"create" | "edit" | null>(null)
   const [deletingEventId, setDeletingEventId] = useState<string | null>(null)
   const [editingEventId, setEditingEventId] = useState<string | null>(null)
-  const [newEventForm, setNewEventForm] = useState({
-    type: "Verseny" as EventItem["type"],
-    title: "",
-    startDate: "",
-    endDate: "",
-    oneDay: false,
-    location: "",
-    notes: "",
-  })
+  const [newEventForm, setNewEventForm] = useState(EMPTY_EVENT_FORM)
   const [isRaceCalendarOpen, setIsRaceCalendarOpen] = useState(false)
   const [selectedCalendarRace, setSelectedCalendarRace] = useState<RaceCalendarEntry | null>(null)
-  const [editEventForm, setEditEventForm] = useState({
-    type: "Verseny" as EventItem["type"],
-    title: "",
-    startDate: "",
-    endDate: "",
-    oneDay: false,
-    location: "",
-    notes: "",
-  })
+  const [editEventForm, setEditEventForm] = useState(EMPTY_EVENT_FORM)
   const [selectedId, setSelectedId] = useState<string>("")
   const [showPreviousListings, setShowPreviousListings] = useState(false)
   const [applicantFilter, setApplicantFilter] = useState<ApplicantStatus | null>(null)
@@ -252,7 +274,7 @@ export function SkipperDashboard() {
   const [teamLoading, setTeamLoading] = useState(false)
   const [teamError, setTeamError] = useState<string | null>(null)
   const [teamLoadError, setTeamLoadError] = useState<string | null>(null)
-  const [inviteSending, setInviteSending] = useState(false)
+  const [resendingEmail, setResendingEmail] = useState<string | null>(null)
   const [modalOpen, setModalOpen] = useState(false)
   const [modalView, setModalView] = useState<"boat" | "listing">("listing")
   const [listingPrefill, setListingPrefill] = useState<{
@@ -595,6 +617,7 @@ export function SkipperDashboard() {
   }, [user, listingsRefreshKey])
 
   const activeListingId = selectedId
+  const activeCrewCount = teamMembers.filter((member) => member.status === "active").length
 
   useEffect(() => {
     if (!activeListingId) {
@@ -777,13 +800,13 @@ export function SkipperDashboard() {
   // A kezdőlap mélylinkjei, a betöltés végén egyszer feldolgozva:
   // ?hirdetes=uj, ?esemeny=uj, ?esemeny=<id>, ?jelentkezok=<hirdetés id>,
   // ?hirdetes-esemenyre=<esemény id>, ?meghivas=uj, ?ful=esemenyek|hirdetesek|csapat
-  const autoOpenListingHandled = useRef(false)
+  // Feldolgozás után kivesszük őket a címből, így egy értesítés linkje a már nyitott oldalon is működik.
+  const searchParams = useSearchParams()
   useEffect(() => {
-    if (autoOpenListingHandled.current || boatLoading) return
-    const params = new URLSearchParams(window.location.search)
+    if (boatLoading) return
+    const params = new URLSearchParams(searchParams)
     const keys = ["hirdetes", "esemeny", "jelentkezok", "hirdetes-esemenyre", "meghivas", "ful"]
     if (!keys.some((key) => params.has(key))) return
-    autoOpenListingHandled.current = true
     const listingAction = params.get("hirdetes")
     const eventParam = params.get("esemeny")
     const applicantsListingId = params.get("jelentkezok")
@@ -820,7 +843,29 @@ export function SkipperDashboard() {
       setActiveDashboardTab(tab === "esemenyek" ? "events" : tab === "hirdetesek" ? "listings" : "team")
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [boatLoading, hasBoat])
+  }, [boatLoading, hasBoat, searchParams])
+
+  // A meghívó linkről érkezett kérések. Visszatéréskor is frissülnek: a kapitány közben a levélből vagy a
+  // csoportból jöhet át.
+  const [joinRequests, setJoinRequests] = useState<JoinRequest[]>([])
+  const ownBoatId = boat?.id ?? null
+  useEffect(() => {
+    if (!ownBoatId) return
+    let active = true
+    const refresh = () => {
+      loadJoinRequests(ownBoatId)
+        .then(({ requests }) => {
+          if (active) setJoinRequests(requests)
+        })
+        .catch((error) => console.error("Csatlakozási kérések betöltési hiba:", error))
+    }
+    refresh()
+    window.addEventListener("focus", refresh)
+    return () => {
+      active = false
+      window.removeEventListener("focus", refresh)
+    }
+  }, [ownBoatId])
 
   function openListingModalFromEvent(event: EventItem) {
     openModal("listing", {
@@ -833,111 +878,33 @@ export function SkipperDashboard() {
     })
   }
 
-  async function handleInviteTeamMember(inviteEmailOverride?: string) {
-    const trimmed = (inviteEmailOverride ?? newTeamMemberEmail).trim()
-    if (!trimmed || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed)) {
-      return
-    }
-
-    if (
-      !inviteEmailOverride &&
-      teamMembers.some((member) => member.status === "active" && member.email.trim().toLowerCase() === trimmed.toLowerCase())
-    ) {
-      setTeamError("Ez a felhasználó már aktív csapattag.")
-      return
-    }
-    if (!boat?.id || !user) {
-      setTeamError("A meghíváshoz előbb a hajóadatoknak elkészülteknek kell lenniük.")
-      return
-    }
-
-    const localPart = trimmed.split("@")[0] ?? "Csapattag"
-    const fallbackName = localPart
-      .replace(/[._-]+/g, " ")
-      .replace(/\b\w/g, (char) => char.toUpperCase())
-
-    setInviteSending(true)
+  async function resendInvitation(member: TeamMember) {
+    if (!boat?.id || resendingEmail) return
+    setResendingEmail(member.email)
     setTeamError(null)
-
+    setActionNotice(null)
     try {
-      const {
-        data: { session },
-      } = await supabase.auth.getSession()
-
-      if (!session?.access_token) {
-        throw new Error("A meghívás elküldéséhez be kell jelentkezned.")
-      }
-
-      const response = await fetch("/api/boat-team/invite", {
+      const response = await authorizedFetch("/api/boat-team/invite", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${session.access_token}`,
-        },
-        body: JSON.stringify({
-          boatId: boat.id,
-          email: trimmed,
-          invitedName: fallbackName,
-        }),
+        body: JSON.stringify({ boatId: boat.id, email: member.email, invitedName: member.name }),
       })
-
-      let payload: { ok?: boolean; error?: string; sent?: boolean }
-      try {
-        payload = (await response.json()) as { ok?: boolean; error?: string; sent?: boolean }
-      } catch {
-        throw new Error(
-          response.status === 504
-            ? "A meghívás küldése túl sokáig tartott. Próbáld újra néhány másodperc múlva."
-            : "A szerver váratlan hibát adott vissza. Próbáld újra néhány másodperc múlva.",
-        )
-      }
-
-      if (!response.ok || !payload.ok || !payload.sent) {
-        throw new Error(payload.error || "A meghívás elküldése sikertelen.")
-      }
-
-      setFormerMembers((prev) => prev.filter((member) => member.email.toLowerCase() !== trimmed.toLowerCase()))
-      if (inviteEmailOverride && teamMembers.some((member) => member.email.toLowerCase() === trimmed.toLowerCase())) {
-        setTeamMembers((prev) =>
-          prev.map((member) =>
-            member.email.toLowerCase() === trimmed.toLowerCase()
-              ? {
-                  ...member,
-                  role: "Meghívott",
-                  status: "invited",
-                }
-              : member,
-          ),
-        )
-      } else {
-        setTeamMembers((prev) => [
-          {
-            id: `pending-${Date.now()}`,
-            userId: "",
-            name: formerMembers.find((member) => member.email.toLowerCase() === trimmed.toLowerCase())?.name ?? fallbackName,
-            email: trimmed,
-            role: "Meghívott",
-            avatar: "/placeholder.svg",
-            status: "invited",
-          },
-          ...prev,
-        ])
-        if (!inviteEmailOverride) setNewTeamMemberEmail("")
-        setIsInviteModalOpen(false)
-      }
+      const payload = (await response.json().catch(() => ({}))) as { ok?: boolean; error?: string }
+      if (!response.ok || !payload.ok) throw new Error(payload.error || "A meghívót nem sikerült elküldeni. Próbáld újra.")
+      setActionNotice(`Újraküldtük a meghívót: ${member.email}.`)
     } catch (error) {
-      setTeamError(error instanceof Error ? error.message : "A meghívás elküldése sikertelen.")
+      console.error("Meghívó újraküldési hiba:", error)
+      setTeamError(error instanceof Error ? error.message : "A meghívót nem sikerült elküldeni. Próbáld újra.")
     } finally {
-      setInviteSending(false)
+      setResendingEmail(null)
     }
   }
 
   // Az elküldött meghívó azonnal látszik a csapatlistában, a "Meghívott" sorok között.
   function showInvitedMember(person: { userId: string; name: string; email: string; avatar: string }) {
     const email = person.email.toLowerCase()
-    setFormerMembers((prev) => prev.filter((item) => item.email.toLowerCase() !== email && item.userId !== person.userId))
+    setFormerMembers((prev) => prev.filter((item) => item.email.toLowerCase() !== email && (!person.userId || item.userId !== person.userId)))
     setTeamMembers((prev) => [
-      { id: `pending-${Date.now()}`, ...person, role: "Meghívott", status: "invited" },
+      { id: `pending-${email}`, ...person, role: "Meghívott", status: "invited" },
       ...prev.filter((item) => item.email.toLowerCase() !== email),
     ])
   }
@@ -1083,7 +1050,7 @@ export function SkipperDashboard() {
     const timeoutId = window.setTimeout(() => {
       setActionNotice(null)
       setActionError(null)
-    }, actionError ? 10000 : 3000)
+    }, actionError ? 10000 : 6000)
 
     return () => window.clearTimeout(timeoutId)
   }, [actionNotice, actionError])
@@ -1114,15 +1081,7 @@ export function SkipperDashboard() {
     setIsRaceCalendarOpen(false)
     setSelectedCalendarRace(null)
     setEventErrors({})
-    setNewEventForm({
-      type: "Verseny",
-      title: "",
-      startDate: "",
-      endDate: "",
-      oneDay: false,
-      location: "",
-      notes: "",
-    })
+    setNewEventForm(EMPTY_EVENT_FORM)
   }
 
   function clearEventError(field: "title" | "startDate" | "endDate" | "location") {
@@ -1137,9 +1096,10 @@ export function SkipperDashboard() {
       title: event.title,
       startDate: event.startDate,
       endDate: event.endDate,
+      meetingTime: event.meetingTime?.slice(0, 5) ?? "",
       oneDay: event.oneDay,
       location: event.location,
-      notes: event.details === "Nincs megjegyzés." ? "" : event.details,
+      notes: event.details,
     })
     setIsEditEventModalOpen(true)
   }
@@ -1193,9 +1153,10 @@ export function SkipperDashboard() {
       type: newEventForm.type,
       start_date: newEventForm.startDate,
       end_date: newEventForm.oneDay ? null : newEventForm.endDate || null,
+      meeting_time: newEventForm.meetingTime || null,
       is_one_day: newEventForm.oneDay,
       location: newEventForm.location.trim(),
-      notes: newEventForm.notes.trim() || "Nincs megjegyzés.",
+      notes: newEventForm.notes.trim(),
     }
 
     if (eventSaveMode) return
@@ -1219,7 +1180,8 @@ export function SkipperDashboard() {
         date: formattedDate,
         location: data?.location ?? payload.location,
         type: (data?.type === "Verseny" || data?.type === "Edzés" || data?.type === "Egyéb") ? data.type : payload.type,
-        details: data?.notes || payload.notes,
+        details: eventNote(data?.notes ?? payload.notes),
+        meetingTime: data?.meeting_time ?? payload.meeting_time,
         startDate: String(data?.start_date ?? payload.start_date),
         endDate: data?.end_date ? String(data.end_date) : (payload.end_date ? String(payload.end_date) : ""),
         oneDay: Boolean(data?.is_one_day ?? payload.is_one_day),
@@ -1249,6 +1211,8 @@ export function SkipperDashboard() {
       setActionNotice("Az új esemény hozzáadva.")
       setIsNewEventModalOpen(false)
       resetNewEventForm()
+      const teamNews = await notifyTeam(boat.id, activeCrewCount)
+      if (teamNews) setActionNotice(`Az új esemény hozzáadva. ${teamNews}`)
     } catch (error) {
       console.error("Esemény mentési hiba:", error)
       setEventErrors({ submit: "Az esemény mentése nem sikerült. Ellenőrizd a kapcsolatot, majd próbáld újra." })
@@ -1286,10 +1250,20 @@ export function SkipperDashboard() {
       type: editEventForm.type,
       start_date: editEventForm.startDate,
       end_date: editEventForm.oneDay ? null : editEventForm.endDate || null,
+      meeting_time: editEventForm.meetingTime || null,
       is_one_day: editEventForm.oneDay,
       location: editEventForm.location.trim(),
-      notes: editEventForm.notes.trim() || "Nincs megjegyzés.",
+      notes: editEventForm.notes.trim(),
     }
+    // Levél csak arról megy, ami a csapatnak számít: a megjegyzés javítása nem változás.
+    const previous = events.find((item) => item.id === editingEventId)
+    const teamShouldKnow = Boolean(previous) && (
+      previous?.title !== payload.title ||
+      previous?.startDate !== payload.start_date ||
+      (previous?.endDate || null) !== payload.end_date ||
+      (previous?.meetingTime?.slice(0, 5) ?? null) !== payload.meeting_time ||
+      previous?.location !== payload.location
+    )
 
     if (eventSaveMode) return
     setEventSaveMode("edit")
@@ -1324,6 +1298,7 @@ export function SkipperDashboard() {
                 location: payload.location,
                 type: payload.type,
                 details: payload.notes,
+                meetingTime: payload.meeting_time,
                 startDate: String(payload.start_date),
                 endDate: payload.end_date ? String(payload.end_date) : "",
                 oneDay: payload.is_one_day,
@@ -1335,15 +1310,9 @@ export function SkipperDashboard() {
       setActionNotice("Az esemény frissítve.")
       setIsEditEventModalOpen(false)
       setEditingEventId(null)
-      setEditEventForm({
-        type: "Verseny",
-        title: "",
-        startDate: "",
-        endDate: "",
-        oneDay: false,
-        location: "",
-        notes: "",
-      })
+      setEditEventForm(EMPTY_EVENT_FORM)
+      const teamNews = teamShouldKnow && boat?.id ? await notifyTeam(boat.id, activeCrewCount) : ""
+      if (teamNews) setActionNotice(`Az esemény frissítve. ${teamNews}`)
     } catch (error) {
       console.error("Esemény frissítési hiba:", error)
       setEventErrors({ submit: "Az esemény frissítése nem sikerült. Ellenőrizd a kapcsolatot, majd próbáld újra." })
@@ -1377,15 +1346,10 @@ export function SkipperDashboard() {
       setConfirmEventDeleteId(null)
       setIsEditEventModalOpen(false)
       setEditingEventId(null)
-      setEditEventForm({
-        type: "Verseny",
-        title: "",
-        startDate: "",
-        endDate: "",
-        oneDay: false,
-        location: "",
-        notes: "",
-      })
+      setEditEventForm(EMPTY_EVENT_FORM)
+      const upcoming = deletedEvent && (deletedEvent.endDate || deletedEvent.startDate) >= getTodayKey()
+      const teamNews = upcoming && boat?.id ? await notifyTeam(boat.id, activeCrewCount) : ""
+      if (teamNews) setActionNotice(`Az esemény törölve. ${teamNews}`)
     } catch (error) {
       console.error("Esemény törlési hiba:", error)
       setActionError("Az esemény törlése nem sikerült. Ellenőrizd a kapcsolatot, majd próbáld újra.")
@@ -1850,9 +1814,10 @@ export function SkipperDashboard() {
         date: dateValue,
         location: row.location,
         type,
-        details: row.notes || "Nincs megjegyzés.",
+        details: eventNote(row.notes),
         startDate,
         endDate,
+        meetingTime: row.meeting_time ?? null,
         oneDay,
         participants: [],
       }
@@ -2139,6 +2104,14 @@ export function SkipperDashboard() {
           >
             <Users className="h-4 w-4 shrink-0" aria-hidden="true" />
             <span className="whitespace-nowrap">Csapat</span>
+            {joinRequests.length > 0 ? (
+              <span
+                className="rounded-full bg-brand-orange px-1.5 text-[11px] font-semibold leading-5 text-brand-orange-foreground"
+                aria-label={`${joinRequests.length} csatlakozási kérés`}
+              >
+                {joinRequests.length > 9 ? "9+" : joinRequests.length}
+              </span>
+            ) : null}
           </button>
           <button
             id="dashboard-tab-events"
@@ -2186,7 +2159,7 @@ export function SkipperDashboard() {
           <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
             <div className="flex items-center justify-between gap-3 border-b border-brand-tint-strong bg-brand-tint px-5 py-3">
               <h2 id="team-section" className="text-base font-semibold text-brand">
-                Csapat <span className="font-normal text-muted-foreground">· {teamMembers.filter((member) => member.status === "active").length + 1}</span>
+                Csapat <span className="font-normal text-muted-foreground">· {activeCrewCount + 1} fő</span>
               </h2>
               <Button
                 type="button"
@@ -2201,10 +2174,39 @@ export function SkipperDashboard() {
               </Button>
             </div>
 
-            {teamError && !isInviteModalOpen ? (
+            {teamError ? (
               <div role="alert" className="border-b border-destructive/20 bg-destructive/5 px-5 py-3 text-sm text-destructive">
                 {teamError}
               </div>
+            ) : null}
+
+            {boat?.id ? (
+              <JoinRequests
+                boatId={boat.id}
+                requests={joinRequests}
+                onDecided={(decidedIds, members) => {
+                  const joinedIds = new Set(members.map((member) => member.userId))
+                  const joinedEmails = new Set(members.map((member) => member.email.toLowerCase()))
+                  setJoinRequests((prev) => prev.filter((request) => !decidedIds.includes(request.id)))
+                  setFormerMembers((prev) => prev.filter((member) => !joinedIds.has(member.userId)))
+                  setTeamMembers((prev) => [
+                    ...members.map((member): TeamMember => ({
+                      id: member.id,
+                      userId: member.userId,
+                      name: member.name,
+                      email: member.email,
+                      role: "Csapattag",
+                      avatar: member.avatarUrl || "/placeholder.svg",
+                      phone: member.phone,
+                      status: "active",
+                    })),
+                    ...prev.filter((member) => !joinedIds.has(member.userId) && !joinedEmails.has(member.email.toLowerCase())),
+                  ])
+                  if (members.length > 0) {
+                    setActionNotice(members.length === 1 ? `${members[0].name} mostantól csapattag. Levélben is megírtuk neki.` : `${members.length} új csapattagod van. Levélben is megírtuk nekik.`)
+                  }
+                }}
+              />
             ) : null}
 
             {teamLoading ? (
@@ -2314,10 +2316,10 @@ export function SkipperDashboard() {
                                 variant="outline"
                                 size="sm"
                                 className="h-9 border-brand/40 px-3 text-sm font-medium text-brand hover:bg-brand-tint hover:text-brand"
-                                disabled={inviteSending}
-                                onClick={() => void handleInviteTeamMember(member.email)}
+                                disabled={resendingEmail !== null}
+                                onClick={() => void resendInvitation(member)}
                               >
-                                {inviteSending ? "Küldés..." : "Újraküldés"}
+                                {resendingEmail === member.email ? "Küldés..." : "Újraküldés"}
                               </Button>
                             ) : null}
                             {member.id !== "captain" ? (
@@ -2339,7 +2341,7 @@ export function SkipperDashboard() {
                 )}
                 {teamMembers.length === 0 ? (
                   <p className="border-t border-border/70 px-5 py-4 text-sm text-muted-foreground">
-                    Még nincs más csapattag. Küldj meghívót e-mailben, hogy összeálljon a legénység.
+                    Még nincs más csapattag. A Meghívás gombnál egyetlen linkkel az egész csapatodat meghívhatod.
                   </p>
                 ) : null}
               </>
@@ -2478,7 +2480,8 @@ export function SkipperDashboard() {
                       ?? relatedListings[0]
                     const hasActiveListing = Boolean(relatedListing && relatedListing.isActive && !relatedListing.isHistorical)
                     const applicantCount = relatedListing?.applicants.length ?? 0
-                    const hasNotes = Boolean(event.details) && event.details !== "Nincs megjegyzés."
+                    const hasNotes = Boolean(event.details)
+                    const meeting = formatMeetingTime(event.meetingTime)
 
                     return (
                       <div
@@ -2509,7 +2512,7 @@ export function SkipperDashboard() {
                               ) : null}
                             </div>
                             <p className="mt-1 text-sm text-muted-foreground">
-                              {event.date} · {event.location}
+                              {event.date}{meeting ? <> · <span className="font-semibold text-foreground">találkozó {meeting}</span></> : null} · {event.location}
                               {relativeLabel ? <span className="ml-2 font-semibold text-[#2c7089]">{relativeLabel}</span> : null}
                             </p>
                           </div>
@@ -3486,72 +3489,20 @@ export function SkipperDashboard() {
           )}
         </DialogContent>
       </Dialog>
-      <Dialog open={isInviteModalOpen} onOpenChange={(open) => {
-        setIsInviteModalOpen(open)
-        if (!open) {
-          setTeamError(null)
-          setNewTeamMemberEmail("")
-        }
-      }}>
-        <DialogContent className="max-w-md gap-0 rounded-2xl p-0">
-          <form
-            onInvalidCapture={setHungarianValidationMessage}
-            onInputCapture={clearHungarianValidationMessage}
-            onSubmit={(event) => {
-              event.preventDefault()
-              void handleInviteTeamMember()
-            }}
-          >
-            <div className="border-b border-border px-6 py-5">
-              <DialogHeader className="gap-2">
-                <DialogTitle className="text-xl font-bold tracking-tight text-foreground">Csapattag meghívása</DialogTitle>
-                <DialogDescription className="text-pretty leading-relaxed">
-                  E-mailben küldött meghívó, 7 napos érvényességgel.
-                </DialogDescription>
-              </DialogHeader>
-            </div>
-            <div className="space-y-3 px-6 py-5">
-              {teamError ? (
-                <div role="alert" className="rounded-lg border border-destructive/20 bg-destructive/5 p-3 text-sm text-destructive">
-                  {teamError}
-                </div>
-              ) : null}
-              <Label htmlFor="team-invite-email">E-mail-cím</Label>
-              <Input
-                id="team-invite-email"
-                type="email"
-                required
-                autoFocus
-                maxLength={254}
-                value={newTeamMemberEmail}
-                onChange={(event) => setNewTeamMemberEmail(event.target.value)}
-                placeholder="nev@pelda.hu"
-                className="h-11"
-              />
-            </div>
-            <div className="flex justify-end gap-2 border-t border-border px-6 py-4">
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => {
-                  setIsInviteModalOpen(false)
-                  setTeamError(null)
-                  setNewTeamMemberEmail("")
-                }}
-              >
-                Mégse
-              </Button>
-              <Button
-                type="submit"
-                disabled={inviteSending}
-                className="bg-brand! font-semibold text-white! hover:bg-brand/90!"
-              >
-                {inviteSending ? "Meghívás..." : "Meghívó küldése"}
-              </Button>
-            </div>
-          </form>
-        </DialogContent>
-      </Dialog>
+      {isInviteModalOpen && boat?.id ? (
+        <InviteDialog
+          boatId={boat.id}
+          boatName={boat.name}
+          activeEmails={teamMembers.filter((member) => member.status === "active").map((member) => member.email.toLowerCase())}
+          onInvited={(email) => showInvitedMember({
+            userId: "",
+            name: formerMembers.find((member) => member.email.toLowerCase() === email)?.name ?? nameFromEmail(email),
+            email,
+            avatar: "/placeholder.svg",
+          })}
+          onClose={() => setIsInviteModalOpen(false)}
+        />
+      ) : null}
       <Dialog open={!!confirmEventDeleteId} onOpenChange={(open) => { if (!open) setConfirmEventDeleteId(null) }}>
         <DialogContent className="max-w-sm gap-0 rounded-2xl p-0">
           <div className="flex flex-col gap-4 p-6">
@@ -3560,7 +3511,7 @@ export function SkipperDashboard() {
                 Esemény törlése
               </DialogTitle>
               <DialogDescription className="text-pretty leading-relaxed">
-                Biztosan törölni szeretnéd az eseményt? A törlés végleges, a résztvevői rekordok törlődnek, a kapcsolt hirdetés pedig megmarad, de leválik erről az eseményről. A csapat és a résztvevők értesítést kapnak az elmaradásról.
+                Biztosan törölni szeretnéd az eseményt? A törlés végleges, a csapat válaszai is elvesznek. A kapcsolt hirdetés megmarad, de leválik az eseményről. A csapat és a résztvevők a csengőben és levélben is megtudják, hogy elmarad.
               </DialogDescription>
             </DialogHeader>
             <div className="flex gap-3 pt-2">
@@ -3867,7 +3818,7 @@ export function SkipperDashboard() {
               </div>
 
               <div className="space-y-1.5">
-                <Label htmlFor="event-start-date">Kezdő időpont</Label>
+                <Label htmlFor="event-start-date">Kezdő nap</Label>
                 <DatePicker
                   id="event-start-date"
                   min={getTodayKey()}
@@ -3879,6 +3830,20 @@ export function SkipperDashboard() {
                   aria-invalid={!!eventErrors.startDate}
                 />
                 {eventErrors.startDate ? <p className="text-sm text-destructive" role="alert">{eventErrors.startDate}</p> : null}
+              </div>
+
+              <div className="space-y-1.5">
+                <Label htmlFor="event-meeting-time">
+                  Találkozó <span className="font-normal text-muted-foreground">(nem kötelező)</span>
+                </Label>
+                <Input
+                  id="event-meeting-time"
+                  type="time"
+                  step={300}
+                  value={newEventForm.meetingTime}
+                  onChange={(event) => setNewEventForm((prev) => ({ ...prev, meetingTime: event.target.value }))}
+                  className="h-11"
+                />
               </div>
 
               {!newEventForm.oneDay ? (
@@ -3913,7 +3878,7 @@ export function SkipperDashboard() {
                   className="h-4 w-4 rounded border-border text-brand focus:ring-brand"
                 />
                 <Label htmlFor="event-one-day" className="cursor-pointer text-sm text-foreground">
-                  Egy napos esemény
+                  Egynapos esemény
                 </Label>
               </div>
 
@@ -3939,11 +3904,18 @@ export function SkipperDashboard() {
                   id="event-notes"
                   value={newEventForm.notes}
                   onChange={(event) => setNewEventForm((prev) => ({ ...prev, notes: event.target.value }))}
-                  placeholder="Írj ide további részleteket, utasításokat vagy információkat..."
+                  placeholder="Pl. Mellényt és száraz ruhát hozzatok."
                   rows={4}
                   className="w-full rounded-xl border border-border bg-background px-3 py-2 text-sm text-foreground outline-none focus:border-brand"
                 />
               </div>
+              {activeCrewCount > 0 ? (
+                <p className="rounded-xl bg-brand-soft px-3.5 py-3 text-sm leading-relaxed text-foreground/85 md:col-span-2">
+                  {isSoon(newEventForm.startDate)
+                    ? "Az esemény 3 napon belül lesz, ezért a csapatod mentés után azonnal levelet kap, és onnan válaszolhat."
+                    : `A csapatod a ${nextDigestLabel()} levélben értesül az eseményről, és onnan válaszolhat.`}
+                </p>
+              ) : null}
             </div>
             )}
             </div>
@@ -3970,15 +3942,7 @@ export function SkipperDashboard() {
         if (!open) {
           setEventErrors({})
           setEditingEventId(null)
-          setEditEventForm({
-            type: "Verseny",
-            title: "",
-            startDate: "",
-            endDate: "",
-            oneDay: false,
-            location: "",
-            notes: "",
-          })
+          setEditEventForm(EMPTY_EVENT_FORM)
         }
       }}>
         <DialogContent className="max-w-2xl rounded-2xl p-0">
@@ -4020,7 +3984,7 @@ export function SkipperDashboard() {
               </div>
 
               <div className="space-y-1.5">
-                <Label htmlFor="edit-event-start-date">Kezdő időpont</Label>
+                <Label htmlFor="edit-event-start-date">Kezdő nap</Label>
                 <DatePicker
                   id="edit-event-start-date"
                   value={editEventForm.startDate}
@@ -4031,6 +3995,20 @@ export function SkipperDashboard() {
                   aria-invalid={!!eventErrors.startDate}
                 />
                 {eventErrors.startDate ? <p className="text-sm text-destructive" role="alert">{eventErrors.startDate}</p> : null}
+              </div>
+
+              <div className="space-y-1.5">
+                <Label htmlFor="edit-event-meeting-time">
+                  Találkozó <span className="font-normal text-muted-foreground">(nem kötelező)</span>
+                </Label>
+                <Input
+                  id="edit-event-meeting-time"
+                  type="time"
+                  step={300}
+                  value={editEventForm.meetingTime}
+                  onChange={(event) => setEditEventForm((prev) => ({ ...prev, meetingTime: event.target.value }))}
+                  className="h-11"
+                />
               </div>
 
               {!editEventForm.oneDay ? (
@@ -4065,7 +4043,7 @@ export function SkipperDashboard() {
                   className="h-4 w-4 rounded border-border text-brand focus:ring-brand"
                 />
                 <Label htmlFor="edit-event-one-day" className="cursor-pointer text-sm text-foreground">
-                  Egy napos esemény
+                  Egynapos esemény
                 </Label>
               </div>
 
@@ -4094,6 +4072,14 @@ export function SkipperDashboard() {
                   className="w-full rounded-xl border border-border bg-background px-3 py-2 text-sm text-foreground outline-none focus:border-brand"
                 />
               </div>
+              {activeCrewCount > 0 ? (
+                <p className="rounded-xl bg-brand-soft px-3.5 py-3 text-sm leading-relaxed text-foreground/85 md:col-span-2">
+                  Ha a nap, a találkozó vagy a helyszín változik, a csapatod{" "}
+                  {isSoon(editEventForm.startDate) || isSoon(events.find((item) => item.id === editingEventId)?.startDate ?? "")
+                    ? "azonnal levelet kap, mert az esemény 3 napon belül van."
+                    : `a ${nextDigestLabel()} levélben értesül róla.`}
+                </p>
+              ) : null}
             </div>
 
             <div className="flex items-center justify-between gap-3 border-t border-border px-6 py-4">

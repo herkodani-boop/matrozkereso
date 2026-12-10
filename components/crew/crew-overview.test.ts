@@ -13,7 +13,7 @@ function inDays(days: number) {
 }
 
 const event = (id: string, days: number, answer: OtherBoatEvent["answer"]): OtherBoatEvent => ({
-  id, boatId: "nemere", title: id, type: "", startDate: inDays(days), endDate: null, location: "", note: "", boatName: "Nemere", answer,
+  id, boatId: "nemere", title: id, type: "", startDate: inDays(days), endDate: null, meetingTime: null, location: "", note: "", boatName: "Nemere", answer,
 })
 
 const application = (status: MyApplication["status"]): MyApplication => ({

@@ -1,15 +1,18 @@
 "use client"
 
-import { useState } from "react"
+import { useCallback, useState } from "react"
 import Image from "next/image"
 import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
 import { AlertTriangle, Check, ChevronLeft, ChevronRight, Contact, Eye, LogOut, Mail, Phone, Users } from "lucide-react"
 import { useAuth } from "@/components/auth-provider"
+import { EventMeta } from "@/components/event-facts"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Skeleton } from "@/components/ui/skeleton"
 import { getTodayKey } from "@/components/captain-home/use-captain-home-data"
+import { eventTypeLabel, givenName, weekdayRange } from "@/lib/event-format"
 import { hungarianArticle } from "@/lib/notifications"
+import { AnswerToast, type AnswerNotice } from "./answer-toast"
 import { notifyCrewDataChanged, respondToEvent } from "./crew-data"
 import { TeamEventDialog } from "./team-event-dialog"
 import {
@@ -59,12 +62,6 @@ function isUpcoming(event: TeamEvent, todayKey: string) {
   return (event.endDate ?? event.startDate) >= todayKey
 }
 
-function firstName(name: string) {
-  const parts = name.trim().split(/\s+/)
-  // Magyar sorrend: vezetéknév elöl, ezért a második szó a keresztnév, ha van.
-  return parts.length > 1 ? parts[1] : parts[0]
-}
-
 function initials(name: string) {
   return name.trim().split(/\s+/).slice(0, 2).map((part) => part.charAt(0).toUpperCase()).join("") || "?"
 }
@@ -83,11 +80,13 @@ function Avatar({ name, url, size = 40 }: { name: string; url: string | null; si
   )
 }
 
-// Kik jönnek: avatarok és összesítés ("5 jön · 1 nem · 2 még nem válaszolt").
+// Kik mennek: avatarok és összesítés ("5 megy · 1 nem megy · 2 még nem válaszolt"). A saját csapatnál a kapitány
+// szemével: ott "jön".
 function AttendanceLine({ event, team, people }: { event: TeamEvent; team: TeamView; people: TeamPeople }) {
   const { confirmed, declined, unanswered } = attendance(event, team.members)
   const memberById = new Map(team.members.map((member) => [member.id, member]))
-  const parts = [`${confirmed.length} jön`, declined.length > 0 ? `${declined.length} nem` : null, unanswered.length > 0 ? `${unanswered.length} még nem válaszolt` : null]
+  const verb = team.own ? "jön" : "megy"
+  const parts = [`${confirmed.length} ${verb}`, declined.length > 0 ? `${declined.length} nem ${verb}` : null, unanswered.length > 0 ? `${unanswered.length} még nem válaszolt` : null]
   return (
     <div className="mt-1.5 flex items-center gap-2 text-[13px] text-foreground/75">
       {confirmed.length > 0 ? (
@@ -118,13 +117,27 @@ export function TeamsPage() {
   const router = useRouter()
   const searchParams = useSearchParams()
   const data = useTeams(userId)
-  const [selected, setSelected] = useState<string | null>(searchParams.get("hajo"))
+  const [selected, setSelected] = useState<string | null>(null)
   const [respondingId, setRespondingId] = useState<string | null>(null)
   const [actionError, setActionError] = useState<string | null>(null)
   // Azonosítók, nem másolat: válasz után az ablak a frissített eseményt mutatja.
   const [details, setDetails] = useState<{ eventId: string; boatId: string } | null>(null)
   const [leaving, setLeaving] = useState<TeamView | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
+  const [answerNotice, setAnswerNotice] = useState<AnswerNotice | null>(null)
+  const closeAnswerNotice = useCallback(() => setAnswerNotice(null), [])
+
+  // A cím választja ki a csapatot (?hajo=…) és nyitja meg az eseményt (?esemeny=…). Az értesítések linkje akkor is
+  // működik, ha az oldal már nyitva van, ezért a cím minden változását követjük.
+  const linkedBoat = searchParams.get("hajo")
+  const linkedEvent = searchParams.get("esemeny")
+  const link = `${linkedBoat ?? ""}|${linkedEvent ?? ""}`
+  const [followedLink, setFollowedLink] = useState<string | null>(null)
+  if (followedLink !== link) {
+    setFollowedLink(link)
+    setSelected(linkedBoat)
+    if (linkedBoat && linkedEvent) setDetails({ boatId: linkedBoat, eventId: linkedEvent })
+  }
 
   const teams = data.teams
   const current = teams.length === 1 ? teams[0] : teams.find((team) => team.boatId === selected) ?? null
@@ -142,6 +155,14 @@ export function TeamsPage() {
       await respondToEvent(event.id, status)
       data.setAnswer(event.id, status)
       notifyCrewDataChanged()
+      const team = teams.find((row) => row.events.some((item) => item.id === event.id))
+      setAnswerNotice({
+        eventId: event.id,
+        title: event.title,
+        status,
+        previous: myAnswer(event, userId),
+        captainName: team?.members.find((member) => member.isCaptain)?.name ?? null,
+      })
     } catch (error) {
       console.error("Esemény-visszajelzés mentési hiba:", error)
       setActionError(error instanceof Error ? error.message : "A válaszod mentése nem sikerült. Próbáld újra.")
@@ -150,9 +171,32 @@ export function TeamsPage() {
     }
   }
 
+  async function undoAnswer() {
+    if (!answerNotice || respondingId) return
+    const status = answerNotice.previous === "open" ? "unset" : answerNotice.previous
+    setRespondingId(answerNotice.eventId)
+    setActionError(null)
+    try {
+      await respondToEvent(answerNotice.eventId, status)
+      data.setAnswer(answerNotice.eventId, status)
+      notifyCrewDataChanged()
+    } catch (error) {
+      console.error("Esemény-visszajelzés visszavonási hiba:", error)
+      setActionError(error instanceof Error ? error.message : "A visszavonás nem sikerült. Próbáld újra.")
+    } finally {
+      setAnswerNotice(null)
+      setRespondingId(null)
+    }
+  }
+
   const openDetails = (event: TeamEvent, team: TeamView) => {
     setActionError(null)
     setDetails({ eventId: event.id, boatId: team.boatId })
+  }
+  const closeDetails = () => {
+    setDetails(null)
+    // A linkből érkezett esemény ne nyíljon meg újra frissítéskor.
+    if (linkedEvent) router.replace(current ? `/csapataim?hajo=${encodeURIComponent(current.boatId)}` : "/csapataim", { scroll: false })
   }
   const detailsTeam = details ? teams.find((team) => team.boatId === details.boatId) ?? null : null
   const detailsEvent = details ? detailsTeam?.events.find((event) => event.id === details.eventId) ?? null : null
@@ -199,7 +243,16 @@ export function TeamsPage() {
         people={data.people}
         respondingId={respondingId}
         onRespond={respond}
-        onClose={() => setDetails(null)}
+        onClose={closeDetails}
+      />
+      {/* Linkről érkezett, de közben törölték, vagy már nem tagja a csapatnak. */}
+      {details && data.status === "ready" && !detailsEvent ? <MissingEventDialog onClose={closeDetails} /> : null}
+
+      <AnswerToast
+        notice={answerNotice}
+        busy={answerNotice !== null && respondingId === answerNotice.eventId}
+        onUndo={() => void undoAnswer()}
+        onClose={closeAnswerNotice}
       />
 
       <LeaveDialog
@@ -322,20 +375,20 @@ function TeamDetail({ team, onLeave, ...shared }: SharedProps & { team: TeamView
         </div>
       </section>
 
-      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
-        <div className="flex min-w-0 flex-col gap-6">
+      {/* Telefonon a tagok a naptár elé kerülnek; asztali gépen a jobb oldali oszlopban maradnak. */}
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_360px] lg:grid-rows-[auto_1fr]">
+        <div className="min-w-0">
           <UpcomingList
             items={upcoming.map((event) => ({ event, team }))}
             emptyText={
               team.own
                 ? "Még nincs közelgő eseményed. Új eseményt a Hajóm oldalon veszel fel."
-                : `Most nincs közelgő esemény. Ha ${captain ? firstName(captain.name) : "a kapitány"} felvesz egyet, itt jelenik meg, és a csengőben is szólunk.`
+                : `Most nincs közelgő esemény. Ha ${captain ? givenName(captain.name) : "a kapitány"} felvesz egyet, itt jelenik meg, és levélben is szólunk.`
             }
             {...shared}
           />
-          <TeamCalendar teams={[team]} userId={userId} onOpen={shared.onOpen} />
         </div>
-        <div className="flex min-w-0 flex-col gap-4 lg:sticky lg:top-24">
+        <div className="flex min-w-0 flex-col gap-4 lg:sticky lg:top-24 lg:col-start-2 lg:row-span-2 lg:row-start-1">
           <MembersCard team={team} userId={userId} onContact={setContact} />
           {!team.own ? (
             <button type="button" onClick={onLeave} className="inline-flex h-11 items-center gap-2 self-start px-1 text-sm font-medium text-muted-foreground hover:text-foreground">
@@ -343,6 +396,9 @@ function TeamDetail({ team, onLeave, ...shared }: SharedProps & { team: TeamView
               Kilépés a csapatból
             </button>
           ) : null}
+        </div>
+        <div className="min-w-0 lg:col-start-1 lg:row-start-2">
+          <TeamCalendar teams={[team]} userId={userId} onOpen={shared.onOpen} />
         </div>
       </div>
       <ContactDialog member={contact} boatName={team.name} onClose={() => setContact(null)} />
@@ -665,37 +721,41 @@ function UpcomingList({
                   >
                     {open ? <span className="h-2 w-2 shrink-0 rounded-full bg-brand-orange" aria-hidden="true" /> : null}
                     {event.title}
-                    {event.type ? (
+                    {eventTypeLabel(event.type) ? (
                       <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${event.type === "Verseny" ? "bg-brand-orange/15 text-foreground" : "bg-secondary text-foreground/80"}`}>{event.type}</span>
                     ) : null}
                   </button>
                   <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground">
                     {showBoat ? <BoatTag name={team.name} color={team.color} /> : null}
-                    {[capitalize(weekday(event.startDate)), event.location].filter(Boolean).join(" · ")}
+                    <span>
+                      <EventMeta when={capitalize(weekdayRange(event.startDate, event.endDate))} meetingTime={event.meetingTime} location={event.location} />
+                    </span>
                   </p>
                   <AttendanceLine event={event} team={team} people={people} />
                 </div>
                 {team.own ? (
                   <Link href={`/kapitany-dashboard?esemeny=${encodeURIComponent(event.id)}`} className={`${compactSecondary} border-transparent bg-transparent text-brand-ink`}>Kezelés</Link>
                 ) : answer === "confirmed" ? (
-                  <>
+                  <div className="flex shrink-0 items-center gap-1">
                     <GoingChip />
-                    <button type="button" onClick={() => onOpen(event, team)} className={`${compactSecondary} border-transparent bg-transparent text-brand-ink`} aria-label={`Részletek: ${event.title}`}>Részletek</button>
-                  </>
+                    <button type="button" disabled={respondingId !== null} onClick={() => onRespond(event, "declined")} className={`${compactSecondary} border-transparent bg-transparent text-brand-ink`} aria-label={`Mégsem tudok menni: ${event.title}`}>
+                      {busy ? "Mentés..." : "Mégsem tudok"}
+                    </button>
+                  </div>
                 ) : declined ? (
                   <div className="flex shrink-0 items-center gap-1">
-                    <span className="text-sm text-muted-foreground">Nem mész</span>
-                    <button type="button" disabled={respondingId !== null} onClick={() => onRespond(event, "confirmed")} className={`${compactSecondary} border-transparent bg-transparent font-medium text-muted-foreground hover:text-foreground`}>
-                      {busy ? "Mentés..." : "Mégis jövök"}
+                    <span className="rounded-full bg-secondary px-3 py-1 text-[13px] font-semibold text-muted-foreground">Nem mész</span>
+                    <button type="button" disabled={respondingId !== null} onClick={() => onRespond(event, "confirmed")} className={`${compactSecondary} border-transparent bg-transparent text-brand-ink`} aria-label={`Mégis megyek: ${event.title}`}>
+                      {busy ? "Mentés..." : "Mégis megyek"}
                     </button>
                   </div>
                 ) : (
                   <div className="flex shrink-0 gap-2">
-                    <button type="button" disabled={respondingId !== null} onClick={() => onRespond(event, "confirmed")} className={compactPrimary} aria-label={`Jövök: ${event.title}`}>
-                      {busy ? "Mentés..." : "Jövök"}
+                    <button type="button" disabled={respondingId !== null} onClick={() => onRespond(event, "confirmed")} className={compactPrimary} aria-label={`Megyek: ${event.title}`}>
+                      {busy ? "Mentés..." : "Megyek"}
                     </button>
-                    <button type="button" disabled={respondingId !== null} onClick={() => onRespond(event, "declined")} className={compactSecondary} aria-label={`Nem jövök: ${event.title}`}>
-                      Nem jövök
+                    <button type="button" disabled={respondingId !== null} onClick={() => onRespond(event, "declined")} className={compactSecondary} aria-label={`Nem megyek: ${event.title}`}>
+                      Nem megyek
                     </button>
                   </div>
                 )}
@@ -909,6 +969,27 @@ function LeaveDialog({ team, userId, onClose, onLeft }: { team: TeamView | null;
           <button type="button" onClick={() => void confirm()} disabled={busy} className={primaryButton.replace("bg-brand ", "bg-destructive ").replace("hover:bg-brand/90", "hover:bg-destructive/90")}>
             {busy ? "Kilépés..." : "Kilépek a csapatból"}
           </button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+function MissingEventDialog({ onClose }: { onClose: () => void }) {
+  return (
+    <Dialog
+      open
+      onOpenChange={(open) => {
+        if (!open) onClose()
+      }}
+    >
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Ez az esemény már nincs a naptárban</DialogTitle>
+          <DialogDescription>A kapitány időközben törölhette, vagy már nem vagy a csapat tagja.</DialogDescription>
+        </DialogHeader>
+        <DialogFooter>
+          <button type="button" onClick={onClose} className={primaryButton}>Rendben</button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

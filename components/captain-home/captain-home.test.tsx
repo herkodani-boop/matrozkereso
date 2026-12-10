@@ -43,6 +43,7 @@ function event(overrides: Partial<HomeEvent>): HomeEvent {
     type: "Verseny",
     startDate: inDays(6),
     endDate: null,
+    meetingTime: null,
     location: "Balatonfüred",
     note: "",
     audience: { confirmed: 0, unanswered: 0, declined: 0 },

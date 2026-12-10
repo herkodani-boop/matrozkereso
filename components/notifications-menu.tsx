@@ -14,6 +14,7 @@ import {
   type RawNotificationData,
 } from "@/lib/notifications"
 import { authorizedFetch } from "@/components/crew/crew-data"
+import { loadJoinRequests } from "@/components/skipper-dashboard/join-requests-data"
 
 // Ha az "utoljára megnézve" mező még nincs az adatbázisban, a böngészőben tartjuk nyilván.
 const localSeenKey = (userId: string) => `notifications-seen-at:${userId}`
@@ -95,7 +96,7 @@ async function loadCrewItems(userId: string, crewHref: string): Promise<Notifica
   const eventsResult = teamBoatIds.length > 0
     ? await supabase
         .from("boat_events")
-        .select("id, title, start_date, created_at, updated_at, boat:boats(name)")
+        .select("id, boat_id, title, start_date, created_at, updated_at, boat:boats(name)")
         .in("boat_id", teamBoatIds)
         .gte("start_date", today)
         .or(`created_at.gte.${since},updated_at.gte.${since}`)
@@ -103,7 +104,7 @@ async function loadCrewItems(userId: string, crewHref: string): Promise<Notifica
   if (eventsResult.error) throw eventsResult.error
   const events = (eventsResult.data ?? []).map((row) => {
     const boat = (Array.isArray(row.boat) ? row.boat[0] : row.boat) as { name: string | null } | null
-    return { id: String(row.id), title: row.title as string | null, boat_name: boat?.name ?? null, start_date: String(row.start_date), created_at: String(row.created_at), updated_at: String(row.updated_at) }
+    return { id: String(row.id), boat_id: String(row.boat_id), title: row.title as string | null, boat_name: boat?.name ?? null, start_date: String(row.start_date), created_at: String(row.created_at), updated_at: String(row.updated_at) }
   })
 
   const answersResult = events.length > 0
@@ -142,7 +143,7 @@ async function loadCrewItems(userId: string, crewHref: string): Promise<Notifica
 async function loadCaptainItems(userId: string, boatId: string): Promise<NotificationItem[]> {
   const since = new Date(Date.now() - NOTIFICATION_WINDOW_DAYS * 86_400_000).toISOString()
 
-  const [eventsResult, adsResult, joinedResult] = await Promise.all([
+  const [eventsResult, adsResult, joinedResult, joinRequests] = await Promise.all([
     supabase.from("boat_events").select("id, title").eq("boat_id", boatId).gte("start_date", since.slice(0, 10)),
     supabase.from("ads").select("id, title").eq("boat_id", boatId),
     supabase
@@ -151,6 +152,10 @@ async function loadCaptainItems(userId: string, boatId: string): Promise<Notific
       .eq("boat_id", boatId)
       .eq("status", "active")
       .gte("accepted_at", since),
+    loadJoinRequests(boatId).catch((error) => {
+      console.error("Csatlakozási kérések betöltési hiba:", error)
+      return { requests: [], approvedUserIds: [] }
+    }),
   ])
   const firstError = eventsResult.error ?? adsResult.error ?? joinedResult.error
   if (firstError) throw firstError
@@ -189,6 +194,8 @@ async function loadCaptainItems(userId: string, boatId: string): Promise<Notific
     attendees,
     applications,
     joined,
+    joinRequests: joinRequests.requests,
+    approvedUserIds: joinRequests.approvedUserIds,
     profiles: (profilesResult.data ?? []) as RawNotificationData["profiles"],
     seenAt: null,
   })

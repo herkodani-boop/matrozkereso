@@ -22,6 +22,8 @@ export default function robots(): MetadataRoute.Robots {
         "/csapataim",
         "/vitorlazasaim",
         "/accept-team-invite",
+        "/valasz/",
+        "/levelek/",
         "/reset-password",
       ],
     },

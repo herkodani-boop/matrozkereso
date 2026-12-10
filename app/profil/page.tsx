@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useMemo, useRef, useState } from "react"
+import { Suspense, useEffect, useMemo, useRef, useState } from "react"
 import { useRouter } from "next/navigation"
 import Image from "next/image"
 import { ArrowLeft, Save, RotateCcw, Trash2, UserRound, Camera, KeyRound } from "lucide-react"
@@ -14,6 +14,7 @@ import { useAuth } from "@/components/auth-provider"
 import type { User } from "@supabase/supabase-js"
 import { supabase } from "@/lib/supabase"
 import { ImageUploadErrorDialog } from "@/components/image-upload-error-dialog"
+import { MailPreferences } from "@/components/mail-preferences"
 import { birthdateError } from "@/lib/age"
 import { authErrorMessage } from "@/lib/auth-messages"
 import { optimizeAvatarImage } from "@/lib/avatar-image-optimization"
@@ -551,6 +552,16 @@ export default function ProfilPage() {
           </div>
           {profileErrors.submit ? <p className="text-sm text-destructive" role="alert">{profileErrors.submit}</p> : null}
         </form>
+      </section>
+
+      <section id="levelek" className="mt-6 scroll-mt-20 rounded-2xl border border-border bg-card p-6 shadow-sm sm:p-8">
+        <header className="mb-4">
+          <h2 className="text-lg font-semibold text-foreground">Levelek</h2>
+          <p className="mt-1 text-sm text-muted-foreground">Miről írjunk neked a csapataidból?</p>
+        </header>
+        <Suspense fallback={null}>
+          <MailPreferences />
+        </Suspense>
       </section>
 
       <section className="mt-6 rounded-2xl border border-border bg-card p-6 shadow-sm sm:p-8">

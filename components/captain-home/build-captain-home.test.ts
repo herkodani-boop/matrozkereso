@@ -198,6 +198,12 @@ describe("buildCaptainHome", () => {
     expect(seasoned.onboarding).toEqual({ invitedCrew: true, createdEvent: true, createdListing: true })
   })
 
+  it("puts people waiting to join the team first", () => {
+    const home = buildCaptainHome(raw({ team: [], joinRequests: [{ name: "Szabó Réka" }, { name: "Nagy Gergő" }] }), "captain")
+    expect(home.todos[0]).toMatchObject({ id: "join-requests", title: "2 ember csatlakozna a csapatodhoz", detail: "Szabó Réka · Nagy Gergő", href: "/kapitany-dashboard?ful=csapat", primary: true })
+    expect(home.onboarding.invitedCrew).toBe(true)
+  })
+
   it("orders todos by how soon they matter and highlights only the first", () => {
     const home = buildCaptainHome(raw({
       boat: withCapacity(8),

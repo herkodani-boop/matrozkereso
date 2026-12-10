@@ -41,11 +41,13 @@ export default function ConfirmEmailPage() {
       if (!user?.email_confirmed_at) return LINK_FAILED
       if (!(await ensureProfile(user))) return PROFILE_FAILED
 
+      const next = confirmationNextPath(params, window.location.origin)
+      // Aki egy csapat meghívó linkjéről érkezett, hamarosan a csapattól kap levelet; neki nem kell külön üdvözlés.
       const { data: { session } } = await supabase.auth.getSession()
-      if (session?.access_token) {
+      if (session?.access_token && !next.startsWith("/csatlakozas/")) {
         void fetch("/api/auth/welcome", { method: "POST", headers: { Authorization: `Bearer ${session.access_token}` } })
       }
-      if (active) router.replace(confirmationNextPath(params, window.location.origin))
+      if (active) router.replace(next)
       return null
     }
 

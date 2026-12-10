@@ -43,6 +43,16 @@ describe("buildNotifications", () => {
     expect(items[0].href).toBe("/kapitany-dashboard?esemeny=der")
   })
 
+  it("shows join requests from the invite link, but not the members the captain just approved", () => {
+    const items = buildNotifications(raw({
+      joinRequests: [{ id: "r1", name: "Szabó Réka", createdAt: ago(1) }],
+      joined: [{ user_id: "peter", display_name: null, accepted_at: ago(2) }, { user_id: "anna", display_name: null, accepted_at: ago(3) }],
+      approvedUserIds: ["peter"],
+    }))
+    expect(items.map((item) => `${item.actor} ${item.headline}`)).toEqual(["Szabó Réka csatlakozna a csapatodhoz", "Anna csatlakozott a csapatodhoz"])
+    expect(items[0].href).toBe("/kapitany-dashboard?ful=csapat")
+  })
+
   it("marks only what happened after the last look as unread", () => {
     const items = buildNotifications(raw({
       attendees: [
@@ -74,9 +84,9 @@ describe("buildCrewNotifications", () => {
     const items = mergeNotifications(buildCrewNotifications({
       ...base,
       events: [
-        { id: "mikulas", title: "Mikulás Kupa", boat_name: "Pogácsa", start_date: "2026-12-05", created_at: ago(3), updated_at: ago(3) },
-        { id: "szereles", title: "Hajószerelés", boat_name: "Sirocco", start_date: "2026-11-02", created_at: ago(400), updated_at: ago(2) },
-        { id: "grill", title: "Grillezés", boat_name: "Sirocco", start_date: "2026-11-21", created_at: ago(400), updated_at: ago(1) },
+        { id: "mikulas", boat_id: "pogacsa", title: "Mikulás Kupa", boat_name: "Pogácsa", start_date: "2026-12-05", created_at: ago(3), updated_at: ago(3) },
+        { id: "szereles", boat_id: "sirocco", title: "Hajószerelés", boat_name: "Sirocco", start_date: "2026-11-02", created_at: ago(400), updated_at: ago(2) },
+        { id: "grill", boat_id: "sirocco", title: "Grillezés", boat_name: "Sirocco", start_date: "2026-11-21", created_at: ago(400), updated_at: ago(1) },
       ],
       answers: new Map([["szereles", "confirmed"], ["grill", "declined"]]),
       decisions: [{ ad_title: "Őszi túra", boat_name: "Nemere", status: "accepted", decided_at: ago(5) }],
@@ -89,12 +99,13 @@ describe("buildCrewNotifications", () => {
       ["Elfogadták a jelentkezésedet", false],
       ["Gábor meghívott az Avalon csapatába", false],
     ])
+    expect(items[0].href).toBe("/csapataim?hajo=sirocco&esemeny=szereles")
   })
 
   it("ignores events created long ago and never edited, and decisions outside the window", () => {
     const items = buildCrewNotifications({
       ...base,
-      events: [{ id: "old", title: "Régi", boat_name: "Sirocco", start_date: "2026-12-01", created_at: ago(400), updated_at: ago(400) }],
+      events: [{ id: "old", boat_id: "sirocco", title: "Régi", boat_name: "Sirocco", start_date: "2026-12-01", created_at: ago(400), updated_at: ago(400) }],
       decisions: [{ ad_title: "Régi", boat_name: null, status: "rejected", decided_at: ago(400) }],
     })
     expect(items).toEqual([])

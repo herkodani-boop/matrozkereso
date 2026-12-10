@@ -6,7 +6,7 @@
 export type NotificationKind =
   | "confirmed" | "declined" | "applied" | "joined"
   | "event-new" | "event-changed" | "event-cancelled" | "application-accepted" | "application-rejected"
-  | "invited" | "team-removed" | "member-left"
+  | "invited" | "team-removed" | "member-left" | "join-request" | "team-approved" | "join-rejected"
 
 export type CaptainNotification = {
   id: string
@@ -29,6 +29,9 @@ export type RawNotificationData = {
   attendees: { event_id: string; user_id: string; status: string; updated_at: string }[]
   applications: { ad_id: string; user_id: string; created_at: string }[]
   joined: { user_id: string | null; display_name: string | null; accepted_at: string | null }[]
+  // A meghívó linkről érkezett, döntésre váró kérések, és akiket a kapitány nemrég maga vett fel.
+  joinRequests?: { id: string; name: string; createdAt: string }[]
+  approvedUserIds?: string[]
   profiles: { id: string; full_name: string | null }[]
   seenAt: string | null
 }
@@ -68,8 +71,21 @@ export function buildNotifications(raw: RawNotificationData): CaptainNotificatio
     })
   }
 
+  for (const row of raw.joinRequests ?? []) {
+    items.push({
+      id: `request-${row.id}`,
+      kind: "join-request",
+      actor: row.name,
+      headline: "csatlakozna a csapatodhoz",
+      subject: "Jóváhagyásra vár",
+      at: row.createdAt,
+      href: "/kapitany-dashboard?ful=csapat",
+    })
+  }
+
   for (const row of raw.joined) {
-    if (!row.accepted_at) continue
+    // Akit a kapitány maga vett fel a linkről, arról nem kell külön szólni neki.
+    if (!row.accepted_at || (row.user_id && raw.approvedUserIds?.includes(row.user_id))) continue
     items.push({
       id: `join-${row.user_id ?? row.display_name}`,
       kind: "joined",
@@ -89,7 +105,7 @@ export function buildNotifications(raw: RawNotificationData): CaptainNotificatio
 
 export type RawCrewNotificationData = {
   // Események a csapataim hajóin (a saját hajó nélkül), a hajó nevével.
-  events: { id: string; title: string | null; boat_name: string | null; start_date: string; created_at: string; updated_at: string }[]
+  events: { id: string; boat_id: string; title: string | null; boat_name: string | null; start_date: string; created_at: string; updated_at: string }[]
   // A saját válaszom eseményenként: módosításról csak akkor szólunk, ha megyek vagy még nem válaszoltam.
   answers: Map<string, string>
   // A kapitány döntése a jelentkezéseimről (decided_at a döntés ideje).
@@ -121,13 +137,14 @@ export function buildCrewNotifications(raw: RawCrewNotificationData): Omit<Capta
     const title = event.title?.trim() || "Esemény"
     const boat = event.boat_name?.trim() || "A csapatod"
     const when = shortDate.format(new Date(`${event.start_date}T12:00:00`))
+    const href = `/csapataim?hajo=${encodeURIComponent(event.boat_id)}&esemeny=${encodeURIComponent(event.id)}`
     if (created >= since) {
-      items.push({ id: `event-new-${event.id}`, kind: "event-new", actor: boat, headline: "új eseményt vett fel", subject: `${title} · ${when}`, at: event.created_at, href: raw.crewHref })
+      items.push({ id: `event-new-${event.id}`, kind: "event-new", actor: boat, headline: "új eseményt vett fel", subject: `${title} · ${when}`, at: event.created_at, href })
       continue
     }
     const answer = raw.answers.get(String(event.id))
     if (updated >= since && updated - created > EDIT_GRACE_MS && answer !== "declined") {
-      items.push({ id: `event-changed-${event.id}-${event.updated_at}`, kind: "event-changed", actor: boat, headline: "módosított egy eseményt", subject: `${title} · ${when}`, at: event.updated_at, href: raw.crewHref })
+      items.push({ id: `event-changed-${event.id}-${event.updated_at}`, kind: "event-changed", actor: boat, headline: "módosított egy eseményt", subject: `${title} · ${when}`, at: event.updated_at, href })
     }
   }
 
@@ -169,6 +186,10 @@ export function buildCrewNotifications(raw: RawCrewNotificationData): Omit<Capta
       items.push({ id: `notice-${notice.id}`, kind: "event-cancelled", actor: boat, headline: "lemondott egy eseményt", subject: [title, when].filter(Boolean).join(" · "), at: notice.created_at, href: raw.crewHref })
     } else if (notice.kind === "team-removed") {
       items.push({ id: `notice-${notice.id}`, kind: "team-removed", actor: "Kikerültél", headline: `${hungarianArticle(boat)} ${boat} csapatából`, subject: "", at: notice.created_at, href: raw.crewHref })
+    } else if (notice.kind === "team-approved") {
+      items.push({ id: `notice-${notice.id}`, kind: "team-approved", actor: "Felvettek", headline: `${hungarianArticle(boat)} ${boat} csapatába`, subject: "Nézd meg az eseményeit", at: notice.created_at, href: "/csapataim" })
+    } else if (notice.kind === "join-rejected") {
+      items.push({ id: `notice-${notice.id}`, kind: "join-rejected", actor: "Most nem vettek fel", headline: `${hungarianArticle(boat)} ${boat} csapatába`, subject: "", at: notice.created_at, href: raw.crewHref })
     } else if (notice.kind === "member-left") {
       // A kapitánynak szól: a title itt a kilépett tag neve.
       items.push({ id: `notice-${notice.id}`, kind: "member-left", actor: notice.title?.trim() || "Egy csapattag", headline: `kilépett ${hungarianArticle(boat)} ${boat} csapatából`, subject: "", at: notice.created_at, href: "/kapitany-dashboard?ful=csapat" })

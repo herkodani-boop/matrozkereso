@@ -1,12 +1,14 @@
 "use client"
 
 import { useEffect } from "react"
+import { reportBrowserError } from "@/lib/report-browser-error"
 import "./globals.css"
 
 // Ha maga az alap elrendezés hibázik (fejléc, bejelentkezés), ez az oldal váltja ki az egészet.
 export default function GlobalError({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
   useEffect(() => {
-    console.error("Alkalmazáshiba:", error)
+    console.error("Alkalmazás:", error)
+    reportBrowserError(`Alkalmazás: ${error.message}`, error.stack)
   }, [error])
 
   return (

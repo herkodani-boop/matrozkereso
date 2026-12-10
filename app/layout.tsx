@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next'
 import { Geist, Geist_Mono } from 'next/font/google'
 import './globals.css'
 import { AuthProvider } from '@/components/auth-provider'
+import { ErrorReporter } from '@/components/error-reporter'
 import { SiteAnalytics } from '@/components/site-analytics'
 import { SiteNavbar } from '@/components/site-navbar'
 
@@ -76,6 +77,7 @@ export default function RootLayout({
           {children}
         </AuthProvider>
         {process.env.NODE_ENV === 'production' && <SiteAnalytics />}
+        {process.env.NODE_ENV === 'production' && <ErrorReporter />}
       </body>
     </html>
   )
