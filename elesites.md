@@ -6,7 +6,7 @@ A projekt egyetlen teendőlistája. Elöl az ütemterv és a döntések, utána 
 
 - **Kód:** az új változat a `test` ágon van, és a test.matrozkereso.com-on fut. Az egységtesztek, a build és a GitHub ellenőrzése rendben.
 - **Adatbázis:** a sürgős javítás mindkét projekten lefutott. A teszten minden migráció megvan, a teljes próba mind a 78 pontja rendben, a megerősítő és a jelszavas levél is jó.
-- **Próbaüzem funkciói:** a meghívó link, a csapatlevelek, a találkozó és a 4.2 többi pontja december 10-én elkészült, és a teszten kipróbálható.
+- **Próbaüzem funkciói:** a meghívó link, a csapatlevelek, a találkozó és a 4.2 többi pontja december 10-én elkészült, és a teszten kipróbálható. Egy hiány maradt: a kapitány levele a lemondásokról (4.2).
 - **Következő lépés:** januárban a kiadás (6.), már ezekkel együtt.
 - **Éles oldal:** a www.matrozkereso.com még az október 11-i változat „Tesztüzem” sávval. A saját felirata szerint csak mintahirdetések vannak rajta (most négy).
 - **Határidő:** a szövetségi naptárban az első verseny 2027. április 17-én van, az első nagyhajós verseny május 1-jén, a Balatoni Évadnyitó május 8-án. A kapitányok a tavasz előtt szervezik a csapatot, ezért a próbaüzemnek februárban indulnia kell.
@@ -73,6 +73,9 @@ Minden pont Claude feladata, ha nincs más jelölve.
 - [x] **Próba egy paranccsal:** `node scripts/check-flows.mjs https://test.matrozkereso.com`. Ideiglenes fiókokkal végigmegy a jelentkezés, a csapat és a fióktörlés lépésein, majd takarít.
 - [x] **Egyetlen SQL fájl** adatbázisonként: `node scripts/build-rollout-sql.mjs eles` vagy `teszt`. Az éles csomag egy ideiglenes adatbázison, az éles november végi állapotából indulva hibátlanul lefutott.
 - [x] **Apróságok:** a versenynaptár „$undefined” rendezői, a mobilon levágott menüpont.
+- [x] **Sötét mód és telefonos elrendezés:** a régebbi oldalakon sötétben olvashatatlan volt a szöveg, keskeny telefonon több gomb levágódott.
+- [x] **Gyorsabb válaszok:** a szerverkód Frankfurtban fut, az adatbázis közelében (`vercel.json`). A Csapataim 2,6 helyett 0,6 másodperc alatt tölt be.
+- [x] **Végigkattintva** telefonos méretben, három új fiókkal: regisztráció, hajó, események, meghívó link, válasz, hirdetés, jelentkezés, beállítások, kilépés, fióktörlés. 40 lépés, hiba nélkül.
 
 **Kész a vezérlőpulton (december 10.):**
 
@@ -99,6 +102,11 @@ Minden pont kész és kint van a teszten (december 10.). A látványterv: „Pr�
 - [x] **Napi mentés** a Supabase zárt „mentesek” tárolójába, 14 napig. Visszaállítás: `node scripts/restore-backup.mjs`. Véletlen törlés ellen véd, a teljes projekt elvesztése ellen nem.
 - [x] **Visszajelzés** a felhasználói menüben, az élesen is, bejelentkezett felhasználóknak.
 
+**Még hiányzik (a december 10-i átnézésen derült ki):**
+
+- [ ] **Levél a kapitánynak a lemondásokról.** Ha egy csapattag lemondja a részvételt, a kapitány most csak az oldalt megnyitva, a csengőben látja. 3 napon belüli eseménynél azonnal kapjon levelet, a többit az esti levél foglalja össze.
+- [ ] **Apróságok:** mentés után az értesítő sáv telefonon 6 másodpercig eltakarja a következő ablak gombjait; a nyitóoldal szerint a regisztrációhoz „csak egy e-mail-cím kell”, pedig név, telefonszám és születési dátum is.
+
 **A teszten nincs időzített futás** (a Vercel csak az élesen indítja). Az esti levelet ott így lehet kipróbálni: `node scripts/run-daily-job.mjs https://test.matrozkereso.com`. Valódi leveleket küld a tesztcsapatoknak.
 
 ### 4.3 A nyílt induláshoz kell
@@ -118,6 +126,7 @@ Minden pont kész és kint van a teszten (december 10.). A látványterv: „Pr�
 - [ ] Hajós szerepek 2–4. fázis: matróz profil („Mit vállalnál?”) és jelentkezés posztra; poszt a csapattagoknál; a fiók-szerepkör egyszerűsítése.
 - [ ] Részvételi statisztika a kapitánynak.
 - [ ] E-mail-cím módosítása a profilban.
+- [ ] Hajó törlése fióktörlés nélkül, és több hajó egy kapitánynak.
 - [ ] Karbantartás: a 4200 soros kapitányi felület felbontása, a régi lint-hibák, a használatlan fájlok és a [séma mentése](supabase/rollout/schema-export.sql) a repóba.
 
 ## 5. Amit csak te tudsz megcsinálni
