@@ -1,117 +1,49 @@
-import { NextRequest, NextResponse } from "next/server"
-import { createClient } from "@supabase/supabase-js"
-import { sendTeamMembershipEmail } from "@/lib/team-membership-email"
+import { NextResponse, type NextRequest } from "next/server"
+import { apiError, firstRow, readJsonBody, readUuid, requireUser } from "@/lib/api-request"
+import { inviteToTeam } from "@/lib/team-invitation"
 
+export const maxDuration = 30
+
+type BoatRow = { id: string; name: string | null; image_url: string | null; user_id: string }
+
+// Korábbi csapattag visszahívása. Lehet, hogy ő maga lépett ki, ezért újra el kell fogadnia a meghívót.
 export async function POST(request: NextRequest) {
-  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
-  const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
-  const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY
+  const auth = await requireUser(request, "A meghívás elküldéséhez be kell jelentkezned.")
+  if (auth.response) return auth.response
+  const { user: captain, adminClient, supabaseUrl } = auth.context
 
-  if (!supabaseUrl || !supabaseAnonKey || !serviceRoleKey) {
-    return NextResponse.json({ error: "Hiányzó Supabase konfiguráció." }, { status: 500 })
-  }
-
-  const authHeader = request.headers.get("authorization")
-  const accessToken = authHeader?.startsWith("Bearer ") ? authHeader.slice(7) : null
-  if (!accessToken) {
-    return NextResponse.json({ error: "A csapattag hozzáadásához be kell jelentkezned." }, { status: 401 })
-  }
-
-  let body: Record<string, unknown>
-  try {
-    body = (await request.json()) as Record<string, unknown>
-  } catch {
-    return NextResponse.json({ error: "Érvénytelen kérés." }, { status: 400 })
-  }
-
-  const memberId = typeof body.memberId === "string" ? body.memberId.trim() : ""
-  if (!memberId) {
-    return NextResponse.json({ error: "Hiányzó tagazonosító." }, { status: 400 })
-  }
-
-  const authClient = createClient(supabaseUrl, supabaseAnonKey)
-  const adminClient = createClient(supabaseUrl, serviceRoleKey)
-  const { data: { user: captain }, error: authError } = await authClient.auth.getUser(accessToken)
-
-  if (authError || !captain) {
-    return NextResponse.json({ error: "Érvénytelen vagy lejárt bejelentkezés." }, { status: 401 })
-  }
+  const body = await readJsonBody(request)
+  const memberId = readUuid(body?.memberId)
+  if (!memberId) return apiError("Érvénytelen kérés.", 400)
 
   const { data: member, error: memberError } = await adminClient
     .from("boat_team_members")
-    .select("id, boat_id, user_id, email, display_name, role, status")
+    .select("id, user_id, email, display_name, status, boat:boats(id, name, image_url, user_id)")
     .eq("id", memberId)
     .maybeSingle()
-
   if (memberError) {
-    console.error("Csapattag lekérdezési hiba:", memberError)
-    return NextResponse.json({ error: "A csapattagot nem sikerült betölteni." }, { status: 500 })
+    console.error("Korábbi csapattag lekérdezési hiba:", memberError)
+    return apiError("A csapattagot nem sikerült betölteni.", 500)
   }
+  if (!member) return apiError("A csapattag nem található.", 404)
 
-  if (!member) {
-    return NextResponse.json({ error: "A csapattag nem található." }, { status: 404 })
-  }
+  const boat = firstRow(member.boat as BoatRow | BoatRow[] | null)
+  if (!boat || boat.user_id !== captain.id) return apiError("Nincs jogosultságod ehhez a csapathoz.", 403)
+  if (member.status === "active") return NextResponse.json({ ok: true, alreadyMember: true })
+  if (member.status !== "removed" || !member.user_id) return apiError("Csak korábbi csapattagot hívhatsz vissza.", 409)
 
-  const { data: boat, error: boatError } = await adminClient
-    .from("boats")
-    .select("id, name")
-    .eq("id", member.boat_id)
-    .eq("user_id", captain.id)
-    .maybeSingle()
+  const { data: account } = await adminClient.auth.admin.getUserById(String(member.user_id))
+  const email = account.user?.email ?? String(member.email ?? "")
+  if (!email) return apiError("A korábbi taghoz nem tartozik használható e-mail-cím.", 400)
 
-  if (boatError) {
-    console.error("Hajó jogosultság ellenőrzési hiba:", boatError)
-    return NextResponse.json({ error: "A jogosultságot nem sikerült ellenőrizni." }, { status: 500 })
-  }
-
-  if (!boat) {
-    return NextResponse.json({ error: "Nincs jogosultságod ehhez a csapathoz." }, { status: 403 })
-  }
-
-  if (member.status === "active") {
-    return NextResponse.json({ ok: true, alreadyMember: true, member })
-  }
-
-  if (member.status !== "removed" || !member.user_id) {
-    return NextResponse.json({ error: "Csak korábbi csapattagot adhatsz vissza a csapatba." }, { status: 409 })
-  }
-
-  const { data: updated, error: updateError } = await adminClient
-    .from("boat_team_members")
-    .update({ status: "active", accepted_at: new Date().toISOString(), role: "Csapattag" })
-    .eq("id", member.id)
-    .select("id, user_id, email, display_name, role, status")
-    .single()
-
-  if (updateError || !updated) {
-    console.error("Csapattag visszaállítási hiba:", updateError)
-    return NextResponse.json({ error: "A csapattagot nem sikerült visszaadni a csapatba." }, { status: 500 })
-  }
-
-  const [{ data: profile }, { data: captainProfile }] = await Promise.all([
-    adminClient.from("users").select("full_name, avatar_url, phone").eq("id", member.user_id).maybeSingle(),
-    adminClient.from("users").select("full_name, phone, avatar_url").eq("id", captain.id).maybeSingle(),
-  ])
-
-  const memberName = String(updated.display_name || profile?.full_name || updated.email.split("@")[0]).trim()
-  const emailSent = await sendTeamMembershipEmail({
-    email: updated.email,
-    memberName,
-    boatName: boat.name,
-    captainName: captainProfile?.full_name || captain.user_metadata?.full_name || captain.email?.split("@")[0] || "Kapitány",
-    captainEmail: captain.email ?? null,
-    captainPhone: captainProfile?.phone ?? null,
-    captainAvatarUrl: captainProfile?.avatar_url ?? null,
+  const result = await inviteToTeam({
+    adminClient,
+    supabaseUrl,
+    captain,
+    boat,
+    email,
+    invitedName: String(member.display_name ?? "").trim() || null,
   })
-
-  return NextResponse.json({
-    ok: true,
-    alreadyMember: false,
-    emailSent,
-    member: {
-      ...updated,
-      avatar_url: profile?.avatar_url ?? null,
-      phone: profile?.phone ?? null,
-    },
-  })
+  if (!result.ok) return apiError(result.error, result.status)
+  return NextResponse.json({ ok: true, alreadyMember: false, email })
 }

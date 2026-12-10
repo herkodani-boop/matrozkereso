@@ -12,6 +12,7 @@ import { AuthGateModal } from "@/components/auth-gate-modal"
 import { NotificationsMenu } from "@/components/notifications-menu"
 import { useCrewData } from "@/components/crew/crew-data"
 import { supabase } from "@/lib/supabase"
+import { isTestMode } from "@/lib/test-mode"
 import { clearHungarianValidationMessage, setHungarianValidationMessage } from "@/lib/hungarian-form-validation"
 
 type UserProfile = {
@@ -19,7 +20,8 @@ type UserProfile = {
   avatar_url: string | null
 }
 
-type NavLink = { href: string; label: string; badge?: number }
+// shortLabel: mobilon, ahol négy menüpont osztozik a képernyő szélességén.
+type NavLink = { href: string; label: string; shortLabel?: string; badge?: number }
 
 function getInitials(fullName: string) {
   return fullName
@@ -83,9 +85,6 @@ export function SiteNavbar() {
   const [feedbackText, setFeedbackText] = useState("")
   const [feedbackSubmitting, setFeedbackSubmitting] = useState(false)
   const [feedbackNotice, setFeedbackNotice] = useState<string | null>(null)
-  const isTestMode =
-    process.env.NEXT_PUBLIC_TEST_MODE !== "false" &&
-    (process.env.NEXT_PUBLIC_VERCEL_ENV === "preview" || process.env.NEXT_PUBLIC_TEST_MODE === "true")
 
   const isCaptain = Boolean(boat?.name)
   // "Csapataim": a kapitánynak mindig (a saját csapata csak olvasható módban), a matróznak, ha
@@ -97,7 +96,7 @@ export function SiteNavbar() {
     { href: "/", label: "Kezdőlap" },
     ...(isCaptain ? [{ href: "/kapitany-dashboard", label: "Hajóm" }] : []),
     ...(showTeams ? [{ href: "/csapataim", label: "Csapataim", badge: awaitingCount }] : []),
-    { href: "/bongeszes", label: "Szabad helyek" },
+    { href: "/bongeszes", label: "Szabad helyek", shortLabel: "Helyek" },
   ]
 
   async function signOut() {
@@ -410,7 +409,7 @@ export function SiteNavbar() {
                   active ? "border-brand text-brand-ink" : "border-transparent text-muted-foreground"
                 }`}
               >
-                <span className="truncate">{link.label}</span>
+                <span className="truncate" aria-label={link.label}>{navLinks.length > 3 ? link.shortLabel ?? link.label : link.label}</span>
                 <NavBadge count={link.badge} />
               </Link>
             )

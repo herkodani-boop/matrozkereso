@@ -7,6 +7,7 @@ import {
   AcceptedApplicationDetails,
   ApplicationItem,
   ApplicationStatusChip,
+  WithdrawAccepted,
   applicationMeta,
   useMyApplications,
   type MyApplication,
@@ -189,6 +190,7 @@ export function CrewOverview({ data, userId, mode }: { data: CrewOverviewData; u
           </div>
           <p className="mt-0.5 text-sm text-muted-foreground">{applicationMeta(item.application)}</p>
           <AcceptedApplicationDetails application={item.application} />
+          <WithdrawAccepted application={item.application} onCancel={applications.cancel} />
         </div>
       </li>
     )

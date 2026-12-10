@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server"
 import { createClient } from "@supabase/supabase-js"
 import { loadApplicationEmailContext, sendApplicationUpdateEmail } from "@/lib/application-emails"
+import { claimEmailQuota } from "@/lib/email-quota"
 
 export async function POST(request: NextRequest) {
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
@@ -122,7 +123,7 @@ export async function POST(request: NextRequest) {
 
   // Az elfogadás már megtörtént; az értesítő hibája nem fordítja vissza.
   const context = await loadApplicationEmailContext(adminClient, applicationId)
-  const emailSent = context?.applicant.email
+  const emailSent = context?.applicant.email && (await claimEmailQuota(adminClient, user.id, "application-update"))
     ? await sendApplicationUpdateEmail({
         kind: "accepted",
         email: context.applicant.email,

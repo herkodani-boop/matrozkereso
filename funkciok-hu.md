@@ -59,9 +59,12 @@ A kezdőlap három változatban jelenik meg:
 ## Bejelentkezés és regisztráció
 
 - Email és jelszavas bejelentkezés.
-- Regisztráció új felhasználóknak; csak 18 év felett. A jelölőnégyzettel a felhasználó kijelenti, hogy elmúlt 18 éves, elfogadja az ÁSZF-et, és megismerte az adatkezelési tájékoztatót.
+- Regisztráció új felhasználóknak; csak 18 év felett. A jelölőnégyzettel a felhasználó kijelenti, hogy elmúlt 18 éves, elfogadja az ÁSZF-et, és megismerte az adatkezelési tájékoztatót. 18 év alatti születési dátummal nem lehet továbblépni.
+- Megerősítő levél: a benne lévő link bármelyik eszközön működik. A profil a megerősítéskor vagy az első belépéskor jön létre a regisztrációs adatokból; a meglévőt nem írja felül.
+- Foglalt e-mail-címnél külön üzenet; a hibaüzenetek magyarul jelennek meg (`lib/auth-messages.ts`).
+- A megerősítő és a jelszó-visszaállító levél sablonja a `supabase/templates` mappában van; mindkét Supabase projektben ezeket kell beállítani.
 - Kapitányi regisztráció külön csapat- és hajóadatokkal.
-- Profilkép feltöltés regisztrációkor.
+- Profilkép a profil oldalon tölthető fel; cserekor a régi kép törlődik.
 - Automatikus session-kezelés Supabase segítségével.
 - Kijelentkezés a fejlécből.
 
@@ -97,8 +100,10 @@ A kezdőlap három változatban jelenik meg:
 - Elbírálás alatt: a jelentkezés visszavonható.
 - Elfogadva erre az alkalomra:
   - a „Megyek” listában jelenik meg, a kapitány megosztott elérhetőségével;
-  - ez nem csapattagság.
-- Elutasítva („Most nem jött össze”): elrejthető; ezt csak az adott böngésző jegyzi meg.
+  - ez nem csapattagság;
+  - „Mégsem tudok menni”: a jelentkező lekerül az eseményről, és a kapitány levelet kap.
+- Elutasítva („Most nem jött össze”): a jelentkező levelet kap róla. A sor elrejthető; ezt csak az adott böngésző jegyzi meg.
+- Egy hirdetésre egy ember egyszer jelentkezhet.
 
 ## Nyitott hirdetések a főoldalon
 
@@ -118,7 +123,8 @@ A kezdőlap három változatban jelenik meg:
 - A lezárás és törlés ikonok mobilon is láthatók, nem csak hover állapotban.
 - A lezárás és törlés műveletekhez tooltip tartozik.
 - Hirdetésekhez érkező jelentkezők megtekintése.
-- Jelentkezők elfogadása vagy elutasítása.
+- Jelentkezők elfogadása vagy elutasítása; az elutasítás visszavonható.
+- Elfogadott jelentkező és korábbi tag a csapatba csak meghívóval kerülhet, amelyet neki is el kell fogadnia.
 - Pending jelentkezések számának követése.
 
 ## Hirdetés létrehozása
@@ -181,7 +187,7 @@ A kezdőlap három változatban jelenik meg:
 - A Platformkezelés a felhasználók, hirdetések, hajók és események keresésére, szűrésére, rendezésére, megtekintésére és szerkesztésére szolgál.
 - Az elemek törlése soft delete; a hajó, illetve a felhasználó törlése a hozzá tartozó hirdetéseket és eseményeket is elrejti.
 - A felhasználó tiltása a Supabase Auth belépést és az alkalmazás hitelesített API-/adatbázis-hozzáférését is letiltja.
-- A bejelentéskezelés később készül el; jelenleg nincs bekötött bejelentési adatforrás.
+- Bejelentések: a hirdetésekre érkező jelentések listája és elbírálása.
 - A telepítéshez az `admin-users-migration.sql`, majd az `admin-platform-migration.sql` migrációt kell futtatni a Supabase SQL Editorban.
 - Az admin API-hoz a `SUPABASE_SERVICE_ROLE_KEY` csak szerveroldali környezeti változóként állítható be.
 
@@ -200,8 +206,11 @@ A kezdőlap három változatban jelenik meg:
   - ads
   - applications
 - Hirdetésekhez és jelentkezésekhez valós idejű lekérdezések és mentések tartoznak.
+- Egy fiók naponta legfeljebb 80 címzettnek indíthat levelet (meghívó, üzenet, döntés); ehhez az `email-log-migration.sql` futtatása kell.
+- Üzenet a résztvevőknek: a csapat közös levelet kap, a csapaton kívüli vendég külön, így nem látja a tagok címét.
+- Minden pusholás után a GitHub Actions lefuttatja a típusellenőrzést, a teszteket és a buildet (`.github/workflows/ci.yml`).
 - A rendszerlevelekre adott válasz a kapcsolati címre megy (`RESEND_REPLY_TO`, alapból matrozkereso@gmail.com); a kapitányi üzenetekre adott válasz a kapitányhoz.
-- Élesítés: az [elesites.md](elesites.md) a lépések listája. A `supabase/rollout/migration-status.sql` megmutatja, melyik migráció futott le egy adatbázison; a `supabase/rollout/schema-export.sql` a teljes sémát egy szkriptbe menti. A környezeti változók leírása a `.env.example` fájlban van.
+- Élesítés: az [elesites.md](elesites.md) a lépések listája. A `supabase/rollout/migration-status.sql` megmutatja, melyik migráció futott le egy adatbázison; a `supabase/rollout/schema-export.sql` a teljes sémát egy szkriptbe menti; a `supabase/rollout/backup-public-tables.sql` a migrációk előtt a public séma tábláit a `mentes_elesites` sémába másolja. A környezeti változók leírása a `.env.example` fájlban van.
 
 ## Röviden
 

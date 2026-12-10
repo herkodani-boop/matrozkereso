@@ -190,7 +190,7 @@
       "oneDay": false,
       "location": "Balatonföldvár",
       "category": "Verseny",
-      "host": "$undefined",
+      "host": null,
       "boatClasses": [],
       "homepage": null,
       "detailsUrl": "https://mvszhirdetotabla.hu/punkosdi-regatta-2027"
@@ -370,7 +370,7 @@
       "oneDay": true,
       "location": "Balatonfüred",
       "category": "Verseny",
-      "host": "$undefined",
+      "host": null,
       "boatClasses": [],
       "homepage": null,
       "detailsUrl": "https://mvszhirdetotabla.hu/media-regatta-2027"

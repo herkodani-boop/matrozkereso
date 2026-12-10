@@ -4,9 +4,9 @@ import { Suspense, useEffect, useMemo, useState } from "react"
 import { useRouter, useSearchParams } from "next/navigation"
 import { Anchor, CheckCircle2, KeyRound } from "lucide-react"
 import { Button } from "@/components/ui/button"
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { authErrorMessage } from "@/lib/auth-messages"
 import { supabase } from "@/lib/supabase"
 import { clearHungarianValidationMessage, setHungarianValidationMessage } from "@/lib/hungarian-form-validation"
 
@@ -23,7 +23,6 @@ function ResetPasswordContent() {
   const [saving, setSaving] = useState(false)
   const [ready, setReady] = useState(false)
   const [success, setSuccess] = useState(false)
-  const [successDialogOpen, setSuccessDialogOpen] = useState(false)
   const [password, setPassword] = useState("")
   const [confirmPassword, setConfirmPassword] = useState("")
   const [error, setError] = useState<string | null>(null)
@@ -79,6 +78,12 @@ function ResetPasswordContent() {
         }
 
         if (code) {
+          // A kliens betöltéskor magától beváltja a kódot; ilyenkor már van bejelentkezés.
+          const { data: { session: exchanged } } = await supabase.auth.getSession()
+          if (exchanged) {
+            if (active) setReady(true)
+            return
+          }
           const { error: exchangeError } = await supabase.auth.exchangeCodeForSession(code)
           if (exchangeError) throw exchangeError
           if (active) setReady(true)
@@ -107,10 +112,9 @@ function ResetPasswordContent() {
         if (active) {
           setError("A jelszó-visszaállító link érvénytelen vagy lejárt. Kérj új linket.")
         }
-      } catch (err: any) {
-        if (active) {
-          setError(err?.message ?? "Nem sikerült ellenőrizni a visszaállító linket.")
-        }
+      } catch (err) {
+        console.error("Jelszó-visszaállító link hibája:", err)
+        if (active) setError(authErrorMessage(err, "A jelszó-visszaállító link érvénytelen vagy lejárt. Kérj új linket."))
       } finally {
         if (active) setLoadingSession(false)
       }
@@ -144,13 +148,14 @@ function ResetPasswordContent() {
       })
 
       if (updateError) {
-        setError(updateError.message)
+        console.error("Jelszófrissítési hiba:", updateError)
+        setError(authErrorMessage(updateError, "A jelszó frissítése nem sikerült. Próbáld újra."))
         return
       }
 
       setSuccess(true)
     } catch (err) {
-      setError(err instanceof Error ? err.message : "A jelszó frissítése nem sikerült.")
+      setError(authErrorMessage(err, "A jelszó frissítése nem sikerült. Próbáld újra."))
     } finally {
       setSaving(false)
     }
@@ -176,21 +181,10 @@ function ResetPasswordContent() {
             <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-900 dark:border-emerald-800/60 dark:bg-emerald-950/40 dark:text-emerald-100">
               <div className="flex items-start gap-2">
                 <CheckCircle2 className="mt-0.5 h-4 w-4 text-accent" aria-hidden="true" />
-                <p>A jelszavad sikeresen frissült. A fiókodba bejelentkezve maradsz.</p>
+                <p>Az új jelszavadat elmentettük, és be vagy jelentkezve.</p>
               </div>
             </div>
-            <Button className="h-11" onClick={() => setSuccessDialogOpen(true)}>Bejelentkezés</Button>
-            <Dialog open={successDialogOpen} onOpenChange={setSuccessDialogOpen}>
-              <DialogContent>
-                <DialogHeader>
-                  <DialogTitle>Sikeres jelszóváltoztatás</DialogTitle>
-                  <DialogDescription>
-                    Az új jelszavadat elmentettük. Továbbra is be vagy jelentkezve a fiókodba.
-                  </DialogDescription>
-                </DialogHeader>
-                <Button className="h-11" onClick={() => setSuccessDialogOpen(false)}>Rendben</Button>
-              </DialogContent>
-            </Dialog>
+            <Button className="h-11" onClick={() => router.push("/")}>Tovább a kezdőlapra</Button>
           </div>
         ) : ready ? (
           <form onSubmit={handleSubmit} onInvalidCapture={setHungarianValidationMessage} onInputCapture={clearHungarianValidationMessage} className="flex flex-col gap-4">
@@ -246,7 +240,7 @@ function ResetPasswordContent() {
                 {error}
               </div>
             ) : null}
-            <Button variant="outline" className="h-11" onClick={() => router.push("/")}>Vissza a bejelentkezéshez</Button>
+            <Button variant="outline" className="h-11" onClick={() => router.push("/?auth=login")}>Vissza a bejelentkezéshez</Button>
           </div>
         )}
       </section>

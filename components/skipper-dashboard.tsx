@@ -36,6 +36,7 @@ import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Skeleton } from "@/components/ui/skeleton"
 import { AuthGateModal } from "@/components/auth-gate-modal"
+import { authorizedFetch } from "@/components/crew/crew-data"
 import { SiteFooter } from "@/components/site-footer"
 import { isAdVisibleByDate } from "@/lib/ad-visibility"
 import { clearHungarianValidationMessage, setHungarianValidationMessage } from "@/lib/hungarian-form-validation"
@@ -931,6 +932,16 @@ export function SkipperDashboard() {
     }
   }
 
+  // Az elküldött meghívó azonnal látszik a csapatlistában, a "Meghívott" sorok között.
+  function showInvitedMember(person: { userId: string; name: string; email: string; avatar: string }) {
+    const email = person.email.toLowerCase()
+    setFormerMembers((prev) => prev.filter((item) => item.email.toLowerCase() !== email && item.userId !== person.userId))
+    setTeamMembers((prev) => [
+      { id: `pending-${Date.now()}`, ...person, role: "Meghívott", status: "invited" },
+      ...prev.filter((item) => item.email.toLowerCase() !== email),
+    ])
+  }
+
   async function reactivateFormerMember(memberId: string) {
     const former = formerMembers.find((item) => item.id === memberId)
     if (!former || reactivatingMemberId) return
@@ -940,49 +951,25 @@ export function SkipperDashboard() {
     setActionNotice(null)
 
     try {
-      const { data: { session } } = await supabase.auth.getSession()
-      if (!session?.access_token) {
-        throw new Error("A csapattag hozzáadásához be kell jelentkezned.")
-      }
-
-      const response = await fetch("/api/boat-team/reactivate", {
+      const response = await authorizedFetch("/api/boat-team/reactivate", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${session.access_token}`,
-        },
         body: JSON.stringify({ memberId }),
       })
-      const payload = (await response.json()) as {
-        ok?: boolean
-        emailSent?: boolean
-        error?: string
-        member?: { id: string; user_id: string; email: string; display_name: string | null; avatar_url?: string | null; phone?: string | null }
+      const payload = (await response.json().catch(() => ({}))) as { ok?: boolean; alreadyMember?: boolean; email?: string; error?: string }
+      if (!response.ok || !payload.ok) {
+        throw new Error(payload.error || "A meghívót nem sikerült elküldeni.")
       }
 
-      if (!response.ok || !payload.ok || !payload.member) {
-        throw new Error(payload.error || "A csapattagot nem sikerült visszaadni a csapatba.")
+      if (payload.alreadyMember) {
+        setActionNotice(`${former.name} már csapattag.`)
+        setListingsRefreshKey((key) => key + 1)
+        return
       }
-
-      const restored: TeamMember = {
-        ...former,
-        id: payload.member.id,
-        name: payload.member.display_name || former.name,
-        email: payload.member.email || former.email,
-        role: "Csapattag",
-        avatar: payload.member.avatar_url || former.avatar,
-        phone: payload.member.phone ?? former.phone ?? null,
-        status: "active",
-      }
-
-      setFormerMembers((prev) => prev.filter((item) => item.id !== memberId))
-      setTeamMembers((prev) => [restored, ...prev.filter((item) => item.email.toLowerCase() !== restored.email.toLowerCase())])
-      setActionNotice(payload.emailSent === false
-        ? `${restored.name} visszakerült a csapatba, de az értesítő email küldése nem sikerült.`
-        : `${restored.name} visszakerült a csapatba.`)
+      showInvitedMember({ userId: former.userId, name: former.name, email: payload.email ?? former.email, avatar: former.avatar })
+      setActionNotice(`Meghívót küldtünk: ${former.name}. Akkor kerül vissza a csapatba, ha elfogadja.`)
     } catch (error) {
-      console.error("Korábbi csapattag visszaadási hiba:", error)
-      setTeamError(error instanceof Error ? error.message : "A csapattagot nem sikerült visszaadni a csapatba.")
+      console.error("Korábbi csapattag meghívási hiba:", error)
+      setTeamError(error instanceof Error ? error.message : "A meghívót nem sikerült elküldeni.")
     } finally {
       setReactivatingMemberId(null)
     }
@@ -1622,7 +1609,7 @@ export function SkipperDashboard() {
       let mutationError: string | null = null
       let mutationSucceeded = false
       let acceptedWithContact = false
-      let acceptanceEmailSent = false
+      let decisionEmailSent = false
 
       if (status === "accepted") {
         const { data: { session } } = await supabase.auth.getSession()
@@ -1644,33 +1631,29 @@ export function SkipperDashboard() {
         } else {
           mutationSucceeded = true
           acceptedWithContact = payload.contactShared === true
-          acceptanceEmailSent = payload.emailSent === true
+          decisionEmailSent = payload.emailSent === true
         }
-      } else {
-        const result = isRevokingAcceptedContact
-          ? await supabase.rpc("revoke_application_contact", {
-              p_application_id: id,
-              p_event_id: matchingEvent?.id ?? null,
-            })
-          : await supabase
-            .from("applications")
-            .update(status === "pending"
-              ? {
-                  status,
-                  captain_contact_shared_at: null,
-                  captain_contact_name: null,
-                  captain_contact_email: null,
-                  captain_contact_phone: null,
-                }
-              : { status })
-            .eq("id", id)
-            .eq("status", expectedStatus)
-            .select("id")
-            .maybeSingle()
+      } else if (isRevokingAcceptedContact) {
+        const result = await supabase.rpc("revoke_application_contact", {
+          p_application_id: id,
+          p_event_id: matchingEvent?.id ?? null,
+        })
         if (result.error) {
           mutationError = result.error.message
         } else {
           mutationSucceeded = Boolean(result.data)
+        }
+      } else {
+        const response = await authorizedFetch("/api/applications/decide", {
+          method: "POST",
+          body: JSON.stringify({ applicationId: id, decision: status === "rejected" ? "reject" : "reopen" }),
+        })
+        const payload = (await response.json().catch(() => ({}))) as { ok?: boolean; error?: string; emailSent?: boolean }
+        if (!response.ok || !payload.ok) {
+          mutationError = payload.error || "A döntést nem sikerült menteni."
+        } else {
+          mutationSucceeded = true
+          decisionEmailSent = payload.emailSent === true
         }
       }
 
@@ -1725,12 +1708,14 @@ export function SkipperDashboard() {
         ? (acceptedWithContact
           ? "Jelentkező elfogadva, az elérhetőségeitek kölcsönösen láthatók."
           : "Jelentkező elfogadva, látod az elérhetőségeit. A sajátjaidat alább oszthatod meg vele.")
-          + (acceptanceEmailSent ? " E-mailben is értesítettük." : "")
+          + (decisionEmailSent ? " E-mailben is értesítettük." : "")
         : status === "pending"
           ? isReopeningRejectedApplication
             ? "Az elutasítást visszavontad. A jelentkezés újra elbírálás alatt van."
             : "Az elfogadást visszavontad. A jelentkezés újra elbírálás alatt van."
-          : "Jelentkezés elutasítva.")
+          : decisionEmailSent
+            ? "Jelentkezés elutasítva, e-mailben értesítettük."
+            : "Jelentkezés elutasítva.")
     } catch (error) {
       console.error("Jelentkezés státusz mentési hiba:", error)
       setStatuses((prev) => ({ ...prev, [id]: previousStatus }))
@@ -1993,85 +1978,50 @@ export function SkipperDashboard() {
     }
   }, [profileTarget, listings])
 
-  async function addAcceptedApplicantToTeam(
+  // A meghívottnál a user_id csak az elfogadáskor kerül a sorba, ezért e-mail-cím szerint is keresünk.
+  function findTeamMember(userId: string, email: string) {
+    const normalized = email.trim().toLowerCase()
+    return teamMembers.find(
+      (member) => (userId && member.userId === userId) || (normalized && member.email.toLowerCase() === normalized),
+    )
+  }
+
+  async function inviteApplicantToTeam(
     applicantId: string,
     override?: { userId: string; name: string; email: string; avatar: string },
   ) {
-    const applicant = override
-      ? { id: applicantId, ...override }
-      : selected.applicants.find((item) => item.id === applicantId)
-    if (!applicant || !applicant.userId || !boat?.id || !user) {
-      setActionError("A jelentkezőt nem sikerült csapattaggá tenni.")
-      return
-    }
-
-    if (teamMembers.some((member) => member.userId === applicant.userId && member.status === "active")) {
-      setActionNotice(`${applicant.name} már csapattag.`)
-      return
-    }
+    const applicant = override ?? selected.applicants.find((item) => item.id === applicantId)
+    if (!applicant) return
 
     setAddingTeamMemberApplicantId(applicantId)
     setActionError(null)
     setActionNotice(null)
 
     try {
-      const { data: { session } } = await supabase.auth.getSession()
-      if (!session?.access_token) {
-        throw new Error("A csapattag hozzáadásához be kell jelentkezned.")
-      }
-
-      const response = await fetch("/api/boat-team/add-applicant", {
+      const response = await authorizedFetch("/api/boat-team/add-applicant", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${session.access_token}`,
-        },
-        body: JSON.stringify({ applicationId: applicant.id }),
+        body: JSON.stringify({ applicationId: applicantId }),
       })
-      const payload = (await response.json()) as {
-        ok?: boolean
-        alreadyMember?: boolean
-        emailSent?: boolean
-        error?: string
-        member?: {
-          id: string
-          user_id: string
-          email: string
-          display_name: string | null
-          role: string
-          status: string
-          phone?: string | null
-          avatar_url?: string | null
-        }
+      const payload = (await response.json().catch(() => ({}))) as { ok?: boolean; alreadyMember?: boolean; email?: string; error?: string }
+      if (!response.ok || !payload.ok) {
+        throw new Error(payload.error || "A meghívót nem sikerült elküldeni.")
       }
 
-      if (!response.ok || !payload.ok || !payload.member) {
-        throw new Error(payload.error || "A jelentkezőt nem sikerült csapattaggá tenni.")
+      if (payload.alreadyMember) {
+        setActionNotice(`${applicant.name} már csapattag.`)
+        setListingsRefreshKey((key) => key + 1)
+        return
       }
-
-      const member: TeamMember = {
-        id: payload.member.id,
-        userId: payload.member.user_id,
-        name: payload.member.display_name || applicant.name,
-        email: payload.member.email || applicant.email,
-        role: payload.member.role || "Csapattag",
-        avatar: payload.member.avatar_url || applicant.avatar || "/placeholder.svg",
-        phone: payload.member.phone ?? null,
-        status: "active",
-      }
-
-      setTeamMembers((previous) => [
-        member,
-        ...previous.filter((item) => item.userId !== member.userId && item.email.toLowerCase() !== member.email.toLowerCase()),
-      ])
-      setActionNotice(payload.alreadyMember
-        ? `${applicant.name} már csapattag.`
-        : payload.emailSent === false
-          ? `${applicant.name} hozzáadva a csapathoz, de az értesítő email küldése nem sikerült.`
-          : `${applicant.name} hozzáadva a csapathoz, értesítő email elküldve.`)
+      showInvitedMember({
+        userId: applicant.userId,
+        name: applicant.name,
+        email: payload.email ?? applicant.email,
+        avatar: applicant.avatar || "/placeholder.svg",
+      })
+      setActionNotice(`Meghívót küldtünk: ${applicant.name}. Akkor lesz csapattag, ha elfogadja.`)
     } catch (error) {
-      console.error("Jelentkező csapathoz adási hiba:", error)
-      setActionError(error instanceof Error ? error.message : "A jelentkezőt nem sikerült csapattaggá tenni.")
+      console.error("Jelentkező csapatba hívási hiba:", error)
+      setActionError(error instanceof Error ? error.message : "A meghívót nem sikerült elküldeni.")
     } finally {
       setAddingTeamMemberApplicantId(null)
     }
@@ -2434,7 +2384,7 @@ export function SkipperDashboard() {
                           disabled={reactivatingMemberId !== null}
                           onClick={() => void reactivateFormerMember(member.id)}
                         >
-                          {reactivatingMemberId === member.id ? "Hozzáadás..." : "Hozzáadás a csapathoz"}
+                          {reactivatingMemberId === member.id ? "Küldés..." : "Visszahívás"}
                         </Button>
                       </div>
                     ))
@@ -3037,13 +2987,12 @@ export function SkipperDashboard() {
                   const status = statuses[applicant.id] ?? "pending"
                   const isSaving = statusSaving[applicant.id] ?? false
                   const matchingEvent = events.find((event) => isMatchingListingToEvent(selected, event))
-                  const isSeasonListing = selected.commitment === "szezon"
                   const isAlreadyInEvent = Boolean(
                     matchingEvent?.participants.some((participant) => participant.userId === applicant.userId),
                   )
-                  const isAlreadyTeamMember = teamMembers.some(
-                    (member) => member.userId === applicant.userId && member.status === "active",
-                  )
+                  const applicantTeamStatus = findTeamMember(applicant.userId, applicant.email)?.status ?? null
+                  const isAlreadyTeamMember = applicantTeamStatus === "active"
+                  const isInvitedToTeam = applicantTeamStatus === "invited"
                   const isAddingToTeam = addingTeamMemberApplicantId === applicant.id
                   return (
                     <div
@@ -3214,23 +3163,25 @@ export function SkipperDashboard() {
                             <Button
                               type="button"
                               size="sm"
-                              variant={applicant.contactShared && !isAlreadyTeamMember ? "default" : "outline"}
-                              disabled={isAddingToTeam || isAlreadyTeamMember}
-                              onClick={() => void addAcceptedApplicantToTeam(applicant.id)}
+                              variant={applicant.contactShared && !applicantTeamStatus ? "default" : "outline"}
+                              disabled={isAddingToTeam || applicantTeamStatus !== null}
+                              onClick={() => void inviteApplicantToTeam(applicant.id)}
                               className={`h-9 px-3 disabled:opacity-100 ${
-                                applicant.contactShared && !isAlreadyTeamMember ? "bg-brand! text-white! hover:bg-brand/90!" : ""
+                                applicant.contactShared && !applicantTeamStatus ? "bg-brand! text-white! hover:bg-brand/90!" : ""
                               }`}
                             >
-                              {isAlreadyTeamMember ? (
+                              {applicantTeamStatus ? (
                                 <Check className="mr-2 h-4 w-4 shrink-0 text-emerald-700" aria-hidden="true" />
                               ) : (
                                 <Users className="mr-2 h-4 w-4 shrink-0" aria-hidden="true" />
                               )}
                               {isAddingToTeam
-                                ? "Hozzáadás..."
+                                ? "Küldés..."
                                 : isAlreadyTeamMember
                                   ? "Már csapattag"
-                                  : "Felvétel a csapatba"}
+                                  : isInvitedToTeam
+                                    ? "Meghívva a csapatba"
+                                    : "Meghívás a csapatba"}
                             </Button>
                             {matchingEvent ? (
                               <Button
@@ -3365,7 +3316,7 @@ export function SkipperDashboard() {
         <DialogContent className="max-w-md gap-0 rounded-2xl p-0">
           {profileTarget ? (() => {
             const row = profileDetails.row
-            const teamMember = teamMembers.find((member) => member.userId === profileTarget.userId)
+            const teamMember = findTeamMember(profileTarget.userId, String(row?.email ?? ""))
             const isCaptainProfile = profileTarget.userId === user?.id
             const isActiveTeamMember = teamMember?.status === "active"
             const name = row?.full_name || profileTarget.name
@@ -3492,7 +3443,7 @@ export function SkipperDashboard() {
                         )}
                       </div>
 
-                      {!isCaptainProfile && !isActiveTeamMember ? (
+                      {!isCaptainProfile && !teamMember ? (
                         <div className="rounded-xl border border-border bg-secondary/40 p-4">
                           {profileDetails.applicationId ? (
                             <>
@@ -3501,7 +3452,7 @@ export function SkipperDashboard() {
                                 type="button"
                                 className="h-10 w-full bg-brand! font-semibold text-white! hover:bg-brand/90!"
                                 disabled={isAdding}
-                                onClick={() => void addAcceptedApplicantToTeam(profileDetails.applicationId as string, {
+                                onClick={() => void inviteApplicantToTeam(profileDetails.applicationId as string, {
                                   userId: profileTarget.userId,
                                   name,
                                   email,
@@ -3509,12 +3460,14 @@ export function SkipperDashboard() {
                                 })}
                               >
                                 <UserPlus className="h-4 w-4" aria-hidden="true" />
-                                {isAdding ? "Hozzáadás..." : "Hozzáadás a csapathoz"}
+                                {isAdding ? "Küldés..." : "Meghívás a csapatba"}
                               </Button>
                             </>
                           ) : (
                             <p className="text-sm text-muted-foreground">
-                              Csapathoz adáshoz előbb fogadd el a jelentkezését a Hirdetések fülön.
+                              {formerMembers.some((member) => member.userId === profileTarget.userId)
+                                ? "Korábbi csapattag. A Csapat fülön, a korábbi tagok között hívhatod vissza."
+                                : "A csapatba akkor hívhatod meg, ha a Hirdetések fülön elfogadtad a jelentkezését."}
                             </p>
                           )}
                         </div>

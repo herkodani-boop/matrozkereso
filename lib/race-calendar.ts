@@ -49,8 +49,10 @@ function toBudapestDate(value: unknown) {
   return typeof value === "number" && Number.isFinite(value) ? budapestDateFormat.format(new Date(value)) : null
 }
 
+// A forrás a hiányzó mezőt néha "$undefined" szövegként küldi; ez nem adat.
 function cleanText(value: unknown) {
-  return typeof value === "string" && value.trim() ? value.trim().replace(/\s+/g, " ") : null
+  const text = typeof value === "string" ? value.trim().replace(/\s+/g, " ") : ""
+  return text && text !== "$undefined" ? text : null
 }
 
 // A Next.js oldal a naptár adatait a self.__next_f.push([1,"..."]) hívásokban küldi;

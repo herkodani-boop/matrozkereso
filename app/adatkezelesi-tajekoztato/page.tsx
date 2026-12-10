@@ -75,7 +75,8 @@ export default function PrivacyNoticePage() {
               </li>
               <li>
                 Technikai adatok: a bejelentkezési munkamenet, biztonsági és hibanaplók (például IP-cím, időpont, böngésző
-                típusa), valamint süti nélküli, összesített látogatottsági statisztika.
+                típusa), az oldalról indított leveleid száma és ideje (a napi korláthoz), valamint süti nélküli, összesített
+                látogatottsági statisztika.
               </li>
             </ul>
           </Section>

@@ -47,3 +47,9 @@ export function getReplyToEmail() {
   const configured = process.env.RESEND_REPLY_TO?.trim()
   return configured && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(configured) ? configured : "matrozkereso@gmail.com"
 }
+
+// A feladó neve felhasználói adatból is állhat (a kapitány neve); a címsort elrontó jeleket kivesszük.
+export function formatSender(name: string, email: string) {
+  const safeName = name.replace(/[\u0000-\u001f"<>,;:@\\]/g, " ").replace(/\s+/g, " ").trim()
+  return safeName ? `${safeName} <${email}>` : email
+}

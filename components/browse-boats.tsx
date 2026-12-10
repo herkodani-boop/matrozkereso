@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import Image from "next/image"
+import Link from "next/link"
 import { Flag, CalendarDays, MapPin, Users, Award, Sailboat, TriangleAlert, UserCheck } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
@@ -26,6 +27,7 @@ import {
 import { AuthGateModal } from "@/components/auth-gate-modal"
 import { supabase } from "@/lib/supabase"
 import { useAuth } from "@/components/auth-provider"
+import { withdrawApplication } from "@/components/my-applications"
 import { type Commitment, type Level } from "@/lib/mock-data"
 import { isAdVisibleByDate } from "@/lib/ad-visibility"
 import { CREW_ROLES, crewRoleLabel, isCrewRoleKey, normalizeCrewRoles } from "@/lib/crew-roles"
@@ -49,6 +51,9 @@ export type ListingRow = {
   level: Level
   applied: boolean
   applicationId: string | null
+  applicationStatus: "pending" | "accepted" | "rejected" | null
+  // A felhasználó már jelentette ezt a hirdetést.
+  reported: boolean
   applicationCount: number
   captainName: string
   captainAvatar: string | null
@@ -72,6 +77,25 @@ const levelBadgeClasses: Record<Level, string> = {
   kezdo: "bg-emerald-100 text-emerald-800",
   halado: "bg-amber-100 text-amber-800",
   profi: "bg-brand-tint text-brand",
+}
+
+// A jelentkezés hibái érthetően. A betelt és a saját hirdetés üzenetét (23514) az adatbázis magyarul adja.
+function applyErrorMessage(error: { code?: string; message: string }) {
+  if (error.code === "23505") return "Erre a hirdetésre már jelentkeztél."
+  if (error.code === "23514") return error.message
+  if (error.code === "42501") return "Erre a hirdetésre már nem lehet jelentkezni."
+  return "A jelentkezés nem sikerült. Próbáld újra."
+}
+
+const applicationBadges = {
+  pending: { label: "Már jelentkeztem", className: "bg-emerald-100 text-emerald-800" },
+  accepted: { label: "Elfogadtak", className: "bg-emerald-600 text-white" },
+  rejected: { label: "Most nem jött össze", className: "bg-secondary text-muted-foreground" },
+}
+
+function ApplicationBadge({ status }: { status: ListingRow["applicationStatus"] }) {
+  const badge = applicationBadges[status ?? "pending"]
+  return <Badge className={`border-0 ${badge.className}`}>{badge.label}</Badge>
 }
 
 const ALL = "osszes"
@@ -205,6 +229,15 @@ export function BrowseBoats() {
   const [totalCount, setTotalCount] = useState<number | null>(null)
   const [nextPage, setNextPage] = useState(0)
 
+  useEffect(() => {
+    if (!applyError && !actionNotice) return
+    const timeoutId = window.setTimeout(() => {
+      setApplyError(null)
+      setActionNotice(null)
+    }, applyError ? 10_000 : 6_000)
+    return () => window.clearTimeout(timeoutId)
+  }, [applyError, actionNotice])
+
   function canStartApplication(listing: ListingRow) {
     if (listing.isOwnListing) {
       setApplyError("A saját hirdetésedre nem jelentkezhetsz.")
@@ -235,49 +268,26 @@ export function BrowseBoats() {
     setCancelingId(adId)
 
     try {
-      let resolvedApplicationId = applicationId
-
-      if (!resolvedApplicationId && user) {
-        const { data: existingApplication, error: lookupError } = await supabase
-          .from("applications")
-          .select("id")
-          .eq("ad_id", adId)
-          .eq("user_id", user.id)
-          .maybeSingle()
-
-        if (lookupError) {
-          console.error("Jelentkezés azonosító lekérdezési hiba:", lookupError)
-          setApplyError(lookupError.message)
-          return
-        }
-
-        resolvedApplicationId = existingApplication?.id ?? null
-      }
-
-      if (!resolvedApplicationId) {
-        setApplyError("A jelentkezés nem található, kérlek frissítsd az oldalt és próbáld újra.")
-        return
-      }
-
-      const { error } = await supabase
-        .from("applications")
-        .delete()
-        .eq("id", resolvedApplicationId)
-
-      if (error) {
-        console.error("Jelentkezés visszavonási hiba:", error)
-        setApplyError(error.message)
-        return
-      }
-
+      if (!applicationId) throw new Error("A jelentkezés nem található. Frissítsd az oldalt, és próbáld újra.")
+      const { captainNotified } = await withdrawApplication(applicationId)
       setListingsData((prev) =>
         prev.map((listing) =>
           listing.id === adId
-            ? { ...listing, applied: false, applicationId: null, applicationCount: Math.max(0, listing.applicationCount - 1), activeApplicationCount: Math.max(0, listing.activeApplicationCount - 1) }
+            ? {
+                ...listing,
+                applied: false,
+                applicationId: null,
+                applicationStatus: null,
+                applicationCount: Math.max(0, listing.applicationCount - 1),
+                activeApplicationCount: Math.max(0, listing.activeApplicationCount - 1),
+              }
             : listing,
         ),
       )
-      setActionNotice("Jelentkezés sikeresen visszavonva.")
+      setActionNotice(captainNotified ? "Visszavontad a jelentkezésedet, a kapitánynak szóltunk." : "Visszavontad a jelentkezésedet.")
+    } catch (error) {
+      console.error("Jelentkezés visszavonási hiba:", error)
+      setApplyError(error instanceof Error ? error.message : "A jelentkezés visszavonása nem sikerült.")
     } finally {
       setCancelingId(null)
     }
@@ -329,7 +339,7 @@ export function BrowseBoats() {
 
       if (error) {
         console.error("Jelentkezési hiba:", error)
-        setApplyError(error.message)
+        setApplyError(applyErrorMessage(error))
         return
       }
 
@@ -344,13 +354,14 @@ export function BrowseBoats() {
                 ...listing,
                 applied: true,
                 applicationId: insertedApplication?.id ?? listing.applicationId,
+                applicationStatus: "pending",
                 applicationCount: listing.applicationCount + 1,
                 activeApplicationCount: listing.activeApplicationCount + 1,
               }
             : listing,
         ),
       )
-      setActionNotice("Sikeres jelentkezés.")
+      setActionNotice("Elküldtük a jelentkezésedet. Ha a kapitány dönt, levelet kapsz.")
     } finally {
       setApplyingId(null)
     }
@@ -472,20 +483,20 @@ export function BrowseBoats() {
         }
       }
 
-      const appliedAdIdMap = new Map<string, string>()
-      if (user) {
-        const { data: applications, error: applicationsError } = await supabase
-          .from("applications")
-          .select("id, ad_id")
-          .eq("user_id", user.id)
-
-        if (applicationsError) {
-          console.error("Felhasználói jelentkezések lekérdezési hiba:", applicationsError)
-        } else {
-          applications?.forEach((application: any) => {
-            appliedAdIdMap.set(application.ad_id, application.id)
-          })
+      const ownApplications = new Map<string, { id: string; status: "pending" | "accepted" | "rejected" }>()
+      const reportedAdIds = new Set<string>()
+      if (user && adIds.length > 0) {
+        const [applicationsResult, reportsResult] = await Promise.all([
+          supabase.from("applications").select("id, ad_id, status").eq("user_id", user.id).in("ad_id", adIds),
+          supabase.from("ad_reports").select("ad_id").eq("user_id", user.id).in("ad_id", adIds),
+        ])
+        if (applicationsResult.error) console.error("Felhasználói jelentkezések lekérdezési hiba:", applicationsResult.error)
+        if (reportsResult.error) console.error("Saját hirdetésbejelentések lekérdezési hiba:", reportsResult.error)
+        for (const row of applicationsResult.data ?? []) {
+          const status = row.status === "accepted" || row.status === "rejected" ? row.status : "pending"
+          ownApplications.set(String(row.ad_id), { id: String(row.id), status })
         }
+        for (const row of reportsResult.data ?? []) reportedAdIds.add(String(row.ad_id))
       }
 
       const visibleAds = (data ?? []).filter((ad: any) => isAdVisibleByDate(ad))
@@ -509,8 +520,10 @@ export function BrowseBoats() {
           roles: roles.length > 0 ? roles : ["mancsaft"],
           crewNeeded: typeof ad.crew_needed === "number" ? ad.crew_needed : null,
           level: (ad.experience_level ?? "halado") as Level,
-          applied: appliedAdIdMap.has(ad.id),
-          applicationId: appliedAdIdMap.get(ad.id) ?? null,
+          applied: ownApplications.has(String(ad.id)),
+          applicationId: ownApplications.get(String(ad.id))?.id ?? null,
+          applicationStatus: ownApplications.get(String(ad.id))?.status ?? null,
+          reported: reportedAdIds.has(String(ad.id)),
           applicationCount: applicationCounts?.applicationCount ?? 0,
           captainName: captainData?.full_name?.trim() || "Ismeretlen kapitány",
           captainAvatar: captainData?.avatar_url ?? null,
@@ -666,12 +679,6 @@ export function BrowseBoats() {
         </div>
       ) : null}
 
-      {actionNotice ? (
-        <div className="mt-6 rounded-2xl border border-accent/30 bg-accent/10 px-4 py-3 text-sm text-foreground">
-          {actionNotice}
-        </div>
-      ) : null}
-
       {loadingAds ? (
         <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {[0, 1, 2, 3, 4, 5, 6, 7].map((i) => (
@@ -724,11 +731,17 @@ export function BrowseBoats() {
         </div>
       ) : null}
 
-      {applyError ? (
-        <div className="mt-6 rounded-2xl border border-destructive/20 bg-destructive/5 px-4 py-3 text-sm text-destructive">
-          {applyError}
-        </div>
-      ) : null}
+      {/* A kártyák között bárhol látszania kell, hogy sikerült-e a művelet. */}
+      <div className="pointer-events-none fixed inset-x-4 bottom-4 z-50 flex justify-center sm:bottom-6" aria-live="polite">
+        {applyError ?? actionNotice ? (
+          <p
+            role={applyError ? "alert" : "status"}
+            className={`pointer-events-auto max-w-md rounded-xl px-4 py-3 text-sm font-medium text-white shadow-lg ${applyError ? "bg-destructive" : "bg-brand"}`}
+          >
+            {applyError ?? actionNotice}
+          </p>
+        ) : null}
+      </div>
 
       <AuthGateModal
         open={authOpen}
@@ -773,7 +786,8 @@ export function BoatCard({
   const [detailsOpen, setDetailsOpen] = useState(false)
   const [applyOpen, setApplyOpen] = useState(false)
   const [reportOpen, setReportOpen] = useState(false)
-  const [hasReported, setHasReported] = useState<boolean | null>(null)
+  const [reportedNow, setReportedNow] = useState(false)
+  const hasReported = listing.reported || reportedNow
 
   useEffect(() => {
     if (!autoOpenDetails) return
@@ -781,33 +795,6 @@ export function BoatCard({
     onAutoOpened?.()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [autoOpenDetails])
-
-  useEffect(() => {
-    let active = true
-    setHasReported(null)
-
-    if (!userId) return
-
-    void supabase
-      .from("ad_reports")
-      .select("id")
-      .eq("ad_id", listing.id)
-      .eq("user_id", userId)
-      .maybeSingle()
-      .then(({ data, error }) => {
-        if (!active) return
-        if (error) {
-          console.error("Saját hirdetésbejelentés lekérdezési hiba:", error)
-          setHasReported(false)
-          return
-        }
-        setHasReported(Boolean(data))
-      })
-
-    return () => {
-      active = false
-    }
-  }, [listing.id, userId])
 
   const isFull = listing.maxApplicants !== null && listing.activeApplicationCount >= listing.maxApplicants
 
@@ -939,7 +926,7 @@ export function BoatCard({
 
         {listing.applied ? (
           <div className="flex flex-wrap items-center gap-1.5">
-            <Badge className="border-0 bg-emerald-100 text-emerald-800">Már jelentkeztem</Badge>
+            <ApplicationBadge status={listing.applicationStatus} />
           </div>
         ) : null}
 
@@ -980,8 +967,8 @@ export function BoatCard({
         onCancel={onCancel}
         onRequestApply={startApplyFlowFromDetails}
         onRequestReport={startReportFlowFromDetails}
-        userIsLoggedIn={Boolean(userId && hasReported !== null)}
-        hasReported={hasReported === true}
+        userIsLoggedIn={Boolean(userId)}
+        hasReported={hasReported}
       />
 
       <ListingReportDialog
@@ -989,7 +976,7 @@ export function BoatCard({
         userId={userId}
         open={reportOpen}
         onOpenChange={setReportOpen}
-        onSubmitted={() => setHasReported(true)}
+        onSubmitted={() => setReportedNow(true)}
       />
 
       <ApplyDialog
@@ -1020,6 +1007,19 @@ function PrimaryApplyAction({
   onRequestApply: () => void
   className?: string
 }) {
+  // A kapitány döntése után itt már nincs teendő: az elfogadott részvételt a kezdőlapon lehet kezelni.
+  if (listing.applicationStatus === "rejected") return null
+  if (listing.applicationStatus === "accepted") {
+    return (
+      <Link
+        href="/"
+        className={`inline-flex h-10 min-w-0 items-center justify-center truncate rounded-lg border border-border px-4 text-sm font-medium text-foreground transition-colors hover:bg-secondary ${className}`}
+      >
+        Részvétel kezelése
+      </Link>
+    )
+  }
+
   if (listing.applied) {
     return (
       <Button
@@ -1171,9 +1171,7 @@ function ListingDetailsDialog({
               {isFull ? (
                 <Badge className="border-0 bg-destructive text-destructive-foreground">Betelt</Badge>
               ) : null}
-              {listing.applied ? (
-                <Badge className="border-0 bg-emerald-100 text-emerald-800">Már jelentkeztem</Badge>
-              ) : null}
+              {listing.applied ? <ApplicationBadge status={listing.applicationStatus} /> : null}
             </div>
           ) : null}
 
@@ -1214,7 +1212,7 @@ function ListingDetailsDialog({
         </div>
         </div>
 
-        {listing.isOwnListing ? null : (
+        {listing.isOwnListing || listing.applicationStatus === "rejected" ? null : (
         <DialogFooter className="mx-0 mb-0 shrink-0 rounded-b-2xl bg-card px-6 py-4">
           <PrimaryApplyAction
             listing={listing}

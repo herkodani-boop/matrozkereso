@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server"
 import { createClient } from "@supabase/supabase-js"
 import { loadApplicationEmailContext, sendApplicationUpdateEmail } from "@/lib/application-emails"
+import { claimEmailQuota } from "@/lib/email-quota"
 
 export async function POST(request: NextRequest) {
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
@@ -44,7 +45,7 @@ export async function POST(request: NextRequest) {
 
   const { data: application, error: applicationError } = await adminClient
     .from("applications")
-    .select("id, ad_id, status")
+    .select("id, ad_id, status, captain_contact_shared_at")
     .eq("id", applicationId)
     .maybeSingle()
 
@@ -97,6 +98,11 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Előbb fogadd el a jelentkezést." }, { status: 409 })
   }
 
+  // Már megosztotta: ismételt hívásra nem megy újabb levél.
+  if (application.captain_contact_shared_at) {
+    return NextResponse.json({ ok: true, emailSent: false })
+  }
+
   const { data: profile, error: profileError } = await adminClient
     .from("users")
     .select("full_name, phone")
@@ -140,7 +146,7 @@ export async function POST(request: NextRequest) {
   }
 
   const context = await loadApplicationEmailContext(adminClient, applicationId)
-  const emailSent = context?.applicant.email
+  const emailSent = context?.applicant.email && (await claimEmailQuota(adminClient, user.id, "application-update"))
     ? await sendApplicationUpdateEmail({
         kind: "contact-shared",
         email: context.applicant.email,

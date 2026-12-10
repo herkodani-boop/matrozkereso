@@ -146,7 +146,10 @@ export function BoatRegistrationModal({
       const filePath = `boats/${authenticatedUser.id}-${Date.now()}${suffix}.${fileExt}`
 
       const { error: uploadError } = await supabase.storage.from("boats").upload(filePath, file)
-      if (uploadError) throw new Error(uploadError.message)
+      if (uploadError) {
+        console.error("Hajókép feltöltési hiba:", uploadError)
+        throw new Error("A hajóképet nem sikerült feltölteni. Próbáld újra.")
+      }
       uploadedPaths.push(filePath)
 
       const { data: publicUrlData } = supabase.storage.from("boats").getPublicUrl(filePath)
@@ -205,7 +208,8 @@ export function BoatRegistrationModal({
 
       const { data: savedBoat, error: saveError } = savedResult
       if (saveError || !savedBoat) {
-        setErrors({ submit: saveError?.message ?? "Hiba történt a hajó mentése közben." })
+        console.error("Hajó mentési hiba:", saveError)
+        setErrors({ submit: "A hajó adatait nem sikerült elmenteni. Próbáld újra." })
         return
       }
 

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react"
 import { Mail, Phone } from "lucide-react"
 import { useAuth } from "@/components/auth-provider"
+import { authorizedFetch } from "@/components/crew/crew-data"
 import { supabase } from "@/lib/supabase"
 import { isAdVisibleByDate } from "@/lib/ad-visibility"
 import { crewRoleLabel } from "@/lib/crew-roles"
@@ -97,6 +98,15 @@ function toApplication(row: ApplicationQueryRow): MyApplication | null {
   }
 }
 
+// Függő jelentkezés visszavonása vagy elfogadott lemondása. Lemondáskor a szerver az eseményről is leveszi
+// a jelentkezőt, és levélben szól a kapitánynak.
+export async function withdrawApplication(applicationId: string): Promise<{ captainNotified: boolean }> {
+  const response = await authorizedFetch("/api/applications/withdraw", { method: "POST", body: JSON.stringify({ applicationId }) })
+  const result = (await response.json().catch(() => ({}))) as { ok?: boolean; error?: string; captainNotified?: boolean }
+  if (!response.ok || !result.ok) throw new Error(result.error || "A jelentkezés visszavonása nem sikerült.")
+  return { captainNotified: result.captainNotified === true }
+}
+
 // A saját jelentkezések: a lejárt alkalmakra szólók és az elrejtett elutasítások nélkül.
 export function useMyApplications() {
   const { user } = useAuth()
@@ -141,11 +151,7 @@ export function useMyApplications() {
   }, [userId])
 
   const cancel = useCallback(async (applicationId: string) => {
-    const { error } = await supabase.from("applications").delete().eq("id", applicationId)
-    if (error) {
-      console.error("Visszavonási hiba:", error)
-      throw new Error("A jelentkezés visszavonása nem sikerült.")
-    }
+    await withdrawApplication(applicationId)
     setState((previous) => ({ ...previous, applications: previous.applications.filter((row) => row.id !== applicationId) }))
   }, [])
 
@@ -217,6 +223,52 @@ export function AcceptedApplicationDetails({ application }: { application: MyApp
         Ez nem csapattagság: ha a kapitány később a csapatába hív, arról külön meghívót kapsz.
       </p>
     </>
+  )
+}
+
+// Elfogadott jelentkezés lemondása. Két lépés, mert a kapitány azonnal levelet kap róla.
+export function WithdrawAccepted({ application, onCancel }: { application: MyApplication; onCancel: (id: string) => Promise<void> }) {
+  const [asking, setAsking] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  async function withdraw() {
+    setBusy(true)
+    setError(null)
+    try {
+      await onCancel(application.id)
+    } catch (withdrawError) {
+      setError(withdrawError instanceof Error ? withdrawError.message : "A lemondás nem sikerült. Próbáld újra.")
+      setBusy(false)
+    }
+  }
+
+  if (!asking) {
+    return (
+      <button
+        type="button"
+        onClick={() => setAsking(true)}
+        aria-label={`Mégsem tudok menni: ${application.title}`}
+        className={`${quietButton} mt-3 border border-border bg-card text-foreground hover:bg-secondary`}
+      >
+        Mégsem tudok menni
+      </button>
+    )
+  }
+
+  return (
+    <div className="mt-3 rounded-lg border border-border bg-secondary/50 p-3.5">
+      <p className="text-sm">Lemondod a részvételt? A kapitánynak levélben szólunk, és felszabadul a helyed.</p>
+      <div className="mt-3 flex flex-wrap gap-2">
+        <button type="button" disabled={busy} onClick={() => void withdraw()} className={`${quietButton} bg-destructive text-white hover:bg-destructive/90`}>
+          {busy ? "Lemondás..." : "Igen, lemondom"}
+        </button>
+        <button type="button" disabled={busy} onClick={() => setAsking(false)} className={`${quietButton} border border-border bg-card text-foreground hover:bg-secondary`}>
+          Mégis megyek
+        </button>
+      </div>
+      {error ? <p role="alert" className="mt-2 text-sm text-destructive">{error}</p> : null}
+    </div>
   )
 }
 

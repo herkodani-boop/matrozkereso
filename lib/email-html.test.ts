@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { escapeHtml, getSafeImageUrl } from "@/lib/email-html"
+import { escapeHtml, formatSender, getSafeImageUrl } from "@/lib/email-html"
 
 describe("escapeHtml", () => {
   it("escapes HTML-significant characters", () => {
@@ -24,5 +24,14 @@ describe("getSafeImageUrl", () => {
     expect(getSafeImageUrl("not a url")).toBeNull()
     expect(getSafeImageUrl(null)).toBeNull()
     expect(getSafeImageUrl(undefined)).toBeNull()
+  })
+})
+
+describe("formatSender", () => {
+  it("a kapitány nevéből kiveszi a címsort elrontó jeleket", () => {
+    expect(formatSender('Kiss "Pisti" István <x@y.hu>, (Matrózkereső)', "no-reply@matrozkereso.com")).toBe(
+      "Kiss Pisti István x y.hu (Matrózkereső) <no-reply@matrozkereso.com>",
+    )
+    expect(formatSender("  \n ", "no-reply@matrozkereso.com")).toBe("no-reply@matrozkereso.com")
   })
 })

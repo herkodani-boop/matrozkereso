@@ -1,181 +1,80 @@
-import { NextRequest, NextResponse } from "next/server"
-import { createClient } from "@supabase/supabase-js"
+import { NextResponse, type NextRequest } from "next/server"
+import type { SupabaseClient } from "@supabase/supabase-js"
+import { apiError, requireUser } from "@/lib/api-request"
 
-// Egy nyilvános Storage-URL útvonala a tárolón (bucketen) belül, pl. ".../object/public/boats/boats/<id>-123.webp" → "boats/<id>-123.webp".
-function getStoragePath(publicUrl: string | null | undefined, bucket: string): string | null {
-  if (!publicUrl) return null
+const FILE_PAGE_SIZE = 100
 
-  try {
-    const url = new URL(publicUrl)
-    const marker = `/object/public/${bucket}/`
-    const markerIndex = url.pathname.indexOf(marker)
-    if (markerIndex === -1) return null
-    const rawPath = url.pathname.slice(markerIndex + marker.length)
-    if (!rawPath) return null
-    return decodeURIComponent(rawPath)
-  } catch {
-    return null
+// A felhasználó feltöltött képei: a fájlnevük az azonosítójával kezdődik. A profilban és a hajónál tárolt
+// címekre nem támaszkodunk, mert azokban a korábban lecserélt képek nincsenek benne.
+async function removeOwnFiles(adminClient: SupabaseClient, bucket: "avatars" | "boats", userId: string) {
+  const storage = adminClient.storage.from(bucket)
+  const paths: string[] = []
+  for (let offset = 0; ; offset += FILE_PAGE_SIZE) {
+    const { data, error } = await storage.list(bucket, { limit: FILE_PAGE_SIZE, offset, search: userId })
+    if (error) throw error
+    paths.push(...data.filter((file) => file.name.startsWith(`${userId}-`)).map((file) => `${bucket}/${file.name}`))
+    if (data.length < FILE_PAGE_SIZE) break
   }
+  if (paths.length === 0) return
+  const { error } = await storage.remove(paths)
+  if (error) throw error
 }
 
+// Fióktörlés az adatkezelési tájékoztató szerint: a profil és minden hozzá tartozó adat azonnal törlődik.
+// A csapattagságok, az eseményekre adott válaszok és az értesítések a profillal és a fiókkal együtt tűnnek el.
 export async function POST(request: NextRequest) {
-  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
-  const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
-  const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY
+  const auth = await requireUser(request, "A fiók törléséhez be kell jelentkezned.")
+  if (auth.response) return auth.response
+  const { user, adminClient } = auth.context
 
-  if (!supabaseUrl || !supabaseAnonKey || !serviceRoleKey) {
-    return NextResponse.json(
-      {
-        error:
-          "Hianyzo szerver oldali kornyezeti valtozo. Add meg a NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY es SUPABASE_SERVICE_ROLE_KEY ertekeket.",
-      },
-      { status: 500 },
-    )
+  const fail = (step: string, error: unknown) => {
+    console.error(`Fióktörlés, ${step}:`, error)
+    return apiError("A fiókodat most nem sikerült törölni. Próbáld újra, vagy írj a matrozkereso@gmail.com címre.", 500)
   }
 
-  const authHeader = request.headers.get("authorization")
-  const token = authHeader?.startsWith("Bearer ") ? authHeader.slice(7) : null
+  const { data: boats, error: boatsError } = await adminClient.from("boats").select("id").eq("user_id", user.id)
+  if (boatsError) return fail("hajók lekérdezése", boatsError)
+  const boatIds = (boats ?? []).map((boat) => String(boat.id))
 
-  if (!token) {
-    return NextResponse.json({ error: "Hianyzik az azonosito token." }, { status: 401 })
+  const [ownAdsResult, boatAdsResult] = await Promise.all([
+    adminClient.from("ads").select("id").eq("user_id", user.id),
+    boatIds.length > 0 ? adminClient.from("ads").select("id").in("boat_id", boatIds) : Promise.resolve({ data: [], error: null }),
+  ])
+  const adsError = ownAdsResult.error ?? boatAdsResult.error
+  if (adsError) return fail("hirdetések lekérdezése", adsError)
+  const adIds = Array.from(new Set([...(ownAdsResult.data ?? []), ...(boatAdsResult.data ?? [])].map((ad) => String(ad.id))))
+
+  // A sorrend számít: előbb ami másra hivatkozik. Az események a hajó előtt törlődnek, így a csapat még a
+  // hajó nevével kapja meg az értesítést az elmaradásukról.
+  const email = user.email?.trim().toLowerCase() ?? ""
+  const steps: [string, () => PromiseLike<{ error: unknown }>][] = [
+    ["jelentkezések a hirdetéseire", () => (adIds.length > 0 ? adminClient.from("applications").delete().in("ad_id", adIds) : Promise.resolve({ error: null }))],
+    ["saját jelentkezések", () => adminClient.from("applications").delete().eq("user_id", user.id)],
+    ["hirdetések", () => (adIds.length > 0 ? adminClient.from("ads").delete().in("id", adIds) : Promise.resolve({ error: null }))],
+    ["események", () => (boatIds.length > 0 ? adminClient.from("boat_events").delete().in("boat_id", boatIds) : Promise.resolve({ error: null }))],
+    ["hajók", () => (boatIds.length > 0 ? adminClient.from("boats").delete().in("id", boatIds) : Promise.resolve({ error: null }))],
+    ["visszajelzések", () => adminClient.from("test_feedback").delete().eq("user_id", user.id)],
+    // Az e-mail-címére szóló, még el nem fogadott meghívók.
+    ["meghívók", () => (email ? adminClient.from("boat_team_invitations").delete().eq("invitee_email", email) : Promise.resolve({ error: null }))],
+    ["függő csapattagságok", () => (email ? adminClient.from("boat_team_members").delete().eq("email", email) : Promise.resolve({ error: null }))],
+  ]
+  for (const [step, run] of steps) {
+    const { error } = await run()
+    if (error) return fail(step, error)
   }
 
-  const userClient = createClient(supabaseUrl, supabaseAnonKey)
-  const adminClient = createClient(supabaseUrl, serviceRoleKey)
-
-  const {
-    data: { user },
-    error: userError,
-  } = await userClient.auth.getUser(token)
-
-  if (userError || !user) {
-    return NextResponse.json({ error: "Ervenytelen vagy lejart token." }, { status: 401 })
+  // Ha a képek törlése elakad, a fióktörlés megy tovább; a megmaradt fájlokat a napló alapján kézzel lehet eltávolítani.
+  for (const bucket of ["boats", "avatars"] as const) {
+    await removeOwnFiles(adminClient, bucket, user.id).catch((error) => {
+      console.error(`Fióktörlés: a(z) ${bucket} képek törlése nem sikerült (${user.id}):`, error)
+    })
   }
 
-  const { data: profileRow, error: profileLoadError } = await adminClient
-    .from("users")
-    .select("avatar_url")
-    .eq("id", user.id)
-    .maybeSingle()
+  const { error: profileError } = await adminClient.from("users").delete().eq("id", user.id)
+  if (profileError) return fail("profil", profileError)
 
-  if (profileLoadError) {
-    return NextResponse.json({ error: profileLoadError.message }, { status: 400 })
-  }
-
-  const { data: boats, error: boatsLoadError } = await adminClient
-    .from("boats")
-    .select("id, image_url, original_image_url")
-    .eq("user_id", user.id)
-
-  if (boatsLoadError) {
-    return NextResponse.json({ error: boatsLoadError.message }, { status: 400 })
-  }
-
-  const boatIds = (boats ?? []).map((boat) => String(boat.id)).filter(Boolean)
-  const boatImagePaths = Array.from(new Set(
-    (boats ?? [])
-      .flatMap((boat) => [getStoragePath(boat.image_url, "boats"), getStoragePath(boat.original_image_url, "boats")])
-      .filter((path): path is string => Boolean(path)),
-  ))
-
-  let adIds: string[] = []
-  if (boatIds.length > 0) {
-    const { data: adsByBoat, error: adsByBoatError } = await adminClient
-      .from("ads")
-      .select("id")
-      .in("boat_id", boatIds)
-
-    if (adsByBoatError) {
-      return NextResponse.json({ error: adsByBoatError.message }, { status: 400 })
-    }
-
-    adIds = (adsByBoat ?? []).map((ad) => String(ad.id)).filter(Boolean)
-  }
-
-  const { data: adsByUser, error: adsByUserError } = await adminClient
-    .from("ads")
-    .select("id")
-    .eq("user_id", user.id)
-
-  if (adsByUserError) {
-    return NextResponse.json({ error: adsByUserError.message }, { status: 400 })
-  }
-
-  const allAdIds = Array.from(
-    new Set([...adIds, ...(adsByUser ?? []).map((ad) => String(ad.id)).filter(Boolean)]),
-  )
-
-  if (allAdIds.length > 0) {
-    const { error: deleteAdApplicationsError } = await adminClient
-      .from("applications")
-      .delete()
-      .in("ad_id", allAdIds)
-
-    if (deleteAdApplicationsError) {
-      return NextResponse.json({ error: deleteAdApplicationsError.message }, { status: 400 })
-    }
-  }
-
-  const { error: deleteUserApplicationsError } = await adminClient
-    .from("applications")
-    .delete()
-    .eq("user_id", user.id)
-
-  if (deleteUserApplicationsError) {
-    return NextResponse.json({ error: deleteUserApplicationsError.message }, { status: 400 })
-  }
-
-  if (allAdIds.length > 0) {
-    const { error: deleteAdsError } = await adminClient
-      .from("ads")
-      .delete()
-      .in("id", allAdIds)
-
-    if (deleteAdsError) {
-      return NextResponse.json({ error: deleteAdsError.message }, { status: 400 })
-    }
-  }
-
-  if (boatIds.length > 0) {
-    const { error: deleteBoatsError } = await adminClient
-      .from("boats")
-      .delete()
-      .in("id", boatIds)
-
-    if (deleteBoatsError) {
-      return NextResponse.json({ error: deleteBoatsError.message }, { status: 400 })
-    }
-  }
-
-  // A hajóképek is törlődnek. Ha ez elakad, a fióktörlés megy tovább (a hajók és hirdetések már törlődtek),
-  // a megmaradt fájlokat a napló alapján kézzel lehet eltávolítani.
-  if (boatImagePaths.length > 0) {
-    const { error: removeBoatImagesError } = await adminClient.storage.from("boats").remove(boatImagePaths)
-    if (removeBoatImagesError) {
-      console.error("Fióktörlés: a hajóképek törlése nem sikerült:", boatImagePaths, removeBoatImagesError)
-    }
-  }
-
-  const avatarPath = getStoragePath(profileRow?.avatar_url, "avatars")
-  if (avatarPath) {
-    const { error: removeAvatarError } = await adminClient.storage.from("avatars").remove([avatarPath])
-
-    if (removeAvatarError) {
-      return NextResponse.json({ error: removeAvatarError.message }, { status: 400 })
-    }
-  }
-
-  const { error: deleteProfileError } = await adminClient.from("users").delete().eq("id", user.id)
-
-  if (deleteProfileError) {
-    return NextResponse.json({ error: deleteProfileError.message }, { status: 400 })
-  }
-
-  const { error: deleteError } = await adminClient.auth.admin.deleteUser(user.id)
-
-  if (deleteError) {
-    return NextResponse.json({ error: deleteError.message }, { status: 400 })
-  }
+  const { error: accountError } = await adminClient.auth.admin.deleteUser(user.id)
+  if (accountError) return fail("fiók", accountError)
 
   return NextResponse.json({ ok: true })
 }

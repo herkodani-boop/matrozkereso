@@ -1,9 +1,9 @@
 "use client"
 
 import type React from "react"
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
-import { Anchor, Mail, Lock, UserPlus, ArrowLeft, Camera, Sailboat, ImagePlus, CheckCircle2, KeyRound, X } from "lucide-react"
+import { Anchor, Mail, Lock, UserPlus, ArrowLeft, Sailboat, ImagePlus, CheckCircle2, KeyRound, X } from "lucide-react"
 import {
   Dialog,
   DialogContent,
@@ -26,10 +26,9 @@ import { DatePicker } from "@/components/ui/date-picker"
 
 import { BoatCard, type ListingRow } from "@/components/browse-boats"
 import { ListingImageFocusPicker } from "@/components/listing-image-focus-picker"
-
-import { ImageUploadErrorDialog } from "@/components/image-upload-error-dialog"
-import { optimizeAvatarImage } from "@/lib/avatar-image-optimization"
-import { clearHungarianValidationMessage, setHungarianValidationMessage } from "@/lib/hungarian-form-validation"
+import { birthdateError } from "@/lib/age"
+import { authErrorMessage, isExistingAccount } from "@/lib/auth-messages"
+import { ensureProfile } from "@/lib/profile"
 import { CREW_ROLES, MAX_CUSTOM_ROLE_LENGTH, crewRoleLabel } from "@/lib/crew-roles"
 
 
@@ -197,11 +196,6 @@ export function AuthGateModal({
   const [listingStartDate, setListingStartDate] = useState("")
   const [listingEndDate, setListingEndDate] = useState("")
   const [listingOneDay, setListingOneDay] = useState(false)
-  const [selectedFile, setSelectedFile] = useState<File | null>(null)
-  const [previewUrl, setPreviewUrl] = useState<string>("")
-  const [avatarError, setAvatarError] = useState<string | null>(null)
-  const [avatarProcessing, setAvatarProcessing] = useState(false)
-  const avatarSelectionId = useRef(0)
   const [submitted, setSubmitted] = useState(false)
   const [loading, setLoading] = useState(false)
   const [resetEmailSent, setResetEmailSent] = useState(false)
@@ -223,9 +217,10 @@ export function AuthGateModal({
     submit?: string
   }>({})
 
+  // Ide vezet vissza a megerősítő levél (supabase/templates/confirmation.html).
   function getConfirmationRedirectUrl() {
     const url = new URL("/auth/confirm", window.location.origin)
-    if (returnTo) url.searchParams.set("next", returnTo)
+    url.searchParams.set("next", returnTo ?? (mode === "skipper" ? "/kapitany-dashboard" : "/"))
     return url.toString()
   }
 
@@ -234,7 +229,6 @@ export function AuthGateModal({
   }
 
   function resetFormState() {
-    avatarSelectionId.current += 1
     setEmail("")
     setPassword("")
     setFullName("")
@@ -243,10 +237,6 @@ export function AuthGateModal({
     setTermsAccepted(false)
     setLevel("kezdo")
     setSubmitted(false)
-    setSelectedFile(null)
-    setPreviewUrl("")
-    setAvatarError(null)
-    setAvatarProcessing(false)
     setResetEmailSent(false)
     setConfirmationRequired(false)
     setConfirmationEmail("")
@@ -339,14 +329,6 @@ export function AuthGateModal({
     }
   }, [open, mode, initialView, prefill])
 
-  useEffect(() => {
-    return () => {
-      if (previewUrl) {
-        URL.revokeObjectURL(previewUrl)
-      }
-    }
-  }, [previewUrl])
-
   async function handleForgotPassword(e: React.FormEvent) {
     e.preventDefault()
     setFormError(null)
@@ -364,17 +346,13 @@ export function AuthGateModal({
         redirectTo: `${window.location.origin}/reset-password`,
       })
       if (error) {
-        const waitSeconds = error.message.match(/for security purposes, you can only request this after (\d+) seconds?/i)?.[1]
-        setFormError(
-          waitSeconds
-            ? `Biztonsági okokból csak ${waitSeconds} másodperc múlva kérhetsz új jelszó-visszaállító emailt.`
-            : error.message,
-        )
+        console.error("Jelszó-visszaállítási hiba:", error)
+        setFormError(authErrorMessage(error, "A levelet nem sikerült elküldeni. Próbáld újra."))
         return
       }
       setResetEmailSent(true)
     } catch (err) {
-      setFormError(err instanceof Error ? err.message : "Ismeretlen hiba történt.")
+      setFormError(authErrorMessage(err))
     } finally {
       setLoading(false)
     }
@@ -394,11 +372,9 @@ export function AuthGateModal({
       return
     }
 
+    setLoading(true)
     try {
-      const { data, error } = await supabase.auth.signInWithPassword({
-        email: email,
-        password: password,
-      })
+      const { data, error } = await supabase.auth.signInWithPassword({ email: email.trim(), password })
 
       if (error) {
         console.error("Bejelentkezési hiba:", error)
@@ -407,18 +383,7 @@ export function AuthGateModal({
           setConfirmationRequired(true)
           return
         }
-        setAuthErrors({
-          password: error.message === "Invalid login credentials"
-            ? "Hibás e-mail cím vagy jelszó."
-            : error.message,
-        })
-        return
-      }
-
-      if (!data?.user) {
-        const errorMessage = "Bejelentkezés sikertelen."
-        console.error(errorMessage)
-        setAuthErrors({ password: errorMessage })
+        setAuthErrors({ password: authErrorMessage(error, "A bejelentkezés nem sikerült. Próbáld újra.") })
         return
       }
 
@@ -428,6 +393,9 @@ export function AuthGateModal({
         setConfirmationRequired(true)
         return
       }
+
+      // Aki a megerősítő levelet másik eszközön nyitotta meg, annak itt jön létre a profilja.
+      if (await ensureProfile(data.user)) window.dispatchEvent(new Event("profile-updated"))
 
       handleOpenChange(false)
       if (mode === "skipper") {
@@ -442,7 +410,9 @@ export function AuthGateModal({
 
       router.refresh()
     } catch (err) {
-      setAuthErrors({ submit: err instanceof Error ? err.message : "Ismeretlen hiba történt." })
+      setAuthErrors({ submit: authErrorMessage(err) })
+    } finally {
+      setLoading(false)
     }
   }
 
@@ -460,59 +430,17 @@ export function AuthGateModal({
       })
 
       if (error) {
-        const waitSeconds = error.message.match(/for security purposes, you can only request this after (\d+) seconds?/i)?.[1]
-        setResendError(
-          waitSeconds
-            ? `Biztonsági okokból csak ${waitSeconds} másodperc múlva kérheted újra a hitelesítő emailt.`
-            : error.message,
-        )
+        console.error("Megerősítő levél újraküldési hiba:", error)
+        setResendError(authErrorMessage(error, "A levelet nem sikerült újraküldeni. Próbáld újra."))
         return
       }
 
       setResendSent(true)
     } catch (err) {
-      setResendError(err instanceof Error ? err.message : "Az email újraküldése nem sikerült.")
+      setResendError(authErrorMessage(err))
     } finally {
       setResendLoading(false)
     }
-  }
-
-  async function handleAvatarChange(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0]
-    if (!file) {
-      setSelectedFile(null)
-      setPreviewUrl("")
-      return
-    }
-
-    const input = e.currentTarget
-    input.value = ""
-    const selectionId = ++avatarSelectionId.current
-    if (previewUrl) URL.revokeObjectURL(previewUrl)
-    setSelectedFile(null)
-    setPreviewUrl("")
-    setAvatarError(null)
-    setAvatarProcessing(true)
-
-    try {
-      const optimizedFile = await optimizeAvatarImage(file)
-      if (selectionId !== avatarSelectionId.current) return
-      setSelectedFile(optimizedFile)
-      setPreviewUrl(URL.createObjectURL(optimizedFile))
-    } catch (error) {
-      if (selectionId !== avatarSelectionId.current) return
-      setAvatarError(error instanceof Error ? error.message : "A profilkép feldolgozása nem sikerült.")
-    } finally {
-      if (selectionId === avatarSelectionId.current) setAvatarProcessing(false)
-    }
-  }
-
-  function discardSelectedAvatar() {
-    avatarSelectionId.current += 1
-    if (previewUrl) URL.revokeObjectURL(previewUrl)
-    setSelectedFile(null)
-    setPreviewUrl("")
-    setAvatarProcessing(false)
   }
 
   function formatDateText(startDate: string, endDate: string, oneDay: boolean) {
@@ -540,258 +468,63 @@ export function AuthGateModal({
     if (password.length < 8) errors.password = "A jelszónak legalább 8 karakter hosszúnak kell lennie."
     if (!phone.trim()) errors.phone = "A telefonszám megadása kötelező."
     else if (!isValidPhoneNumber(phone)) errors.phone = "Adj meg egy érvényes telefonszámot (7–15 számjegy)."
-    if (!birthdate) errors.birthdate = "A születési dátum megadása kötelező."
-    else if (birthdate > getTodayDateInputValue()) errors.birthdate = "A születési dátum nem lehet a jövőben."
+    const birthdateProblem = birthdateError(birthdate)
+    if (birthdateProblem) errors.birthdate = birthdateProblem
     if (!termsAccepted) errors.terms = "A regisztrációhoz meg kell erősítened, hogy elmúltál 18 éves, és el kell fogadnod az ÁSZF-et."
     if (Object.keys(errors).length > 0) {
       setAuthErrors(errors)
       return
     }
 
-    if (mode === "skipper") {
-      setLoading(true)
-      try {
-        const { data, error: signUpError } = await supabase.auth.signUp({
-          email: email,
-          password: password,
-          options: {
-            emailRedirectTo: `${window.location.origin}/auth/confirm`,
-            data: {
-              full_name: fullName || null,
-              phone: phone || null,
-              birthdate: birthdate || null,
-              role: "skipper",
-              level: level || null,
-            },
-          },
-        })
-
-        if (signUpError) {
-          console.error("Regisztrációs hiba:", signUpError)
-          setAuthErrors({ email: signUpError.message })
-          return
-        }
-
-        if (!data?.user) {
-          const errorMessage = "Felhasználó létrehozása sikertelen."
-          console.error(errorMessage)
-          setAuthErrors({ submit: errorMessage })
-          return
-        }
-
-        if (!data.user.email_confirmed_at) {
-          if (data.session) await supabase.auth.signOut({ scope: "local" })
-          setConfirmationEmail(email.trim())
-          setConfirmationRequired(true)
-          return
-        }
-
-        const userId = data.user.id
-        let avatarUrl: string | null = null
-        if (selectedFile) {
-          const fileExt = selectedFile.name.split(".").pop() ?? "jpg"
-          const fileName = `${userId}-${Math.random().toString(36).slice(2)}.${fileExt}`
-          const filePath = `avatars/${fileName}`
-
-          const { error: uploadError } = await supabase.storage
-            .from("avatars")
-            .upload(filePath, selectedFile)
-
-          if (uploadError) {
-            console.error("Avatar feltöltési hiba:", uploadError)
-            discardSelectedAvatar()
-            setAvatarError(uploadError.message)
-            return
-          }
-
-          const { data: publicUrlData } = supabase.storage
-            .from("avatars")
-            .getPublicUrl(filePath)
-
-          avatarUrl = publicUrlData?.publicUrl ?? null
-          if (!avatarUrl) {
-            const errorMessage = "Nem sikerült lekérni az avatar nyilvános URL-jét."
-            console.error(errorMessage, publicUrlData)
-            discardSelectedAvatar()
-            setAvatarError(errorMessage)
-            return
-          }
-        }
-
-        const { error: insertError } = await supabase.from("users").upsert(
-          {
-            id: userId,
-            email: email,
-            full_name: fullName,
-            phone: phone,
-            birthdate: birthdate || null,
-            role: "skipper",
-            avatar_url: avatarUrl,
-          },
-          { onConflict: "id" }
-        )
-
-        if (insertError) {
-          console.error("Adatbázis hiba:", insertError)
-          setAuthErrors({ submit: "Profil mentése sikertelen. Próbáld újra." })
-          return
-        }
-
-        const session = data.session
-        const signInPayload = {
-          email,
-          password,
-        }
-
-        if (!session) {
-          const { data: signInData, error: signInError } = await supabase.auth.signInWithPassword(signInPayload)
-
-          if (signInError) {
-            console.error("Automatikus bejelentkezés sikertelen:", signInError)
-            setAuthErrors({ password: signInError.message })
-            return
-          }
-
-          if (!signInData?.user) {
-            const errorMessage = "A bejelentkezés nem sikerült."
-            console.error(errorMessage)
-            setAuthErrors({ password: errorMessage })
-            return
-          }
-        } else {
-          await supabase.auth.setSession(session)
-        }
-
-        void triggerWelcomeEmail()
-        await router.push("/kapitany-dashboard")
-        handleOpenChange(false)
-        return
-      } catch (err) {
-        setAuthErrors({ submit: err instanceof Error ? err.message : "Ismeretlen hiba történt." })
-      } finally {
-        setLoading(false)
-      }
-    }
-
     setLoading(true)
     try {
-      const { data, error: signUpError } = await supabase.auth.signUp({
-        email: email,
-        password: password,
+      const { data, error } = await supabase.auth.signUp({
+        email: email.trim(),
+        password,
         options: {
           emailRedirectTo: getConfirmationRedirectUrl(),
           data: {
-            full_name: fullName || null,
-            phone: phone || null,
-            birthdate: birthdate || null,
-            role: "mancsaft",
-            level: level || null,
+            full_name: fullName.trim(),
+            phone: phone.trim(),
+            birthdate,
+            role: mode === "skipper" ? "skipper" : "mancsaft",
+            // A kapitánytól itt nem kérdezzük; a kezdőlap később kéri a hiányzó profiladatot.
+            level: mode === "skipper" ? null : level,
           },
         },
       })
 
-      if (signUpError) {
-        console.error("Regisztrációs hiba:", signUpError)
-        setAuthErrors({ email: signUpError.message })
+      if (error) {
+        console.error("Regisztrációs hiba:", error)
+        const message = authErrorMessage(error, "A regisztráció nem sikerült. Próbáld újra.")
+        setAuthErrors(error.code === "weak_password" ? { password: message } : { email: message })
+        return
+      }
+      if (!data.user || isExistingAccount(data.user)) {
+        setAuthErrors({ email: authErrorMessage({ code: "user_already_exists" }) })
         return
       }
 
-      if (!data?.user) {
-        const errorMessage = "Felhasználó létrehozása sikertelen."
-        console.error(errorMessage)
-        setAuthErrors({ submit: errorMessage })
-        return
-      }
-
-      if (!data.user.email_confirmed_at) {
+      if (!data.user.email_confirmed_at || !data.session) {
         if (data.session) await supabase.auth.signOut({ scope: "local" })
         setConfirmationEmail(email.trim())
         setConfirmationRequired(true)
         return
       }
 
-      const userId = data.user.id
-      let avatarUrl: string | null = null
-      if (selectedFile) {
-        const fileExt = selectedFile.name.split(".").pop() ?? "jpg"
-        const fileName = `${userId}-${Math.random().toString(36).slice(2)}.${fileExt}`
-        const filePath = `avatars/${fileName}`
-
-        const { error: uploadError } = await supabase.storage
-          .from("avatars")
-          .upload(filePath, selectedFile)
-
-        if (uploadError) {
-          console.error("Avatar feltöltési hiba:", uploadError)
-          discardSelectedAvatar()
-          setAvatarError(uploadError.message)
-          return
-        }
-
-        const { data: publicUrlData } = supabase.storage
-          .from("avatars")
-          .getPublicUrl(filePath)
-
-        avatarUrl = publicUrlData?.publicUrl ?? null
-        if (!avatarUrl) {
-          const errorMessage = "Nem sikerült lekérni az avatar nyilvános URL-jét."
-          console.error(errorMessage, publicUrlData)
-          discardSelectedAvatar()
-          setAvatarError(errorMessage)
-          return
-        }
-      }
-
-      const { error: insertError } = await supabase.from("users").upsert(
-        {
-          id: userId,
-          email: email,
-          full_name: fullName,
-          phone: phone || null,
-          birthdate: birthdate || null,
-          role: "mancsaft",
-          level: level || null,
-          avatar_url: avatarUrl,
-        },
-        { onConflict: "id" }
-      )
-
-      if (insertError) {
-        console.error("Adatbázis hiba:", insertError)
-        setAuthErrors({ submit: "Profil mentése sikertelen. Próbáld újra." })
+      // Ide csak akkor jutunk, ha a projektben ki van kapcsolva a megerősítő levél.
+      if (!(await ensureProfile(data.user))) {
+        setAuthErrors({ submit: "A profilodat nem sikerült elmenteni. Jelentkezz be, és újra megpróbáljuk." })
         return
       }
-
-      const session = data.session
-      const signInPayload = {
-        email,
-        password,
-      }
-
-      if (!session) {
-        const { data: signInData, error: signInError } = await supabase.auth.signInWithPassword(signInPayload)
-
-        if (signInError) {
-          console.error("Automatikus bejelentkezés sikertelen:", signInError)
-          setAuthErrors({ password: signInError.message })
-          return
-        }
-
-        if (!signInData?.user) {
-          const errorMessage = "A bejelentkezés nem sikerült."
-          console.error(errorMessage)
-          setAuthErrors({ password: errorMessage })
-          return
-        }
-      } else {
-        await supabase.auth.setSession(session)
-      }
-
+      window.dispatchEvent(new Event("profile-updated"))
       void triggerWelcomeEmail()
       handleOpenChange(false)
-      if (returnTo) router.replace(returnTo)
+      if (mode === "skipper") router.push("/kapitany-dashboard")
+      else if (returnTo) router.replace(returnTo)
     } catch (err) {
-      setAuthErrors({ submit: err instanceof Error ? err.message : "Ismeretlen hiba történt." })
+      console.error("Regisztrációs hiba:", err)
+      setAuthErrors({ submit: authErrorMessage(err) })
     } finally {
       setLoading(false)
     }
@@ -902,7 +635,8 @@ export function AuthGateModal({
       const { error } = await supabase.from("ads").insert([listingPayload])
 
       if (error) {
-        setListingErrors({ submit: error.message })
+        console.error("Hirdetés mentési hiba:", error)
+        setListingErrors({ submit: "A hirdetést nem sikerült közzétenni. Próbáld újra." })
         return
       }
 
@@ -932,6 +666,8 @@ export function AuthGateModal({
       level: listingLevel,
       applied: false,
       applicationId: null,
+      applicationStatus: null,
+      reported: false,
       applicationCount: 0,
       captainName: "",
       captainAvatar: null,
@@ -969,18 +705,19 @@ export function AuthGateModal({
                 <Mail className="h-5 w-5" aria-hidden="true" />
               </div>
               <DialogTitle className="text-balance text-xl font-bold tracking-tight text-foreground sm:text-2xl">
-                Erősítsd meg az email címed
+                Erősítsd meg az e-mail-címedet
               </DialogTitle>
               <DialogDescription className="text-pretty leading-relaxed">
-                A folytatáshoz kattints a(z) <span className="font-medium text-foreground">{confirmationEmail}</span> címre küldött hitelesítő linkre. Addig nem tudsz bejelentkezni.
+                Küldtünk egy levelet erre a címre: <span className="font-medium text-foreground">{confirmationEmail}</span>.
+                Kattints a benne lévő gombra, utána tudsz belépni. Ha pár perc múlva sincs meg, nézd meg a spam mappát is.
               </DialogDescription>
             </DialogHeader>
 
-            {resendSent ? <output className="text-sm text-emerald-700">A hitelesítő emailt újraküldtük.</output> : null}
+            {resendSent ? <output className="text-sm text-emerald-700">Újraküldtük a levelet.</output> : null}
             {resendError ? <p className="text-sm text-destructive" role="alert">{resendError}</p> : null}
 
             <Button type="button" size="lg" disabled={resendLoading} onClick={handleResendConfirmation} className="h-11 w-full bg-accent! text-base text-accent-foreground! hover:bg-accent/90!">
-              {resendLoading ? "Küldés..." : "Hitelesítő email újraküldése"}
+              {resendLoading ? "Küldés..." : "Levél újraküldése"}
             </Button>
           </div>
         ) : submitted ? (
@@ -1003,11 +740,12 @@ export function AuthGateModal({
                   <Anchor className="h-5 w-5" aria-hidden="true" />
                 </div>
                 <DialogTitle className="text-balance text-xl font-bold tracking-tight text-foreground sm:text-2xl">
-                  A jelentkezéshez bejelentkezés szükséges
+                  {boatName ? "A jelentkezéshez lépj be" : teamInvite ? "A csatlakozáshoz lépj be" : "Bejelentkezés"}
                 </DialogTitle>
                 <DialogDescription className="text-pretty leading-relaxed">
-                  Hogy ne kelljen minden alkalommal megadnod a vitorlás tapasztalatodat és a súlyodat, hozz létre egy
-                  ingyenes profilt, vagy lépj be.
+                  {boatName || teamInvite
+                    ? "Ha még nincs fiókod, lent ingyen létrehozhatod."
+                    : "Lépj be az e-mail-címeddel és a jelszavaddal."}
                   {boatName ? (
                     <span className="mt-1 block font-medium text-foreground">Kiválasztott hajó: {boatName}</span>
                   ) : null}
@@ -1100,7 +838,7 @@ export function AuthGateModal({
                 <div>
                   <h3 className="font-semibold text-foreground">Új vagy még?</h3>
                   <p className="mt-0.5 text-sm leading-relaxed text-muted-foreground">
-                    Regisztrálj mancsaftként 1 perc alatt!
+                    A regisztráció ingyenes, és egy percig tart.
                   </p>
                 </div>
               </div>
@@ -1140,9 +878,10 @@ export function AuthGateModal({
                 <div className="flex h-14 w-14 items-center justify-center rounded-full bg-emerald-100 text-emerald-600">
                   <CheckCircle2 className="h-8 w-8" aria-hidden="true" />
                 </div>
-                <p className="font-semibold text-foreground">Belépési link elküldve!</p>
+                <p className="font-semibold text-foreground">Elküldtük a levelet</p>
                 <p className="text-sm text-muted-foreground">
-                  Ellenőrizd a postaládád (a spam mappát is), és kattints a kapott linkre a belépéshez.
+                  Ha ezzel a címmel van fiókod, pár percen belül megérkezik. Nézd meg a spam mappát is. A levélben lévő
+                  linken adhatsz meg új jelszót.
                 </p>
                 <button
                   type="button"
@@ -1214,41 +953,6 @@ export function AuthGateModal({
             </DialogHeader>
 
             <form noValidate onSubmit={handleRegister} className="flex flex-col gap-4">
-              <div className="flex items-center gap-4 rounded-xl border border-border bg-secondary/40 p-4">
-                <label
-                  htmlFor="reg-avatar"
-                  className="group relative flex h-16 w-16 shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-full bg-card text-muted-foreground ring-1 ring-border transition-colors hover:text-accent hover:ring-accent"
-                >
-                  {previewUrl ? (
-                    <img
-                      src={previewUrl}
-                      alt="Profilkép előnézet"
-                      className="h-full w-full rounded-full object-cover"
-                    />
-                  ) : (
-                    <Camera className="h-6 w-6" aria-hidden="true" />
-                  )}
-                  <input
-                    id="reg-avatar"
-                    type="file"
-                    accept="image/jpeg,image/png,image/webp"
-                    className="sr-only"
-                    onChange={handleAvatarChange}
-                  />
-                </label>
-                <div>
-                  <label htmlFor="reg-avatar" className="cursor-pointer font-semibold text-foreground">
-                    Profilkép hozzáadása
-                  </label>
-                  {avatarProcessing ? (
-                    <p className="mt-0.5 text-sm text-muted-foreground" role="status">Profilkép feldolgozása...</p>
-                  ) : null}
-                  <p className="mt-0.5 text-sm leading-relaxed text-muted-foreground">
-                    Nem kötelező, de erősen ajánlott a jobb esélyekért!
-                  </p>
-                </div>
-              </div>
-
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div className="flex flex-col gap-1.5 sm:col-span-2">
                   <Label htmlFor="reg-name">Teljes név</Label>
@@ -1426,7 +1130,7 @@ export function AuthGateModal({
                 type="submit"
                 size="lg"
                 className="mt-1 h-11 w-full bg-accent! text-base text-accent-foreground! hover:bg-accent/90!"
-                disabled={loading || avatarProcessing}
+                disabled={loading}
               >
                 {loading
                   ? "Regisztráció folyamatban…"
@@ -2004,7 +1708,6 @@ export function AuthGateModal({
         )}
       </DialogContent>
     </Dialog>
-    <ImageUploadErrorDialog message={avatarError} onClose={() => setAvatarError(null)} />
     </>
   )
 }

@@ -224,3 +224,69 @@ export function sendApplicationUpdateEmail({
     logLabel: accepted ? "Elfogadási értesítő" : "Kapcsolatmegosztási értesítő",
   })
 }
+
+// A felület ezt ígéri a jelentkezőnek: ha a kapitány dönt, levelet kap, akkor is, ha nem jött össze.
+export function sendApplicationRejectedEmail({
+  email,
+  applicantName,
+  listingTitle,
+  boatName,
+}: {
+  email: string
+  applicantName: string
+  listingTitle: string
+  boatName: string | null
+}) {
+  const boatPart = boatName ? ` (${boatName})` : ""
+
+  return sendApplicationEmail({
+    to: email,
+    subject: `Most nem jött össze: ${listingTitle}`,
+    heading: "Most nem jött össze",
+    htmlParagraphs: [
+      `Kedves ${escapeHtml(applicantName)}!`,
+      `A kapitány ezúttal nem tudott helyet adni neked: <strong>${escapeHtml(listingTitle)}</strong>${escapeHtml(boatPart)}.`,
+      "Nézz körül a többi szabad hely között, hátha találsz egy másik hajót.",
+    ],
+    textParagraphs: [
+      `Kedves ${applicantName}!`,
+      `A kapitány ezúttal nem tudott helyet adni neked: ${listingTitle}${boatPart}.`,
+      "Nézz körül a többi szabad hely között, hátha találsz egy másik hajót.",
+    ],
+    ctaLabel: "Szabad helyek",
+    ctaPath: "/bongeszes",
+    logLabel: "Elutasítási értesítő",
+  })
+}
+
+// Az elfogadott jelentkező lemondásáról a kapitánynak azonnal tudnia kell, mert felszabadult egy hely.
+export function sendApplicationWithdrawnEmail({
+  email,
+  captainName,
+  applicantName,
+  listingTitle,
+}: {
+  email: string
+  captainName: string
+  applicantName: string
+  listingTitle: string
+}) {
+  return sendApplicationEmail({
+    to: email,
+    subject: `Mégsem tud menni: ${applicantName} – ${listingTitle}`,
+    heading: "Egy elfogadott jelentkező lemondta a részvételt",
+    htmlParagraphs: [
+      `Kedves ${escapeHtml(captainName)}!`,
+      `<strong>${escapeHtml(applicantName)}</strong> mégsem tud menni: <strong>${escapeHtml(listingTitle)}</strong>.`,
+      "A jelentkezése lekerült a hirdetésről, és az esemény résztvevői között sem számoljuk.",
+    ],
+    textParagraphs: [
+      `Kedves ${captainName}!`,
+      `${applicantName} mégsem tud menni: ${listingTitle}.`,
+      "A jelentkezése lekerült a hirdetésről, és az esemény résztvevői között sem számoljuk.",
+    ],
+    ctaLabel: "Hirdetéseim megnyitása",
+    ctaPath: "/kapitany-dashboard?ful=hirdetesek",
+    logLabel: "Lemondási értesítő",
+  })
+}

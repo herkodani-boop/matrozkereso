@@ -14,6 +14,8 @@ import { useAuth } from "@/components/auth-provider"
 import type { User } from "@supabase/supabase-js"
 import { supabase } from "@/lib/supabase"
 import { ImageUploadErrorDialog } from "@/components/image-upload-error-dialog"
+import { birthdateError } from "@/lib/age"
+import { authErrorMessage } from "@/lib/auth-messages"
 import { optimizeAvatarImage } from "@/lib/avatar-image-optimization"
 
 type ProfileRow = {
@@ -49,6 +51,12 @@ function isValidPhoneNumber(value: string) {
   const phone = value.trim()
   const digitCount = phone.replace(/\D/g, "").length
   return /^\+?[0-9\s().-]+$/.test(phone) && digitCount >= 7 && digitCount <= 15
+}
+
+// A nyilvános kép címéből a fájl útvonala a tárolóban ("avatars/<azonosító>-123.webp").
+function avatarStoragePath(publicUrl: string | null | undefined) {
+  const path = publicUrl?.split("/object/public/avatars/")[1]?.split("?")[0]
+  return path ? decodeURIComponent(path) : null
 }
 
 export default function ProfilPage() {
@@ -236,11 +244,8 @@ export default function ProfilPage() {
     if (!fullName.trim()) errors.fullName = "A teljes név megadása kötelező."
     if (!phone.trim()) errors.phone = "A telefonszám megadása kötelező."
     else if (!isValidPhoneNumber(phone)) errors.phone = "Adj meg egy érvényes telefonszámot (7–15 számjegy)."
-    if (!birthdate) {
-      errors.birthdate = "A születési dátum megadása kötelező."
-    } else if (birthdate > getTodayDateInputValue()) {
-      errors.birthdate = "A születési dátum nem lehet a jövőben."
-    }
+    const birthdateProblem = birthdateError(birthdate)
+    if (birthdateProblem) errors.birthdate = birthdateProblem
     if (Object.keys(errors).length > 0) {
       setProfileErrors(errors)
       return
@@ -262,7 +267,8 @@ export default function ProfilPage() {
           if (previewUrl) URL.revokeObjectURL(previewUrl)
           setPreviewUrl(null)
           setAvatarUrl(initial?.avatar_url ?? null)
-          setAvatarError(uploadError.message)
+          console.error("Profilkép feltöltési hiba:", uploadError)
+          setAvatarError("A profilképet nem sikerült feltölteni. Próbáld újra.")
           return
         }
 
@@ -282,8 +288,15 @@ export default function ProfilPage() {
         .eq("id", userId)
 
       if (updateError) {
-        setProfileErrors({ submit: updateError.message })
+        console.error("Profil mentési hiba:", updateError)
+        setProfileErrors({ submit: "A profilodat nem sikerült elmenteni. Próbáld újra." })
         return
+      }
+
+      const previousPath = selectedFile ? avatarStoragePath(initial?.avatar_url) : null
+      if (previousPath) {
+        const { error: removeError } = await supabase.storage.from("avatars").remove([previousPath])
+        if (removeError) console.error("A korábbi profilkép törlése nem sikerült:", removeError)
       }
 
       const updated: ProfileRow = {
@@ -372,7 +385,8 @@ export default function ProfilPage() {
       })
 
       if (passwordError) {
-        setPasswordErrors({ submit: passwordError.message })
+        console.error("Jelszómódosítási hiba:", passwordError)
+        setPasswordErrors({ submit: authErrorMessage(passwordError, "A jelszót nem sikerült módosítani. Próbáld újra.") })
         return
       }
 

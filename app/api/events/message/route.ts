@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server"
 import { createClient } from "@supabase/supabase-js"
+import { claimEmailQuota, EMAIL_LIMIT_MESSAGE } from "@/lib/email-quota"
 import {
   MAX_MESSAGE_LENGTH,
   MAX_MESSAGE_RECIPIENTS,
@@ -55,6 +56,7 @@ export async function POST(request: NextRequest) {
     .from("boat_events")
     .select("id, title, start_date, boat:boats(id, name, user_id)")
     .eq("id", eventId)
+    .eq("is_deleted", false)
     .maybeSingle()
   if (eventError) {
     console.error("Üzenet: esemény lekérdezési hiba:", eventError)
@@ -70,7 +72,7 @@ export async function POST(request: NextRequest) {
   }
 
   const [teamResult, attendeesResult, captainResult] = await Promise.all([
-    adminClient.from("boat_team_members").select("user_id").eq("boat_id", boat.id).in("status", ["active", "invited"]),
+    adminClient.from("boat_team_members").select("user_id").eq("boat_id", boat.id).eq("status", "active"),
     adminClient.from("boat_event_attendees").select("user_id, status").eq("event_id", eventId),
     adminClient.from("users").select("full_name").eq("id", user.id).maybeSingle(),
   ])
@@ -79,8 +81,9 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "A címzetteket nem sikerült összegyűjteni." }, { status: 500 })
   }
 
+  const teamUserIds = (teamResult.data ?? []).map((row) => row.user_id as string | null).filter((id): id is string => Boolean(id))
   const recipientIds = selectRecipientIds({
-    teamUserIds: (teamResult.data ?? []).map((row) => row.user_id as string | null).filter((id): id is string => Boolean(id)),
+    teamUserIds,
     attendees: (attendeesResult.data ?? []) as { user_id: string; status: string }[],
     captainId: user.id,
     groups,
@@ -99,11 +102,18 @@ export async function POST(request: NextRequest) {
   ])
   const nameById = new Map((profilesResult.data ?? []).map((row) => [String(row.id), String(row.full_name ?? "").trim()]))
   const recipients = authUsers
-    .map((result, index) => ({ email: result.data.user?.email ?? null, name: nameById.get(recipientIds[index]) || "Csapattag" }))
-    .filter((recipient): recipient is { email: string; name: string } => Boolean(recipient.email))
+    .map((result, index) => ({
+      email: result.data.user?.email ?? null,
+      name: nameById.get(recipientIds[index]) || "Csapattag",
+      isGuest: !teamUserIds.includes(recipientIds[index]),
+    }))
+    .filter((recipient): recipient is { email: string; name: string; isGuest: boolean } => Boolean(recipient.email))
 
   if (!user.email || recipients.length === 0) {
     return NextResponse.json({ error: "Nem található e-mail cím a címzetteknél." }, { status: 400 })
+  }
+  if (!(await claimEmailQuota(adminClient, user.id, "event-message", recipients.length))) {
+    return NextResponse.json({ error: EMAIL_LIMIT_MESSAGE }, { status: 429 })
   }
 
   try {
