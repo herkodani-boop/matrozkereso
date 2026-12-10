@@ -3,7 +3,8 @@ import { createClient } from "@supabase/supabase-js"
 import { apiError, readJsonBody } from "@/lib/api-request"
 import { isTestMode } from "@/lib/test-mode"
 
-// Bejelentkezés nélkül is lehet visszajelzést küldeni, ezért összesen korlátozzuk, mennyi fér be egy napba.
+// A teszten bejelentkezés nélkül is lehet visszajelzést küldeni, az élesen csak belépve. Összesen korlátozzuk, mennyi
+// fér be egy napba.
 const DAILY_FEEDBACK_LIMIT = 200
 
 function readText(value: unknown, maxLength: number) {
@@ -12,8 +13,6 @@ function readText(value: unknown, maxLength: number) {
 }
 
 export async function POST(request: NextRequest) {
-  if (!isTestMode) return apiError("A visszajelzés most nem érhető el.", 404)
-
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
   const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
   const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY
@@ -31,6 +30,8 @@ export async function POST(request: NextRequest) {
     if (error || !data.user) return apiError("Érvénytelen vagy lejárt bejelentkezés.", 401)
     user = { id: data.user.id, email: data.user.email ?? null }
   }
+
+  if (!isTestMode && !user) return apiError("A visszajelzéshez be kell jelentkezned.", 401)
 
   const adminClient = createClient(supabaseUrl, serviceRoleKey)
   const { count, error: countError } = await adminClient

@@ -22,7 +22,7 @@ export default function AszfPage() {
       <main className="mx-auto w-full max-w-4xl flex-1 px-4 py-10 sm:px-6 sm:py-14">
         <article className="rounded-2xl border border-border bg-card p-6 shadow-sm sm:p-8">
           <h1 className="text-3xl font-bold tracking-tight text-foreground">Általános Szerződési Feltételek</h1>
-          <p className="mt-2 text-sm text-muted-foreground">Hatályos: 2026.11.29.</p>
+          <p className="mt-2 text-sm text-muted-foreground">Hatályos: 2026.12.10.</p>
 
           <Section title="1. A szolgáltató">
             <div className="space-y-1">
@@ -43,7 +43,10 @@ export default function AszfPage() {
               <li>Platform: a www.matrozkereso.com weboldal és szolgáltatásai.</li>
               <li>Felhasználó: aki a Platformon regisztrált.</li>
               <li>Kapitány: az a Felhasználó, aki hajót vett fel a Platformra, és ahhoz eseményeket, hirdetéseket, csapatot szervez.</li>
-              <li>Csapattag: az a Felhasználó, aki elfogadta egy kapitány meghívását a hajó csapatába.</li>
+              <li>
+                Csapattag: az a Felhasználó, aki elfogadta egy kapitány meghívását a hajó csapatába, vagy akinek a meghívó
+                linken küldött felvételi kérését a kapitány jóváhagyta.
+              </li>
               <li>Hirdetés: szabad hely meghirdetése egy alkalomra vagy egy szezonra, amelyre más Felhasználók jelentkezhetnek.</li>
               <li>Esemény: a hajó programja (verseny, edzés vagy egyéb), amelyre a csapattagok jelezhetik a részvételüket.</li>
             </ul>
@@ -82,7 +85,7 @@ export default function AszfPage() {
               csapattagságot.
             </p>
             <p>
-              Csapatba a kapitány meghívással vehet fel tagot. A csapattagok látják egymás nevét, posztját és elérhetőségét,
+              Csapatba a kapitány meghívással, vagy a meghívó linkjén érkezett kérés jóváhagyásával vehet fel tagot. A csapattagok látják egymás nevét, posztját és elérhetőségét,
               valamint az eseményekre adott válaszokat. A csapattag bármikor kiléphet a csapatból, és a kapitány bármikor
               eltávolíthat egy tagot.
             </p>

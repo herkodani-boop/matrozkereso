@@ -1,4 +1,4 @@
-// Tesztüzem: a "Teszt visszajelzés" gomb és a hozzá tartozó végpont csak ilyenkor él.
+// Tesztüzem: a fejlécben "Teszt visszajelzés" gomb van, és bejelentkezés nélkül is lehet visszajelzést küldeni.
 // NEXT_PUBLIC_TEST_MODE: "true" mindenhol bekapcsolja, "false" mindenhol kikapcsolja; üresen a Vercel
 // Preview környezetében (test.matrozkereso.com) látszik, élesben nem.
 export const isTestMode =

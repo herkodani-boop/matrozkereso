@@ -1,4 +1,4 @@
-// A napi futás kézi indítása (összefoglaló levelek, hibajelentés). A teszten nincs időzítés, ott ezzel próbálható.
+// A napi futás kézi indítása (összefoglaló levelek, üzemeltetői jelentés). A teszten nincs időzítés, ott ezzel próbálható.
 //
 //   node scripts/run-daily-job.mjs https://test.matrozkereso.com
 //

@@ -86,6 +86,7 @@ export function SiteNavbar() {
   const [feedbackSubmitting, setFeedbackSubmitting] = useState(false)
   const [feedbackNotice, setFeedbackNotice] = useState<string | null>(null)
 
+  const feedbackLabel = isTestMode ? "Teszt visszajelzés" : "Visszajelzés"
   const isCaptain = Boolean(boat?.name)
   // "Csapataim": a kapitánynak mindig (a saját csapata csak olvasható módban), a matróznak, ha
   // legalább egy csapat tagja. A számláló a más hajókon válaszra váró eseményeké.
@@ -292,7 +293,7 @@ export function SiteNavbar() {
                 className="hidden h-10 items-center gap-2 rounded-full border border-dashed border-border px-3.5 text-sm font-semibold text-muted-foreground transition-colors hover:text-foreground sm:inline-flex"
               >
                 <MessageSquare className="h-4 w-4" aria-hidden="true" />
-                Teszt visszajelzés
+                {feedbackLabel}
               </button>
             )}
 
@@ -351,20 +352,20 @@ export function SiteNavbar() {
                             Saját hajóm van – felveszem
                           </Link>
                         ) : null}
-                        {isTestMode && (
-                          <button
-                            type="button"
-                            role="menuitem"
-                            className={`${menuItemClass} sm:hidden`}
-                            onClick={() => {
-                              setMenuOpen(false)
-                              setFeedbackOpen(true)
-                            }}
-                          >
-                            <MessageSquare className="h-[18px] w-[18px] text-muted-foreground" aria-hidden="true" />
-                            Teszt visszajelzés
-                          </button>
-                        )}
+                        {/* A teszten nagyobb képernyőn külön gomb is van hozzá a fejlécben. */}
+                        <button
+                          type="button"
+                          role="menuitem"
+                          className={`${menuItemClass} ${isTestMode ? "sm:hidden" : ""}`}
+                          onClick={() => {
+                            setMenuOpen(false)
+                            setFeedbackNotice(null)
+                            setFeedbackOpen(true)
+                          }}
+                        >
+                          <MessageSquare className="h-[18px] w-[18px] text-muted-foreground" aria-hidden="true" />
+                          {feedbackLabel}
+                        </button>
                         {isAdmin && (
                           <Link href="/admin" role="menuitem" className={menuItemClass} onClick={() => setMenuOpen(false)}>
                             <ShieldCheck className="h-[18px] w-[18px] text-muted-foreground" aria-hidden="true" />
@@ -417,12 +418,12 @@ export function SiteNavbar() {
         </nav>
       </header>
 
-      {isTestMode && (
+      {(isTestMode || userId) && (
         <Dialog open={feedbackOpen} onOpenChange={setFeedbackOpen}>
           <DialogContent className="sm:max-w-md">
             <DialogHeader>
-              <DialogTitle>Teszt visszajelzés</DialogTitle>
-              <DialogDescription>Mi nem működik, vagy mi furcsa ezen az oldalon?</DialogDescription>
+              <DialogTitle>{feedbackLabel}</DialogTitle>
+              <DialogDescription>Mi nem működik, mi furcsa, vagy mi hiányzik? Ha választ is vársz, írj a matrozkereso@gmail.com címre.</DialogDescription>
             </DialogHeader>
             <form
               onSubmit={submitFeedback}
@@ -433,7 +434,7 @@ export function SiteNavbar() {
               <textarea
                 value={feedbackText}
                 onChange={(event) => setFeedbackText(event.target.value)}
-                aria-label="Teszt visszajelzés"
+                aria-label={feedbackLabel}
                 maxLength={1000}
                 rows={4}
                 className="w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"

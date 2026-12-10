@@ -28,6 +28,7 @@ A kezdőlap három változatban jelenik meg:
   - Egyetlen időrendi, hónapokra bontott lista: minden esemény a saját állapotával (válaszra vár, megyek, nem mész), „Mind / Válaszra vár / Megyek” szűrővel.
   - Mellette a csapataid és a jelentkezéseid; több csapatnál hajónkénti színjelölés.
   - Az elfogadott jelentkezés nem jelenik meg kétszer: ha az alkalma már a csapat eseményei között van, csak az esemény látszik.
+  - Aki a meghívó linkről kérte a felvételét, a kezdőlapján látja, hogy a kérése jóváhagyásra vár.
   - Ha a csapatnak nincs közelgő eseménye, a lista ezt írja ki; betöltési hibánál hibaüzenet jelenik meg, nem a kezdő lépések.
 - **Kapitánynak** (akinek hajója van): a saját hajó zónája, és ha máshol is legénység, a „Más hajókon” kivonat.
   - Új hajónál kezdő lépések: csapat meghívása és az első esemény. A hirdetés nem kötelező lépés, csak ajánlásként jelenik meg.
@@ -39,7 +40,8 @@ A kezdőlap három változatban jelenik meg:
 - Csapatonként:
   - fejléc a hajó képével, a kapitány elérhetőségével („Hívás”, „E-mail”);
   - havi naptár: a saját válasz színezi az eseményt (megyek, válaszra vár, nem megyek); mobilon pöttyös rács, a napra koppintva az események;
-  - közelgő események: ki jön a csapatból, és itt is lehet válaszolni;
+  - közelgő események a találkozó időpontjával: ki megy a csapatból, és itt is lehet válaszolni (Megyek, Nem megyek, Mégsem tudok); a válasz után visszajelzés jön, visszavonással;
+  - eseményablak: nap, találkozó, helyszín térképlinkkel, megjegyzés, időjárás, ki megy. Az értesítésekből közvetlenül ide vezet a link (`?hajo=…&esemeny=…`);
   - csapattagok szereppel és elérhetőséggel (ezt csak a csapat látja);
   - „Kilépés a csapatból”: a válaszok törlődnek, a kapitány értesítést kap (`team-leave-migration.sql`).
 - Több csapatnál „Összes” nézet: közös naptár hajónkénti színnel, figyelmeztetés, ha két csapatnak ugyanarra a napra esik eseménye, és közös „Válaszra vár” lista.
@@ -125,6 +127,11 @@ A kezdőlap három változatban jelenik meg:
 - Hirdetésekhez érkező jelentkezők megtekintése.
 - Jelentkezők elfogadása vagy elutasítása; az elutasítás visszavonható.
 - Elfogadott jelentkező és korábbi tag a csapatba csak meghívóval kerülhet, amelyet neki is el kell fogadnia.
+- Meghívás a csapatba (`team-links-and-mail-migration.sql`):
+  - egy link az egész csapatnak (`/csatlakozas/<kód>`): 30 napig él, kikapcsolható, újra cserélhető. Aki megnyitja, belépés vagy regisztráció után kéri a felvételét;
+  - a kérések a Csapat fülön „Jóváhagyásra vár” alatt: „Felveszem”, „Elutasítom”, „Mindenkit felveszek”. A kapitány levelet is kap róluk, legfeljebb háromóránként egyet;
+  - e-mailben egyszerre legfeljebb 30 cím.
+- Esemény: típus, versenynaptár, nap, találkozó (nem kötelező), helyszín, megjegyzés. Mentéskor kiírja, hogy a csapat mikor kap róla levelet.
 - Pending jelentkezések számának követése.
 
 ## Hirdetés létrehozása
@@ -155,12 +162,21 @@ A kezdőlap három változatban jelenik meg:
 - Felhasználói profil mentése Supabase users táblába.
 - Név, email, telefonszám, születési dátum, szerep és avatar kezelése.
 - Fióktörlés a profilban: a profil, a profilkép, a hajók (képeikkel és eseményeikkel), a hirdetések, a jelentkezések, a csapattagságok és az eseményekre adott válaszok azonnal törlődnek.
+- Levelek a csapatokról: a napi összefoglaló és a sürgős levél külön ki- és bekapcsolható.
 - A fejlécben a bejelentkezett felhasználó adatai jelennek meg.
+
+## Levelek a csapatnak
+
+- Esti összefoglaló (a Vercel naponta 16 és 17 óra között indítja, UTC): új, változott és elmaradó események, és ami még válaszra vár. Csak akkor megy, ha van újdonság, vagy ha egy megválaszolatlan esemény 7, illetve 2 nap múlva lesz.
+- Sürgős levél mentés után azonnal, ha az esemény 3 napon belül van, és új, változott vagy elmarad.
+- A „Megyek / Nem megyek” gomb személyre szóló, aláírt link (`/valasz/…`), belépés nélkül működik, és az esemény után lejár.
+- Leiratkozás a levél aljáról (`/levelek/…`), a levelező saját gombjával vagy a profilban.
+- A változásokat az `event_updates` tábla gyűjti adatbázis-triggerrel, ezért az admin felületen végzett módosítás is bekerül.
 
 ## Értesítések és állapotok
 
 - Csengő a fejlécben minden bejelentkezett felhasználónak (az elmúlt két hét eseményei, olvasatlan-számlálóval):
-  - kapitánynak: ki jön / nem jön, új jelentkező, új csapattag;
+  - kapitánynak: ki jön / nem jön, új jelentkező, csatlakozási kérés a meghívó linkről, új csapattag;
   - legénységnek: új esemény a csapata hajóján, módosult egy esemény, amire megy, a kapitány lemondott (törölt) egy közelgő eseményt, döntés a jelentkezéséről, csapatmeghívó, kikerült egy csapatból.
 - A jelentkezési döntés idejéhez az `application-decided-at-migration.sql` futtatása kell.
 - A lemondott eseményekről és a csapatból eltávolításról a `crew_notices` tábla őrzi a nyomot; ehhez a `crew-notices-migration.sql` futtatása kell.
@@ -195,7 +211,7 @@ A kezdőlap három változatban jelenik meg:
 
 - Külön ÁSZF oldal (18 éves korhatár, csapatok szabályai, biztonság a vízen és felelősség, bejelentés és moderálás, panaszkezelés).
 - Külön Adatkezelési Tájékoztató oldal (milyen adatot kezelünk, ki mit lát, jogalapok, megőrzés, adatfeldolgozók, sütik, jogok).
-- Külön Súgó oldal gyakori kérdésekkel és gyors induló leírással.
+- Külön Súgó oldal: kezdő lépések kapitánynak és matróznak, utána kérdések témák szerint (csapat, események, hirdetés, levelek és fiók).
 
 ## Backend és adatok
 
@@ -207,6 +223,9 @@ A kezdőlap három változatban jelenik meg:
   - applications
 - Hirdetésekhez és jelentkezésekhez valós idejű lekérdezések és mentések tartoznak.
 - Egy fiók naponta legfeljebb 80 címzettnek indíthat levelet (meghívó, üzenet, döntés); ehhez az `email-log-migration.sql` futtatása kell.
+- Napi futás (`/api/cron/daily`, `lib/daily-job.ts`): összefoglaló levelek, a kapitányok értesítése, mentés, üzemeltetői jelentés, a régi naplósorok törlése. Naponta egyszer fut le, a lépések egymástól függetlenek. Kézzel: `node scripts/run-daily-job.mjs`.
+- Napi mentés a zárt „mentesek” tárolóba, 14 napig; visszaállítás a `scripts/restore-backup.mjs` szkripttel.
+- Hibanapló (`error-log-migration.sql`): a szerver és a böngésző hibái az `app_errors` táblába kerülnek, kitakart e-mail-címmel és telefonszámmal, 30 napig.
 - Üzenet a résztvevőknek: a csapat közös levelet kap, a csapaton kívüli vendég külön, így nem látja a tagok címét.
 - Minden pusholás után a GitHub Actions lefuttatja a típusellenőrzést, a teszteket és a buildet (`.github/workflows/ci.yml`).
 - A rendszerlevelekre adott válasz a kapcsolati címre megy (`RESEND_REPLY_TO`, alapból matrozkereso@gmail.com); a kapitányi üzenetekre adott válasz a kapitányhoz.

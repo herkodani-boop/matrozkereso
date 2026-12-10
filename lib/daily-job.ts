@@ -1,7 +1,8 @@
 import { createHmac, timingSafeEqual } from "node:crypto"
 import type { SupabaseClient } from "@supabase/supabase-js"
 import { firstRow } from "@/lib/api-request"
-import { sendErrorReport } from "@/lib/error-log"
+import { saveBackup } from "@/lib/backup"
+import { sendOperatorReport } from "@/lib/error-log"
 import { budapestDateKey } from "@/lib/event-format"
 import { sendMails } from "@/lib/mailer"
 import { buildDigests, type Digest, type EventUpdate } from "@/lib/team-digest"
@@ -10,7 +11,7 @@ import { loadPeople, loadPreferences, loadTeams, loadUpcomingEvents, selectAll, 
 import { renderDigest } from "@/lib/team-mail"
 
 // A napi futás (app/api/cron/daily): összefoglaló levél a csapatoknak, a kapitányok értesítése a várakozó
-// kérésekről, hibajelentés és takarítás. Egy nap egyszer fut le; a lépések egymástól függetlenek.
+// kérésekről, mentés, jelentés az üzemeltetőnek (hibák, visszajelzések) és takarítás. Egy nap egyszer fut le; a lépések egymástól függetlenek.
 
 const JOB = "daily"
 const DAY_MS = 86_400_000
@@ -21,7 +22,7 @@ const DEFAULT_MAIL_CAP = 80
 const KEEP_DAYS = { event_updates: 30, app_errors: 30, email_log: 90 }
 
 type DigestResult = { ok: true; sent: number; unsent: Record<string, string> }
-export type DailyResult = { skipped: "already-ran" } | { digest: DigestResult | { ok: false }; captains: number; errors: number; failedSteps: string[] }
+export type DailyResult = { skipped: "already-ran" } | { digest: DigestResult | { ok: false }; captains: number; savedRows: number | null; report: { errors: number; feedback: number }; failedSteps: string[] }
 
 function mailCap() {
   const configured = Number(process.env.EMAIL_DAILY_CAP)
@@ -139,11 +140,12 @@ export async function runDailyJob(adminClient: SupabaseClient, { now = new Date(
 
   const digest = await step<DigestResult | { ok: false }>("összefoglaló levelek", () => sendDigests(adminClient, now, todayKey, (runs ?? []) as PreviousRun[]), { ok: false })
   const captains = await step("csatlakozási kérések", () => notifyCaptains(adminClient), 0)
+  const savedRows = await step<number | null>("mentés", () => saveBackup(adminClient, todayKey), null)
   await step("takarítás", () => cleanUp(adminClient, now), undefined)
   const since = runs?.[0]?.started_at ?? new Date(now.getTime() - DAY_MS).toISOString()
-  const errors = await step("hibajelentés", () => sendErrorReport(adminClient, since), 0)
+  const report = await step("jelentés", () => sendOperatorReport(adminClient, since), { errors: 0, feedback: 0 })
 
-  const result = { digest, captains, errors, failedSteps }
+  const result = { digest, captains, savedRows, report, failedSteps }
   const { error: finishError } = await adminClient.from("job_runs").update({ finished_at: new Date().toISOString(), result }).eq("job", JOB).eq("run_on", todayKey)
   if (finishError) console.error("A napi futás lezárási hibája:", finishError)
   return result

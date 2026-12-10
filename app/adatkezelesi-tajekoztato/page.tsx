@@ -22,7 +22,7 @@ export default function PrivacyNoticePage() {
       <main className="mx-auto w-full max-w-4xl flex-1 px-4 py-10 sm:px-6 sm:py-14">
         <article className="rounded-2xl border border-border bg-card p-6 shadow-sm sm:p-8">
           <h1 className="text-3xl font-bold tracking-tight text-foreground">Adatkezelési Tájékoztató</h1>
-          <p className="mt-2 text-sm text-muted-foreground">Hatályos: 2026.11.29.</p>
+          <p className="mt-2 text-sm text-muted-foreground">Hatályos: 2026.12.10.</p>
           <p className="mt-6 text-sm leading-6 text-foreground">
             Ez a tájékoztató leírja, milyen személyes adatokat kezelünk a Matrózkereső (www.matrozkereso.com, a
             továbbiakban: Platform) használata során, mire használjuk őket, ki láthatja őket, meddig őrizzük őket, és
@@ -54,7 +54,7 @@ export default function PrivacyNoticePage() {
               </li>
               <li>
                 Hajó és szervezés: a hajó neve, típusa, kikötője, fényképe és létszáma; az események (cím, típus, időpont,
-                helyszín, kapitányi megjegyzés); a hirdetések (cím, helyszín, időpont, keresett posztok és létszám,
+                találkozó, helyszín, kapitányi megjegyzés); a hirdetések (cím, helyszín, időpont, keresett posztok és létszám,
                 kapitányi megjegyzés).
               </li>
               <li>
@@ -62,8 +62,13 @@ export default function PrivacyNoticePage() {
                 időpontja, a jelentkezéshez írt üzenet, valamint a kapitány elérhetősége, ha megosztja.
               </li>
               <li>
-                Csapatok és részvétel: a meghívó adatai (a meghívott e-mail-címe és neve), a csapattagság (poszt,
-                csatlakozás ideje), az eseményekre adott válaszok (megyek, nem megyek), a kilépés és az eltávolítás ténye.
+                Csapatok és részvétel: a meghívó adatai (a meghívott e-mail-címe és neve), a csapat meghívó linkjéről
+                küldött felvételi kérés és a kapitány döntése, a csapattagság (poszt, csatlakozás ideje), az eseményekre
+                adott válaszok (megyek, nem megyek), a kilépés és az eltávolítás ténye.
+              </li>
+              <li>
+                Levelek a csapataidról: kéred-e a napi összefoglalót és a sürgős változásokról szóló levelet, valamint az
+                események változásainak naplója (mi változott, és lemondáskor kiket érint), amelyből a levelek összeállnak.
               </li>
               <li>
                 Értesítések: a Platformon belüli értesítések (például új vagy lemondott esemény, döntés egy
@@ -75,7 +80,8 @@ export default function PrivacyNoticePage() {
               </li>
               <li>
                 Technikai adatok: a bejelentkezési munkamenet, biztonsági és hibanaplók (például IP-cím, időpont, böngésző
-                típusa), az oldalról indított leveleid száma és ideje (a napi korláthoz), valamint süti nélküli, összesített
+                típusa; a saját hibanaplónkban az e-mail-címeket és a telefonszámokat kitakarjuk), az általad küldött
+                visszajelzés, az oldalról indított leveleid száma és ideje (a napi korláthoz), valamint süti nélküli, összesített
                 látogatottsági statisztika.
               </li>
             </ul>
@@ -101,6 +107,17 @@ export default function PrivacyNoticePage() {
                 tájékoztat.
               </li>
               <li>A kapitány a saját csapatában: a tagok és a függő meghívók adatait, és az eseményekre adott válaszokat.</li>
+              <li>
+                Akinél megvan egy csapat meghívó linkje, bejelentkezés nélkül is: a hajó nevét, típusát, kikötőjét és képét, a
+                kapitány keresztnevét, a csapat létszámát és a két következő eseményt. Ha ezen a linken kéred a
+                felvételedet, a kapitány a nevedet, profilképedet és tapasztalati szintedet látja; egymás elérhetőségét
+                csak a jóváhagyás után látjátok.
+              </li>
+              <li>
+                A csapatleveleid „Megyek” és „Nem megyek” gombja személyre szóló link, amely belépés nélkül működik. Aki
+                megkapja tőled a levelet, a nevedben válaszolhat arra az eseményre, és látja az esemény adatait, valamint a
+                résztvevők keresztnevét és profilképét. Elérhetőséget ezen az úton sem lát.
+              </li>
               <li>Az adminisztrátorok: a Platform üzemeltetéséhez és moderálásához szükséges adatokat.</li>
             </ul>
             <p>
@@ -114,6 +131,10 @@ export default function PrivacyNoticePage() {
               <li>
                 Fiók, profil, hirdetések, jelentkezések, csapatok, események, értesítések és rendszerlevelek: a szolgáltatás
                 nyújtása, vagyis a veled kötött szerződés teljesítése (GDPR 6. cikk (1) b) pont).
+              </li>
+              <li>
+                A csapataid eseményeiről szóló levelek (napi összefoglaló, sürgős változás) is a szolgáltatás részei, de a
+                Profilom oldalon és a levelek aljáról bármikor kikapcsolhatod őket. Reklámlevelet nem küldünk.
               </li>
               <li>
                 A Platform biztonsága, a visszaélések megelőzése, a bejelentések kezelése, a moderálás és a hibakeresés:
@@ -134,7 +155,8 @@ export default function PrivacyNoticePage() {
               <li>
                 A fiókadatokat a fiók törléséig. A fiókodat a Profilom oldalon bármikor törölheted: ekkor a profilod, a
                 profilképed, a hajóid (képeikkel és eseményeikkel), a hirdetéseid, a jelentkezéseid, a csapattagságaid és
-                az eseményekre adott válaszaid azonnal törlődnek.
+                az eseményekre adott válaszaid azonnal törlődnek. A zárt biztonsági mentésekből legfeljebb 14 nap múlva
+                tűnnek el; ezeket csak adatvesztés esetén használjuk.
               </li>
               <li>A lejárt vagy lezárt hirdetéseket a fiók törléséig őrizzük, hogy a kapitány visszanézhesse őket.</li>
               <li>Az értesítéseket a fiók törléséig őrizzük; a Platform az elmúlt két hét értesítéseit mutatja.</li>
@@ -143,7 +165,11 @@ export default function PrivacyNoticePage() {
                 tartalmak adatait rejtve, addig őrizzük, amíg a visszaélés kivizsgálásához, megismétlődésének
                 megakadályozásához vagy jogi igény érvényesítéséhez szükséges.
               </li>
-              <li>A biztonsági és hibanaplókat csak a biztonság és a hibakeresés érdekében, az ehhez szükséges ideig őrizzük.</li>
+              <li>
+                Az események változásainak naplóját és a saját hibanaplónkat 30 napig, a kiküldött levelek számáról vezetett
+                naplót 90 napig őrizzük.
+              </li>
+              <li>A szolgáltatóink biztonsági naplóit csak a biztonság és a hibakeresés érdekében, az ehhez szükséges ideig őrizzük.</li>
             </ul>
           </Section>
 
@@ -158,7 +184,7 @@ export default function PrivacyNoticePage() {
                 Vercel Inc. (440 N Barranca Ave #4133, Covina, CA 91723, USA; vercel.com): a weboldal tárhelye és
                 üzemeltetése, valamint az összesített látogatottsági statisztika.
               </li>
-              <li>Resend Inc. (resend.com): rendszerlevelek küldése (például regisztráció, jelentkezés, csapatmeghívó).</li>
+              <li>Resend Inc. (resend.com): rendszerlevelek küldése (például regisztráció, jelentkezés, csapatmeghívó, a csapatod eseményei).</li>
             </ul>
             <p>
               Ezek a szolgáltatók az Európai Unión kívül, az Egyesült Államokban is kezelhetnek adatot. Ilyenkor az
@@ -167,14 +193,16 @@ export default function PrivacyNoticePage() {
             </p>
             <p>
               Az események időjárás-előrejelzéséhez az esemény helyszínének nevét (személyes adatot nem) az Open-Meteo
-              nyilvános szolgáltatásának küldjük el.
+              nyilvános szolgáltatásának küldjük el. A „Térkép” link a Google Térképet nyitja meg az esemény helyszínével;
+              ott a Google adatkezelési szabályai érvényesek.
             </p>
           </Section>
 
           <Section title="8. Sütik és a böngészőben tárolt adatok">
             <p>
               Csak a működéshez szükséges sütiket és böngészőben tárolt adatokat használunk: a bejelentkezés megőrzését,
-              valamint néhány kényelmi beállítást (például az elrejtett elutasított jelentkezéseket). Hirdetési vagy követő
+              valamint néhány kényelmi beállítást (például az elrejtett elutasított jelentkezéseket, vagy azt, hogy belépés
+              után folytassuk a megkezdett csatlakozást). Hirdetési vagy követő
               sütit nem használunk, a látogatottsági statisztika süti nélkül, név nélkül, összesítve mér. Ezért a sütikhez
               nem kérünk külön hozzájárulást.
             </p>

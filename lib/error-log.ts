@@ -3,7 +3,7 @@ import { escapeHtml, getReplyToEmail } from "@/lib/email-html"
 import { sendMails } from "@/lib/mailer"
 
 // Saját hibanapló: a szerver és a böngésző hibái az app_errors táblába kerülnek, és a napi futás egy levélben
-// összefoglalja az újakat. Személyes adatot nem tárolunk, ezért az e-mail-címet és a telefonszámot kitakarjuk.
+// összefoglalja az újakat, a felhasználók visszajelzéseivel együtt. Személyes adatot nem tárolunk, ezért az e-mail-címet és a telefonszámot kitakarjuk.
 
 export type ErrorEntry = { source: "server" | "browser"; message: string; detail?: string | null; pagePath?: string | null }
 
@@ -70,30 +70,44 @@ export function groupErrors(rows: ErrorRow[]) {
 const REPORT_GROUPS = 20
 const reportTime = new Intl.DateTimeFormat("hu-HU", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Budapest" })
 
-// Egy levél az üzemeltetőnek, ha az adott időpont óta volt hiba. Visszaadja a hibák számát.
-export async function sendErrorReport(adminClient: SupabaseClient, since: string): Promise<number> {
-  const { data, error, count } = await adminClient
-    .from("app_errors")
-    .select("source, message, page_path, created_at", { count: "exact" })
-    .gte("created_at", since)
-    .order("created_at", { ascending: false })
-    .limit(1000)
-  if (error) throw error
-  const total = count ?? data.length
-  if (total === 0) return 0
+const MAX_FEEDBACK = 50
 
-  const lines = groupErrors(data as ErrorRow[])
+// Egy levél az üzemeltetőnek, ha az adott időpont óta volt hiba vagy visszajelzés. Visszaadja a darabszámukat.
+export async function sendOperatorReport(adminClient: SupabaseClient, since: string): Promise<{ errors: number; feedback: number }> {
+  const [errorsResult, feedbackResult] = await Promise.all([
+    adminClient
+      .from("app_errors")
+      .select("source, message, page_path, created_at", { count: "exact" })
+      .gte("created_at", since)
+      .order("created_at", { ascending: false })
+      .limit(1000),
+    adminClient.from("test_feedback").select("message, page_path, user_email, created_at").gte("created_at", since).order("created_at").limit(MAX_FEEDBACK),
+  ])
+  if (errorsResult.error ?? feedbackResult.error) throw errorsResult.error ?? feedbackResult.error
+  const total = errorsResult.count ?? 0
+  const feedback = (feedbackResult.data ?? []).map((row) => ({
+    title: String(row.message),
+    meta: [row.user_email ?? "névtelen", row.page_path, reportTime.format(new Date(row.created_at))].filter(Boolean).join(" · "),
+  }))
+  if (total === 0 && feedback.length === 0) return { errors: 0, feedback: 0 }
+
+  const lines = groupErrors((errorsResult.data ?? []) as ErrorRow[])
     .slice(0, REPORT_GROUPS)
     .map((group) => ({
       title: `${group.count}× ${group.message}`,
       meta: [group.source === "browser" ? "böngésző" : "szerver", Array.from(group.pages).slice(0, 3).join(", "), `utoljára: ${reportTime.format(new Date(group.lastAt))}`].filter(Boolean).join(" · "),
     }))
-  const intro = `Az előző jelentés óta ${total} hiba történt. A részletek az adatbázis app_errors táblájában vannak, 30 napig.`
+  const sections = [
+    { title: `Visszajelzések (${feedback.length})`, color: "#0e3f57", rows: feedback, note: "" },
+    { title: `Hibák (${total})`, color: "#a3211b", rows: lines, note: "A részletek az adatbázis app_errors táblájában vannak, 30 napig." },
+  ].filter((section) => section.rows.length > 0)
   await sendMails([{
-    to: process.env.ERROR_REPORT_TO?.trim() || getReplyToEmail(),
-    subject: `Matrózkereső: ${total} hiba`,
-    html: `<div style="font-family:Arial,sans-serif;max-width:640px;margin:0 auto;padding:20px;color:#0c192a"><p>${escapeHtml(intro)}</p>${lines.map((line) => `<p style="margin:0 0 12px;padding:10px 14px;border-left:3px solid #a3211b;background:#f8fafc"><strong>${escapeHtml(line.title)}</strong><br><span style="font-size:13px;color:#525c69">${escapeHtml(line.meta)}</span></p>`).join("")}</div>`,
-    text: [intro, ...lines.map((line) => `${line.title}\n${line.meta}`)].join("\n\n"),
+    to: process.env.OPERATOR_REPORT_TO?.trim() || getReplyToEmail(),
+    subject: `Matrózkereső napi jelentés: ${[feedback.length > 0 ? `${feedback.length} visszajelzés` : null, total > 0 ? `${total} hiba` : null].filter(Boolean).join(", ")}`,
+    html: `<div style="font-family:Arial,sans-serif;max-width:640px;margin:0 auto;padding:20px;color:#0c192a">${sections
+      .map((section) => `<h2 style="margin:20px 0 10px;font-size:18px">${section.title}</h2>${section.rows.map((row) => `<p style="margin:0 0 12px;padding:10px 14px;border-left:3px solid ${section.color};background:#f8fafc;white-space:pre-line"><strong>${escapeHtml(row.title)}</strong><br><span style="font-size:13px;color:#525c69">${escapeHtml(row.meta)}</span></p>`).join("")}${section.note ? `<p style="font-size:13px;color:#525c69">${section.note}</p>` : ""}`)
+      .join("")}</div>`,
+    text: sections.flatMap((section) => [section.title, ...section.rows.map((row) => `${row.title}\n${row.meta}`), section.note]).filter(Boolean).join("\n\n"),
   }])
-  return total
+  return { errors: total, feedback: feedback.length }
 }

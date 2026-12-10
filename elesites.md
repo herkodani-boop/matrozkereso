@@ -4,12 +4,12 @@ A projekt egyetlen teendőlistája. Elöl az ütemterv és a döntések, utána 
 
 ## 1. Hol tartunk
 
-- **Kód:** az új változat a `test` ágon van, és a test.matrozkereso.com-on fut. Az 1. szakasz javításai december 10-én felkerültek (`3315641`). A 114 teszt, a build és a GitHub ellenőrzése rendben.
-- **Adatbázis:** a sürgős javítás mindkét projekten lefutott. A teszten a teljes próba mind a 39 pontja rendben, a megerősítő és a jelszavas levél is jó.
-- **Következő lépés:** a próbaüzem funkcióinak látványterve elkészült, a jóváhagyásodra vár (4.2). Januárban jön a kiadás (6.).
+- **Kód:** az új változat a `test` ágon van, és a test.matrozkereso.com-on fut. Az egységtesztek, a build és a GitHub ellenőrzése rendben.
+- **Adatbázis:** a sürgős javítás mindkét projekten lefutott. A teszten minden migráció megvan, a teljes próba mind a 78 pontja rendben, a megerősítő és a jelszavas levél is jó.
+- **Próbaüzem funkciói:** a meghívó link, a csapatlevelek, a találkozó és a 4.2 többi pontja december 10-én elkészült, és a teszten kipróbálható.
+- **Következő lépés:** januárban a kiadás (6.), már ezekkel együtt.
 - **Éles oldal:** a www.matrozkereso.com még az október 11-i változat „Tesztüzem” sávval. A saját felirata szerint csak mintahirdetések vannak rajta (most négy).
 - **Határidő:** a szövetségi naptárban az első verseny 2027. április 17-én van, az első nagyhajós verseny május 1-jén, a Balatoni Évadnyitó május 8-án. A kapitányok a tavasz előtt szervezik a csapatot, ezért a próbaüzemnek februárban indulnia kell.
-- **Az átnézés eredménye:** az alapok jók, a kiadás előtti hibák javítva (4.1). Néhány funkció nélkül viszont egy valódi csapat még nem tudná használni (4.2).
 
 ## 2. Ütemterv
 
@@ -17,8 +17,8 @@ A projekt egyetlen teendőlistája. Elöl az ütemterv és a döntések, utána 
 |---|---|---|---|
 | dec. 10. | **0. Sürgős SQL** | kész | kész |
 | dec. 10. | **1. Javítások** (4.1) | kész | kész |
-| jan. 4–15. | **2. Kiadás az élesre** (6.) | előkészítés, kiadás, ellenőrzés | kb. 45 perc |
-| jan. második fele | **3. A próbaüzem funkciói** (4.2) | látványterv, megvalósítás, második kiadás | kb. 15 perc |
+| dec. 10. | **2. A próbaüzem funkciói** (4.2) | kész | kész |
+| jan. 4–15. | **3. Kiadás az élesre** (6.), a próbaüzem funkcióival együtt | előkészítés, kiadás, ellenőrzés | kb. 45 perc |
 | február | **4. Próbaüzem** 2–3 csapattal (7.) | figyelés, javítás, heti összefoglaló | kapitányok megkérése, heti 10 perc |
 | február–március | **5. A nyílt indulás funkciói** (4.3) | megvalósítás, kampányszövegek | kb. 15 perc |
 | március közepe | **6. Nyílt indulás** (8.) | figyelés, gyors javítások | posztok, klubok megkeresése |
@@ -26,9 +26,8 @@ A projekt egyetlen teendőlistája. Elöl az ütemterv és a döntések, utána 
 
 **Mikor léphetünk tovább:**
 
-- **1 → 2:** a 4.1 minden pontja kész a teszten, az automata ellenőrzés hibátlan.
-- **2 → 3:** a füstteszt (6.3) hibátlan, és 3 napig nincs szerverhiba.
-- **3 → 4:** egy próbacsapat végigment a meghívás → esemény → levél → válasz úton.
+- **2 → 3:** a 4.1 és a 4.2 minden pontja kész a teszten, az automata ellenőrzés hibátlan.
+- **3 → 4:** a füstteszt (6.3) hibátlan, 3 napig nincs szerverhiba, és egy próbacsapat végigment a meghívás → esemény → levél → válasz úton.
 - **4 → 5–6:** teljesülnek a próbaüzem mércéi (7.), és nincs nyitott súlyos hiba.
 
 Ha valamelyik szakasz csúszik, a nyílt indulás (6.) tolódik, a próbaüzem nem maradhat ki.
@@ -39,7 +38,7 @@ Ha valamelyik szakasz csúszik, a nyílt indulás (6.) tolódik, a próbaüzem n
 
 - [x] **Munkamód:** a `test` ágra Claude külön kérdés nélkül commitolhat és pusholhat (december 10.). A `main` ághoz és az éles adatbázishoz továbbra is minden alkalommal a jóváhagyásod kell.
 - [x] **Vezérlőpultok:** a sürgős SQL-t és a teszt beállításait Claude a te Chrome-odban végezte el (december 10.). Így kapcsolódik: a VS Code-ban írd be, hogy `@browser`.
-- [ ] **Látványterv:** jó így a próbaüzem három funkciója (4.2)? Ha igen, Claude megépíti a teszten.
+- [x] **Látványterv:** jóváhagyva december 10-én. A próbaüzem funkciói a januári kiadással mennek ki, nem külön.
 - [ ] **Próbacsapatok:** melyik 2–3 kapitányt kérjük meg februárra? Januárig ráér.
 - [ ] **Jogász:** átnézeti-e valaki az ÁSZF-et és az adatkezelési tájékoztatót a nyílt indulás előtt?
 
@@ -84,31 +83,23 @@ Két fájl szándékosan csak ezen a gépen van a kiadásig, mert a repó nyilv�
 
 ### 4.2 A próbaüzemhez kell
 
-A látványterv december 10-én elkészült: „Próbaüzem funkciói” vászon a claude.ai-on, csak a te fiókodból nyílik meg. A megvalósítás a jóváhagyásod után indul.
+Minden pont kész és kint van a teszten (december 10.). A látványterv: „Próbaüzem funkciói” vászon a claude.ai-on, csak a te fiókodból nyílik meg.
 
-- [ ] **E-mail a csapatnak.** Az új, módosult vagy lemondott eseményt most csak az látja, aki megnyitja az oldalt.
-  - Napi összefoglaló: új események, változások, válaszra váró események.
-  - Azonnali levél, ha egy 3 napon belüli esemény változik vagy elmarad.
+- [x] **E-mail a csapatnak.**
+  - Esti összefoglaló: új, változott és elmaradó események, és ami még válaszra vár. Naponta legfeljebb egy, csak ha van újdonság.
+  - Azonnali levél, ha egy 3 napon belüli esemény új, változik vagy elmarad.
   - Emlékeztető a nem válaszolóknak 7 és 2 nappal az esemény előtt.
-  - A levél „Megyek / Nem megyek” gombja személyre szóló link, belépés nélkül működik. A választ a megnyíló oldal menti, hogy egy levélszűrő ne válaszolhasson a tag helyett.
-  - Kikapcsolható a profilban és a levél aljáról; az adatkezelési tájékoztatóba is bekerül.
-- [ ] **Meghívó link a csapatnak.** Most tagonként kell e-mail-címet beírni.
-  - A link 30 napig él, és bármikor kikapcsolható.
-  - A belépőt a kapitány hagyja jóvá, az elérhetőségek csak utána látszanak.
-  - E-mailben egyszerre több cím is megadható.
-- [ ] **Találkozó időpontja** az eseményen. Most csak dátum adható meg.
-- [ ] **Csapataim, gyors javítások:**
-  - lemondás gomb az esemény sorában;
-  - egységes „Megyek / Nem megyek” felirat;
-  - visszajelzés a válasz után;
-  - az értesítésből link az eseményhez;
-  - térképlink a helyszínhez;
-  - az „Egyéb” címke elhagyása;
-  - mobilon a tagok feljebb.
-- [ ] **Súgó újraírása.** A mostani a régi gombneveket írja, a csapatokról, eseményekről és meghívókról nem szól.
-- [ ] **Hibafigyelés:** a hibák saját naplótáblába kerülnek, és ha volt hiba, naponta egy levél megy róla. Külső szolgáltatás nem kell hozzá.
-- [ ] **Heti automatikus mentés** egy zárt tárolóba, amíg nincs fizetős csomag.
-- [ ] **Visszajelzés gomb** a próbaüzem alatt az élesen is, bejelentkezett felhasználóknak.
+  - Válasz a levélből, belépés nélkül. A választ a megnyíló oldal menti, hogy egy levélszűrő ne válaszolhasson a tag helyett.
+  - Kikapcsolható a profilban, a levél aljáról és a levelező leiratkozás gombjával.
+- [x] **Meghívó link a csapatnak:** 30 napig él, kikapcsolható, a belépőt a kapitány hagyja jóvá. A kapitány levelet kap a kérésekről. E-mailben egyszerre több cím is megadható.
+- [x] **Találkozó időpontja** az eseményen, nem kötelező mezőként.
+- [x] **Csapataim, gyors javítások:** lemondás a sorban, egységes feliratok, visszavonható visszajelzés, az értesítésből link az eseményhez, térképlink, mobilon feljebb a tagok.
+- [x] **Súgó** a mostani gombnevekkel, a csapatokról, eseményekről, meghívókról és levelekről.
+- [x] **Napi jelentés az üzemeltetőnek:** ha volt hiba vagy visszajelzés, este egy levél megy róla a matrozkereso@gmail.com címre.
+- [x] **Napi mentés** a Supabase zárt „mentesek” tárolójába, 14 napig. Visszaállítás: `node scripts/restore-backup.mjs`. Véletlen törlés ellen véd, a teljes projekt elvesztése ellen nem.
+- [x] **Visszajelzés** a felhasználói menüben, az élesen is, bejelentkezett felhasználóknak.
+
+**A teszten nincs időzített futás** (a Vercel csak az élesen indítja). Az esti levelet ott így lehet kipróbálni: `node scripts/run-daily-job.mjs https://test.matrozkereso.com`. Valódi leveleket küld a tesztcsapatoknak.
 
 ### 4.3 A nyílt induláshoz kell
 
@@ -165,13 +156,14 @@ A két levélsablon ([confirmation.html](supabase/templates/confirmation.html), 
 
 - [ ] Environment Variables, a [.env.example](.env.example) szerint. Production: `NEXT_PUBLIC_APP_URL=https://www.matrozkereso.com`, `NEXT_PUBLIC_TEST_MODE=false`, Supabase- és Resend-kulcsok. A változás csak a következő kiadástól él.
 - [ ] A Production Branch a `main`, a Web Analytics be van kapcsolva.
+- A napi futást a [vercel.json](vercel.json) állítja be, külön teendő nincs vele.
 
 ### 6.2 A kiadás napja
 
 Hétköznap délelőtt, egyben, nagyjából 1 óra.
 
 1. [ ] „Hatályos” dátum a kiadás napjára: [app/aszf/page.tsx:25](app/aszf/page.tsx#L25) és [app/adatkezelesi-tajekoztato/page.tsx:25](app/adatkezelesi-tajekoztato/page.tsx#L25).
-2. [ ] Az éles projekten a [migration-status.sql](supabase/rollout/migration-status.sql). November 29-én ezek hiányoztak: 1, 20–24, 26, 27.
+2. [ ] Az éles projekten a [migration-status.sql](supabase/rollout/migration-status.sql). November 29-én ezek hiányoztak: 1, 20–24, 26, 27; azóta újak a 35–38.
 3. [ ] `node scripts/build-rollout-sql.mjs eles`, majd a `supabase/rollout/eles-csomag.sql` teljes tartalma az éles SQL Editorba (**a te jóváhagyásoddal**). Először mentést készít, utána sorban lefuttatja a hiányzó migrációkat. Egyetlen tranzakció: ha bármelyik lépés hibázik, semmi nem változik.
 4. [ ] Az eredmény a migrációk listája: minden sor `true` vagy `null`.
 5. [ ] Admin jog: `insert into public.admin_users (user_id) values ('<felhasználói azonosító>');`. Az azonosító az Authentication → Users listában van.
@@ -187,8 +179,10 @@ Géppel, amit lehet; telefonon, két valódi e-mail-címmel (**te**):
 
 - [ ] Regisztráció: megjön a megerősítő és az üdvözlő levél, a link működik.
 - [ ] Jelszó-visszaállítás.
-- [ ] Kapitány: hajó képpel, esemény, hirdetés, csapatmeghívó.
-- [ ] Csapattag: a meghívó elfogadása, válasz egy eseményre, Csapataim.
+- [ ] Kapitány: hajó képpel, esemény találkozóval, hirdetés, csapatmeghívó.
+- [ ] Meghívó link: a másik telefonon megnyitva regisztráció és csatlakozás, a kapitánynál jóváhagyás, a tag levelet kap.
+- [ ] Csapattag: válasz egy eseményre a levélből és a Csapataim oldalon.
+- [ ] Egy holnapi próbaesemény módosítása: a tag pár percen belül levelet kap.
 - [ ] Jelentkezés: a kapitány levelet kap; elfogadás, elutasítás és lemondás is működik.
 - [ ] Üzenet a résztvevőknek: megérkezik, és a válasz a kapitányhoz megy.
 - [ ] Admin oldal, fióktörlés egy próbafiókkal.
@@ -196,10 +190,12 @@ Géppel, amit lehet; telefonon, két valódi e-mail-címmel (**te**):
 ### 6.4 Ha baj van
 
 - **Hibás kód:** Vercel → Deployments → az előző éles kiadás → Instant Rollback. Az adatbázist nem kell visszaállítani. A javított változatot utána kézzel kell élesre tenni (Promote to Production).
-- **Elrontott adat:** a mentés a `mentes_elesites` sémában van, táblánként. A visszatöltést Claude írja meg, kézzel ne próbáld.
+- **Elrontott adat a kiadáskor:** a mentés a `mentes_elesites` sémában van, táblánként. A visszatöltést Claude írja meg, kézzel ne próbáld.
+- **Később törölt adat:** a napi mentésből, a `scripts/restore-backup.mjs` segítségével.
 
 ### 6.5 A kiadás után
 
+- [ ] Másnap: lefutott-e az esti futás (a `job_runs` táblában a tegnapi sor kész), és van-e mentés a „mentesek” tárolóban (Claude).
 - [ ] 3 napig naponta hibaellenőrzés (Claude).
 - [ ] Facebook Sharing Debugger: „Scrape Again” a www.matrozkereso.com-ra.
 - [ ] Két hét múlva a mentés törlése: `drop schema mentes_elesites cascade;`. A törölt fiókok adatai nem maradhatnak meg benne.
@@ -237,11 +233,11 @@ Minden későbbi kiadás: munka a `test` ágon, új migráció előbb az élesen
 
 | Szolgáltatás | Ingyenes csomag | Mikor kell fizetős | Ára kb. |
 |---|---|---|---|
-| Supabase | nincs mentés, egy hét tétlenség után leáll | a nyílt induláskor | 25 USD/hó; ha a teszt is ugyanabban a szervezetben van, 35 |
+| Supabase | nincs beépített mentés (a saját napi mentésünk pótolja), egy hét tétlenség után leáll | a nyílt induláskor | 25 USD/hó; ha a teszt is ugyanabban a szervezetben van, 35 |
 | Resend | napi 100, havi 3000 levél | ha a napi levélszám tartósan 80 fölött van | 20 USD/hó |
 | Vercel | napi egy időzített futás, 1 óráig őrzött napló | ha az oldal bevételt hoz, vagy a korlátok szűkek | 20 USD/hó |
 
-- A próbaüzem 30 fővel belefér az ingyenes csomagokba.
+- A próbaüzem 30 fővel belefér az ingyenes csomagokba. Az esti összefoglaló legfeljebb napi 80 levélig megy ki (`EMAIL_DAILY_CAP`), a többi másnapra marad. Egy új tag nagyjából 2 levél, ezért a próbacsapatok lehetőleg más-más napon hívják meg a tagjaikat.
 - Ha egy Supabase projekt „Paused” állapotban van, a „Restore project” gombbal indítható újra.
 - A GitHub repó nyilvános. Titok nincs benne, de a nyílt indulás előtt érdemes priváttá tenni. Előtte ki kell próbálni, mert a Vercel ingyenes csomagja privát repónál letilthatja a kiadást, ha a commit nem a tulajdonosé.
 
@@ -253,4 +249,4 @@ Minden későbbi kiadás: munka a `test` ágon, új migráció előbb az élesen
 | A csapat marad a régi csoportjában | Meghívó link és levél, hogy ne kelljen külön megnyitni az oldalt |
 | Spambe kerülő levelek | Hitelesített domain, kevés levél, leiratkozás; a próbaüzemben külön figyeljük |
 | Kevés idő a projektre | Claude viszi a feladatokat, neked szakaszonként egy összefoglaló és legfeljebb három kérdés jut |
-| Adatvesztés az ingyenes csomagon | Mentés minden éles SQL előtt, heti mentés a próbaüzemtől, Pro csomag a nyílt induláskor |
+| Adatvesztés az ingyenes csomagon | Mentés minden éles SQL előtt, napi mentés a kiadástól, Pro csomag a nyílt induláskor |
