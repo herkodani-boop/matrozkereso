@@ -713,7 +713,7 @@ export function AuthGateModal({
               </DialogDescription>
             </DialogHeader>
 
-            {resendSent ? <output className="text-sm text-emerald-700">Újraküldtük a levelet.</output> : null}
+            {resendSent ? <output className="text-sm text-emerald-700 dark:text-success-ink">Újraküldtük a levelet.</output> : null}
             {resendError ? <p className="text-sm text-destructive" role="alert">{resendError}</p> : null}
 
             <Button type="button" size="lg" disabled={resendLoading} onClick={handleResendConfirmation} className="h-11 w-full bg-accent! text-base text-accent-foreground! hover:bg-accent/90!">
@@ -875,7 +875,7 @@ export function AuthGateModal({
 
             {resetEmailSent ? (
               <div className="flex flex-col items-center gap-4 py-4 text-center">
-                <div className="flex h-14 w-14 items-center justify-center rounded-full bg-emerald-100 text-emerald-600">
+                <div className="flex h-14 w-14 items-center justify-center rounded-full bg-emerald-100 text-emerald-600 dark:bg-success-soft dark:text-success-ink">
                   <CheckCircle2 className="h-8 w-8" aria-hidden="true" />
                 </div>
                 <p className="font-semibold text-foreground">Elküldtük a levelet</p>
@@ -1365,7 +1365,7 @@ export function AuthGateModal({
                         <span className="text-[11px] font-bold uppercase tracking-wide text-muted-foreground">
                           {formatShortMonth(listingStartDate)}
                         </span>
-                        <span className="text-xl font-bold text-brand">{formatDayOfMonth(listingStartDate)}</span>
+                        <span className="text-xl font-bold text-brand-ink">{formatDayOfMonth(listingStartDate)}</span>
                       </div>
                       <div className="min-w-0 flex-1 basis-48">
                         <p className="truncate text-base font-bold text-foreground">{listingTitle}</p>
@@ -1397,7 +1397,7 @@ export function AuthGateModal({
                               if (option.value === "szezon") setListingOneDay(false)
                             }}
                             className={`h-10 min-w-0 flex-1 rounded-lg text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50 sm:text-[15px] ${
-                              active ? "bg-card text-brand shadow-sm" : "text-muted-foreground hover:text-foreground"
+                              active ? "bg-card text-brand-ink shadow-sm" : "text-muted-foreground hover:text-foreground"
                             }`}
                           >
                             {option.label}
@@ -1509,7 +1509,7 @@ export function AuthGateModal({
                           if (listingErrors.post) setListingErrors((prev) => ({ ...prev, post: undefined }))
                         }}
                         className={`h-10 min-w-0 flex-1 rounded-lg text-sm font-semibold transition-colors sm:text-[15px] ${
-                          active ? "bg-card text-brand shadow-sm" : "text-muted-foreground hover:text-foreground"
+                          active ? "bg-card text-brand-ink shadow-sm" : "text-muted-foreground hover:text-foreground"
                         }`}
                       >
                         {option.title}
@@ -1668,7 +1668,7 @@ export function AuthGateModal({
                           aria-checked={active}
                           onClick={() => setListingMaxApplicants(option.value)}
                           className={`flex h-11 items-center justify-center gap-1.5 rounded-lg border text-sm font-semibold transition-colors ${
-                            active ? "border-2 border-brand bg-brand/5 text-brand" : "border-border bg-card text-foreground hover:border-brand/50"
+                            active ? "border-2 border-brand-ink bg-brand/5 text-brand-ink" : "border-border bg-card text-foreground hover:border-brand/50"
                           }`}
                         >
                           {option.label}
@@ -1719,9 +1719,9 @@ function ListingDialogHeader({ boatName, step, onClose }: { boatName: string; st
         <DialogTitle className="text-xl font-bold tracking-tight text-foreground">Hirdetés feladása</DialogTitle>
         <DialogDescription className="text-sm">
           {boatName ? `${boatName} · ` : ""}
-          <span className={step === 1 ? "font-semibold text-brand" : undefined}>1. Adatok</span>
+          <span className={step === 1 ? "font-semibold text-brand-ink" : undefined}>1. Adatok</span>
           <span aria-hidden="true"> → </span>
-          <span className={step === 2 ? "font-semibold text-brand" : undefined}>2. Előnézet</span>
+          <span className={step === 2 ? "font-semibold text-brand-ink" : undefined}>2. Előnézet</span>
         </DialogDescription>
       </DialogHeader>
       <Button type="button" variant="ghost" size="icon" className="h-11 w-11 shrink-0" aria-label="Bezárás" onClick={onClose}>

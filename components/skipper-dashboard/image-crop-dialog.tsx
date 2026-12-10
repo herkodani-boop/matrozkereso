@@ -174,7 +174,7 @@ export function ImageCropDialog({
             onPointerCancel={() => {
               dragRef.current = null
             }}
-            className="relative max-h-[55vh] min-h-[140px] w-full cursor-grab touch-none select-none overflow-hidden rounded-xl bg-brand-tint active:cursor-grabbing"
+            className="relative max-h-[55vh] min-h-[140px] w-full cursor-grab touch-none select-none overflow-hidden rounded-xl bg-brand-soft active:cursor-grabbing"
             style={{ aspectRatio: frameAspect }}
           >
             {src && frame.w ? (
@@ -199,7 +199,7 @@ export function ImageCropDialog({
               type="button"
               aria-label="Kicsinyítés"
               onClick={() => changeZoom(zoom - 0.25)}
-              className="rounded-md p-1.5 text-muted-foreground hover:bg-brand-tint hover:text-brand"
+              className="rounded-md p-1.5 text-muted-foreground hover:bg-brand-soft hover:text-brand-ink"
             >
               <Minus className="h-4 w-4" aria-hidden="true" />
             </button>
@@ -211,20 +211,20 @@ export function ImageCropDialog({
               value={zoom}
               onChange={(event) => changeZoom(Number(event.target.value))}
               aria-label="Nagyítás"
-              className="h-1.5 flex-1 cursor-pointer accent-[var(--color-brand)]"
+              className="h-1.5 flex-1 cursor-pointer accent-brand-ink"
             />
             <button
               type="button"
               aria-label="Nagyítás"
               onClick={() => changeZoom(zoom + 0.25)}
-              className="rounded-md p-1.5 text-muted-foreground hover:bg-brand-tint hover:text-brand"
+              className="rounded-md p-1.5 text-muted-foreground hover:bg-brand-soft hover:text-brand-ink"
             >
               <Plus className="h-4 w-4" aria-hidden="true" />
             </button>
           </div>
 
           {warnings.length > 0 ? (
-            <ul className="flex flex-col gap-1 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-900">
+            <ul className="flex flex-col gap-1 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-900 dark:bg-amber-400/10 dark:text-amber-200">
               {warnings.map((warning) => (
                 <li key={warning}>{warning}</li>
               ))}

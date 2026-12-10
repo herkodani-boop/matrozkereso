@@ -360,7 +360,7 @@ function TeamDetail({ team, onLeave, ...shared }: SharedProps & { team: TeamView
 
           {team.own ? <OwnStats team={team} upcoming={upcoming} /> : nextGoing ? (
             <button type="button" onClick={() => shared.onOpen(nextGoing, team)} className="flex items-center gap-2 self-start text-left text-sm text-muted-foreground hover:underline">
-              <span className="h-2 w-2 shrink-0 rounded-full bg-brand" aria-hidden="true" />
+              <span className="h-2 w-2 shrink-0 rounded-full bg-brand-ink" aria-hidden="true" />
               Következő vitorlázásod: <span className="font-semibold text-foreground">{nextGoing.title}, {dayMonthFormat.format(new Date(`${nextGoing.startDate}T12:00:00`))}, {weekday(nextGoing.startDate)}</span>
             </button>
           ) : nextAny ? (
@@ -439,7 +439,7 @@ type CalendarItem = {
 }
 
 const statusText: Record<MyAnswer, string> = { confirmed: "mész", declined: "nem mész", open: "válaszra vár" }
-const DOT_COLORS: Record<MyAnswer, string> = { confirmed: "#0e3f57", declined: "#b8c3cf", open: "#e8833a" }
+const DOT_COLORS: Record<MyAnswer, string> = { confirmed: "var(--brand-ink)", declined: "#b8c3cf", open: "#e8833a" }
 
 // Havi naptár. Egy csapatnál a saját válasz színezi az eseményt, a saját csapatnál a létszám látszik;
 // több csapatnál a hajó színpöttye mutatja, melyik csapaté. Mobilon pöttyös rács és a kiválasztott nap.
@@ -799,7 +799,7 @@ function MembersCard({ team, userId, onContact }: { team: TeamView; userId: stri
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             placeholder="Keresés név vagy poszt szerint"
-            className="h-10 w-full rounded-lg border border-border bg-card px-3 text-sm outline-none focus-visible:border-brand focus-visible:ring-2 focus-visible:ring-brand/20"
+            className="h-10 w-full rounded-lg border border-border bg-card px-3 text-sm outline-none focus-visible:border-brand-ink focus-visible:ring-2 focus-visible:ring-brand-ink/20"
           />
         </div>
       ) : null}
@@ -966,7 +966,7 @@ function LeaveDialog({ team, userId, onClose, onLeft }: { team: TeamView | null;
         {error ? <p role="alert" className="text-sm text-destructive">{error}</p> : null}
         <DialogFooter>
           <button type="button" onClick={onClose} disabled={busy} className={secondaryButton}>Mégse</button>
-          <button type="button" onClick={() => void confirm()} disabled={busy} className={primaryButton.replace("bg-brand ", "bg-destructive ").replace("hover:bg-brand/90", "hover:bg-destructive/90")}>
+          <button type="button" onClick={() => void confirm()} disabled={busy} className={primaryButton.replace("bg-brand ", "bg-red-600 ").replace("hover:bg-brand/90", "hover:bg-red-600/90")}>
             {busy ? "Kilépés..." : "Kilépek a csapatból"}
           </button>
         </DialogFooter>

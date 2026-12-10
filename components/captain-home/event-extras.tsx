@@ -186,7 +186,7 @@ function EventMessageDialog({ event, dateLabel, onClose }: { event: HomeEvent; d
                         count === 0
                           ? "cursor-not-allowed border-border text-muted-foreground opacity-60"
                           : checked
-                            ? "cursor-pointer border-brand bg-brand/5"
+                            ? "cursor-pointer border-brand-ink bg-brand/5"
                             : "cursor-pointer border-border hover:border-brand/40"
                       }`}
                     >

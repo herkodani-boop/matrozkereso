@@ -97,7 +97,7 @@ export function DatePicker({
         aria-required={required}
         aria-invalid={ariaInvalid}
         className={cn(
-          "flex h-11 w-full items-center justify-between gap-2 rounded-xl border border-border bg-background px-3 text-left text-sm outline-none transition-colors focus-visible:border-brand focus-visible:ring-2 focus-visible:ring-brand/30 aria-invalid:border-destructive aria-invalid:ring-2 aria-invalid:ring-destructive/20 disabled:cursor-not-allowed disabled:opacity-50",
+          "flex h-11 w-full items-center justify-between gap-2 rounded-xl border border-border bg-background px-3 text-left text-sm outline-none transition-colors focus-visible:border-brand-ink focus-visible:ring-2 focus-visible:ring-brand-ink/30 aria-invalid:border-destructive aria-invalid:ring-2 aria-invalid:ring-destructive/20 disabled:cursor-not-allowed disabled:opacity-50",
           value ? "text-foreground" : "text-muted-foreground",
           className,
         )}
@@ -124,7 +124,7 @@ export function DatePicker({
                     aria-label="Év kiválasztása"
                     value={view.year}
                     onChange={(event) => setView((previous) => ({ ...previous, year: Number(event.target.value) }))}
-                    className="rounded-md bg-transparent px-1 py-1 font-semibold outline-none focus-visible:ring-2 focus-visible:ring-brand/30"
+                    className="rounded-md bg-transparent px-1 py-1 font-semibold outline-none focus-visible:ring-2 focus-visible:ring-brand-ink/30"
                   >
                     {years.map((year) => (
                       <option key={year} value={year}>
@@ -169,8 +169,8 @@ export function DatePicker({
                       "mx-auto flex h-9 w-9 items-center justify-center rounded-lg text-sm transition-colors disabled:cursor-not-allowed disabled:opacity-30",
                       isSelected
                         ? "bg-brand font-semibold text-white"
-                        : "hover:bg-brand-tint hover:text-brand",
-                      !isSelected && key === todayKey ? "font-bold text-brand ring-1 ring-brand/40" : "",
+                        : "hover:bg-brand-soft hover:text-brand-ink",
+                      !isSelected && key === todayKey ? "font-bold text-brand-ink ring-1 ring-brand/40" : "",
                     )}
                   >
                     {day}

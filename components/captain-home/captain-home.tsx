@@ -77,9 +77,9 @@ function isExpiringSoon(listing: HomeListing) {
 }
 
 const secondaryButton =
-  "inline-flex h-11 items-center justify-center rounded-lg border border-border bg-card px-4 text-sm font-semibold text-foreground transition-colors hover:bg-secondary focus-visible:outline-2 focus-visible:outline-brand"
+  "inline-flex h-11 items-center justify-center rounded-lg border border-border bg-card px-4 text-sm font-semibold text-foreground transition-colors hover:bg-secondary focus-visible:outline-2 focus-visible:outline-brand-ink"
 const primaryButton =
-  "inline-flex h-11 items-center justify-center rounded-lg bg-brand px-4 text-sm font-semibold text-white transition-colors hover:bg-brand/90 focus-visible:outline-2 focus-visible:outline-brand"
+  "inline-flex h-11 items-center justify-center rounded-lg bg-brand px-4 text-sm font-semibold text-white transition-colors hover:bg-brand/90 focus-visible:outline-2 focus-visible:outline-brand-ink"
 const sectionLabel = "text-base font-semibold text-foreground"
 
 export function CaptainHome() {
@@ -462,7 +462,7 @@ function NextEvent({
         <div className="mt-4 flex flex-wrap items-center justify-between gap-3.5">
           <Link
             href={`/kapitany-dashboard?esemeny=${encodeURIComponent(event.id)}`}
-            className="-mx-2 flex min-h-11 items-center gap-2.5 rounded-lg px-2 transition-colors hover:bg-secondary/60 focus-visible:outline-2 focus-visible:outline-brand"
+            className="-mx-2 flex min-h-11 items-center gap-2.5 rounded-lg px-2 transition-colors hover:bg-secondary/60 focus-visible:outline-2 focus-visible:outline-brand-ink"
           >
             {shownPeople.length > 0 ? (
             <span className="flex items-center">
@@ -497,7 +497,7 @@ function NextEvent({
             event.linkedListing.pending > 0 ? (
               <Link
                 href={`/kapitany-dashboard?jelentkezok=${encodeURIComponent(event.linkedListing.id)}`}
-                className="inline-flex h-11 items-center justify-center rounded-lg bg-brand-orange px-4 text-sm font-semibold text-brand-orange-foreground transition-colors hover:bg-brand-orange/90 focus-visible:outline-2 focus-visible:outline-brand"
+                className="inline-flex h-11 items-center justify-center rounded-lg bg-brand-orange px-4 text-sm font-semibold text-brand-orange-foreground transition-colors hover:bg-brand-orange/90 focus-visible:outline-2 focus-visible:outline-brand-ink"
               >
                 {event.linkedListing.pending} új jelentkező
               </Link>
@@ -637,7 +637,7 @@ function BoatCard({ data, onboarding }: { data: CaptainHomeData; onboarding: boo
       <div className="px-5 pb-5 pt-4">
         <h2 id="captain-boat" className="text-lg font-bold">
           {/* A teljes kártya kattintható: a link a kártyára feszül. */}
-          <Link href="/kapitany-dashboard" className="after:absolute after:inset-0 after:rounded-2xl group-hover:text-brand-ink focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-brand">
+          <Link href="/kapitany-dashboard" className="after:absolute after:inset-0 after:rounded-2xl group-hover:text-brand-ink focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-brand-ink">
             {data.boat.name} <span aria-hidden="true" className="text-muted-foreground">→</span>
           </Link>
         </h2>

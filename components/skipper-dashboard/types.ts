@@ -86,6 +86,6 @@ export type TeamMember = {
 
 export const levelStyles: Record<Applicant["level"], string> = {
   Kezdő: "bg-secondary text-secondary-foreground",
-  Haladó: "border border-brand-tint-strong bg-brand-tint text-brand dark:border-brand-teal dark:bg-brand/30 dark:text-white",
+  Haladó: "border border-brand-line bg-brand-soft text-brand-ink",
   "Profi / Versenyző": "bg-primary text-primary-foreground",
 }

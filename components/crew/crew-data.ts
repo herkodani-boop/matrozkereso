@@ -48,7 +48,7 @@ type EventRow = {
 }
 
 const EVENTS_LIMIT = 40
-const BOAT_COLORS = ["#0e3f57", "#3e8fa8", "#e8833a", "#7a5cc2", "#2f8f5b"]
+const BOAT_COLORS = ["var(--brand-ink)", "#3e8fa8", "#e8833a", "#7a5cc2", "#2f8f5b"]
 
 export function boatColor(index: number) {
   return BOAT_COLORS[index % BOAT_COLORS.length]

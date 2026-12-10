@@ -12,9 +12,9 @@ import { hungarianArticle } from "@/lib/notifications"
 import { authorizedFetch, loadCrewPeople, type CrewTeam, type OtherBoatEvent, type PendingJoin, type ProfileGaps, type TeamInvitation } from "./crew-data"
 
 export const primaryButton =
-  "inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-lg bg-brand px-4 text-sm font-semibold text-white transition-colors hover:bg-brand/90 focus-visible:outline-2 focus-visible:outline-brand disabled:opacity-60"
+  "inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-lg bg-brand px-4 text-sm font-semibold text-white transition-colors hover:bg-brand/90 focus-visible:outline-2 focus-visible:outline-brand-ink disabled:opacity-60"
 export const secondaryButton =
-  "inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-lg border border-border bg-card px-4 text-sm font-semibold text-foreground transition-colors hover:bg-secondary focus-visible:outline-2 focus-visible:outline-brand disabled:opacity-60"
+  "inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-lg border border-border bg-card px-4 text-sm font-semibold text-foreground transition-colors hover:bg-secondary focus-visible:outline-2 focus-visible:outline-brand-ink disabled:opacity-60"
 export const compactPrimary = primaryButton.replace("h-11", "h-10").replace("px-4", "px-3.5")
 export const compactSecondary = secondaryButton.replace("h-11", "h-10").replace("px-4", "px-3.5")
 export const groupHeading = "flex items-center gap-2 border-b border-border/70 bg-secondary/50 px-5 py-3 text-sm font-semibold text-muted-foreground"

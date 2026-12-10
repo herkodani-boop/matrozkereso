@@ -74,9 +74,9 @@ const levelLabels: Record<Level, string> = {
 }
 
 const levelBadgeClasses: Record<Level, string> = {
-  kezdo: "bg-emerald-100 text-emerald-800",
-  halado: "bg-amber-100 text-amber-800",
-  profi: "bg-brand-tint text-brand",
+  kezdo: "bg-emerald-100 text-emerald-800 dark:bg-success-soft dark:text-success-ink",
+  halado: "bg-amber-100 text-amber-800 dark:bg-amber-400/15 dark:text-amber-200",
+  profi: "bg-brand-soft text-brand-ink",
 }
 
 // A jelentkezés hibái érthetően. A betelt és a saját hirdetés üzenetét (23514) az adatbázis magyarul adja.
@@ -88,8 +88,8 @@ function applyErrorMessage(error: { code?: string; message: string }) {
 }
 
 const applicationBadges = {
-  pending: { label: "Már jelentkeztem", className: "bg-emerald-100 text-emerald-800" },
-  accepted: { label: "Elfogadtak", className: "bg-emerald-600 text-white" },
+  pending: { label: "Már jelentkeztem", className: "bg-emerald-100 text-emerald-800 dark:bg-success-soft dark:text-success-ink" },
+  accepted: { label: "Elfogadtak", className: "bg-emerald-600 text-white dark:bg-emerald-700" },
   rejected: { label: "Most nem jött össze", className: "bg-secondary text-muted-foreground" },
 }
 
@@ -736,7 +736,7 @@ export function BrowseBoats() {
         {applyError ?? actionNotice ? (
           <p
             role={applyError ? "alert" : "status"}
-            className={`pointer-events-auto max-w-md rounded-xl px-4 py-3 text-sm font-medium text-white shadow-lg ${applyError ? "bg-destructive" : "bg-brand"}`}
+            className={`pointer-events-auto max-w-md rounded-xl px-4 py-3 text-sm font-medium text-white shadow-lg ${applyError ? "bg-red-600" : "bg-brand"}`}
           >
             {applyError ?? actionNotice}
           </p>
@@ -830,7 +830,7 @@ export function BoatCard({
         type="button"
         onClick={() => setDetailsOpen(true)}
         aria-label={`${listing.boatName} hirdetés részletei`}
-        className="relative block h-44 w-full shrink-0 overflow-hidden bg-brand-tint text-left"
+        className="relative block h-44 w-full shrink-0 overflow-hidden bg-brand-soft text-left"
       >
         <Image
           src={listing.image || "/placeholder.svg"}
@@ -859,7 +859,7 @@ export function BoatCard({
         </div>
 
         {isFull ? (
-          <Badge className="absolute right-3 top-3 border-0 bg-destructive text-destructive-foreground shadow-sm">
+          <Badge className="absolute right-3 top-3 border-0 bg-red-600 text-white shadow-sm">
             Betelt
           </Badge>
         ) : null}
@@ -875,7 +875,7 @@ export function BoatCard({
             className="flex items-center gap-1.5 font-medium text-card-foreground"
             aria-label={`Esemény: ${listing.event}`}
           >
-            <Flag className="h-3.5 w-3.5 shrink-0 text-brand" aria-hidden="true" />
+            <Flag className="h-3.5 w-3.5 shrink-0 text-brand-ink" aria-hidden="true" />
             <span className="truncate" aria-hidden="true">
               {listing.event}
             </span>
@@ -884,7 +884,7 @@ export function BoatCard({
             className="flex min-w-0 items-center gap-1.5 text-muted-foreground"
             aria-label={`Dátum: ${listing.date}`}
           >
-            <CalendarDays className="h-3.5 w-3.5 shrink-0 text-brand" aria-hidden="true" />
+            <CalendarDays className="h-3.5 w-3.5 shrink-0 text-brand-ink" aria-hidden="true" />
             <span className="shrink-0" aria-hidden="true">
               {listing.date}
             </span>
@@ -894,7 +894,7 @@ export function BoatCard({
               className="flex min-w-0 items-center gap-1.5 text-muted-foreground"
               aria-label={`Helyszín: ${listing.location}`}
             >
-              <MapPin className="h-3.5 w-3.5 shrink-0 text-brand" aria-hidden="true" />
+              <MapPin className="h-3.5 w-3.5 shrink-0 text-brand-ink" aria-hidden="true" />
               <span className="truncate" aria-hidden="true">
                 {listing.location}
               </span>
@@ -931,7 +931,7 @@ export function BoatCard({
         ) : null}
 
         {listing.isOwnListing ? (
-          <p className="mt-auto flex h-10 items-center justify-center gap-1.5 pt-1 text-sm font-medium text-brand">
+          <p className="mt-auto flex h-10 items-center justify-center gap-1.5 pt-1 text-sm font-medium text-brand-ink">
             <UserCheck className="h-4 w-4" aria-hidden="true" />
             Saját hirdetés
           </p>
@@ -940,7 +940,7 @@ export function BoatCard({
             <button
               type="button"
               onClick={() => setDetailsOpen(true)}
-              className="shrink-0 text-sm font-medium text-brand underline-offset-4 hover:underline"
+              className="shrink-0 text-sm font-medium text-brand-ink underline-offset-4 hover:underline"
             >
               Részletek
             </button>
@@ -1058,7 +1058,7 @@ function DetailLine({
 }) {
   return (
     <div className="flex items-start gap-2.5">
-      <Icon className="mt-0.5 h-4 w-4 shrink-0 text-brand" aria-hidden="true" />
+      <Icon className="mt-0.5 h-4 w-4 shrink-0 text-brand-ink" aria-hidden="true" />
       <div className="flex flex-col">
         <span className="text-xs uppercase tracking-wide text-muted-foreground">{label}</span>
         <span className="text-sm text-foreground">{value}</span>
@@ -1100,7 +1100,7 @@ function ListingDetailsDialog({
 
         <div className="min-h-0 flex-1 overflow-y-auto">
         {/* The photo spans the full modal width at its natural height, so the whole image is always visible. */}
-        <div className="relative w-full overflow-visible bg-brand-tint">
+        <div className="relative w-full overflow-visible bg-brand-soft">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={listing.image || "/placeholder.svg"}
@@ -1128,7 +1128,7 @@ function ListingDetailsDialog({
                 type="button"
                 onClick={onRequestReport}
                 aria-label={hasReported ? "Ezt a hirdetést már bejelentetted" : "Hirdetés jelentése"}
-                className={`group inline-flex h-7 w-7 items-center justify-start overflow-hidden rounded-lg border-0 bg-transparent p-0 text-black shadow-none transition-[width,background-color,color] duration-200 hover:bg-muted hover:text-foreground focus-visible:bg-muted focus-visible:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 ${
+                className={`group inline-flex h-7 w-7 items-center justify-start overflow-hidden rounded-lg border-0 bg-transparent p-0 text-black shadow-none dark:text-white transition-[width,background-color,color] duration-200 hover:bg-muted hover:text-foreground focus-visible:bg-muted focus-visible:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 ${
                   hasReported
                     ? "hover:w-[10rem] focus-visible:w-[10rem]"
                     : "hover:w-[6.5rem] focus-visible:w-[6.5rem]"
@@ -1163,19 +1163,19 @@ function ListingDetailsDialog({
           {isFull || listing.applied || listing.isOwnListing ? (
             <div className="mt-4 flex flex-wrap items-center gap-1.5">
               {listing.isOwnListing ? (
-                <Badge className="gap-1 border-0 bg-brand-tint text-brand">
+                <Badge className="gap-1 border-0 bg-brand-soft text-brand-ink">
                   <UserCheck className="h-3 w-3" aria-hidden="true" />
                   Saját hirdetés
                 </Badge>
               ) : null}
               {isFull ? (
-                <Badge className="border-0 bg-destructive text-destructive-foreground">Betelt</Badge>
+                <Badge className="border-0 bg-red-600 text-white">Betelt</Badge>
               ) : null}
               {listing.applied ? <ApplicationBadge status={listing.applicationStatus} /> : null}
             </div>
           ) : null}
 
-          <div className="mt-5 rounded-xl border border-brand-tint-strong bg-brand-tint p-3">
+          <div className="mt-5 rounded-xl border border-brand-line bg-brand-soft p-3">
             <div className="flex items-center gap-3">
               <span className="relative flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-brand text-sm font-semibold text-white ring-1 ring-border">
                 {listing.captainAvatar ? (
@@ -1316,8 +1316,8 @@ function ListingReportDialog({
       }}
     >
       <DialogContent className="max-w-md gap-0 overflow-hidden rounded-2xl p-0">
-        <DialogHeader className="gap-1 border-b border-brand-tint-strong bg-brand-tint px-6 py-5">
-          <DialogTitle className="text-lg font-bold text-brand">Hirdetés bejelentése</DialogTitle>
+        <DialogHeader className="gap-1 border-b border-brand-line bg-brand-soft px-6 py-5">
+          <DialogTitle className="text-lg font-bold text-brand-ink">Hirdetés bejelentése</DialogTitle>
           <DialogDescription>{listing.boatName} · {listing.event}</DialogDescription>
         </DialogHeader>
 
@@ -1442,8 +1442,8 @@ function ApplyDialog({
       }}
     >
       <DialogContent className="max-w-md gap-0 rounded-2xl p-0">
-        <DialogHeader className="gap-1 border-b border-brand-tint-strong bg-brand-tint px-6 py-5">
-          <DialogTitle className="text-lg font-bold text-brand">Jelentkezés – {listing.boatName}</DialogTitle>
+        <DialogHeader className="gap-1 border-b border-brand-line bg-brand-soft px-6 py-5">
+          <DialogTitle className="text-lg font-bold text-brand-ink">Jelentkezés – {listing.boatName}</DialogTitle>
           <DialogDescription>
             {listing.event} · {listing.date}
             {listing.location ? ` · ${listing.location}` : ""}

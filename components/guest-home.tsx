@@ -48,7 +48,7 @@ function CaptainShowcase({ onStart }: { onStart: () => void }) {
           <button
             type="button"
             onClick={onStart}
-            className="inline-flex h-12 items-center justify-center rounded-xl bg-brand px-6 font-bold text-white transition-colors hover:bg-brand/90 focus-visible:outline-2 focus-visible:outline-brand"
+            className="inline-flex h-12 items-center justify-center rounded-xl bg-brand px-6 font-bold text-white transition-colors hover:bg-brand/90 focus-visible:outline-2 focus-visible:outline-brand-ink"
           >
             Csapatot szervezek
           </button>

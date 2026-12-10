@@ -335,7 +335,7 @@ export function BoatRegistrationModal({
               <Label htmlFor="boat-photo">Hajó fotó (opcionális)</Label>
               <label
                 htmlFor="boat-photo"
-                className={`group relative flex cursor-pointer items-center justify-center overflow-hidden rounded-2xl border border-dashed border-border bg-secondary/40 text-center text-muted-foreground transition-colors hover:border-brand hover:text-brand ${currentPhotoUrl ? "aspect-[3/1] w-full" : "h-40"}`}
+                className={`group relative flex cursor-pointer items-center justify-center overflow-hidden rounded-2xl border border-dashed border-border bg-secondary/40 text-center text-muted-foreground transition-colors hover:border-brand hover:text-brand-ink ${currentPhotoUrl ? "aspect-[3/1] w-full" : "h-40"}`}
               >
                 {currentPhotoUrl ? (
                   // eslint-disable-next-line @next/next/no-img-element
@@ -384,7 +384,7 @@ export function BoatRegistrationModal({
                   type="button"
                   onClick={() => void handleRecropOriginal()}
                   disabled={isValidatingImage || isSaving}
-                  className="self-start text-sm font-medium text-brand underline-offset-4 hover:underline disabled:opacity-50"
+                  className="self-start text-sm font-medium text-brand-ink underline-offset-4 hover:underline disabled:opacity-50"
                 >
                   Kivágás módosítása az eredeti képen
                 </button>
@@ -494,16 +494,16 @@ export function BoatRegistrationModal({
                       key={option.value}
                       className={`flex cursor-pointer items-center gap-3 rounded-xl border px-4 py-3 text-sm font-medium transition-colors ${
                         active
-                          ? "border-brand bg-brand-tint text-foreground"
+                          ? "border-brand-ink bg-brand-soft text-foreground"
                           : "border-border bg-card text-foreground hover:border-brand/60"
                       }`}
                     >
                       <span
                         className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full border ${
-                          active ? "border-brand" : "border-muted-foreground"
+                          active ? "border-brand-ink" : "border-muted-foreground"
                         }`}
                       >
-                        {active ? <span className="h-2 w-2 rounded-full bg-brand" /> : null}
+                        {active ? <span className="h-2 w-2 rounded-full bg-brand-ink" /> : null}
                       </span>
                       <input
                         type="radio"

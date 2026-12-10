@@ -2024,7 +2024,7 @@ export function SkipperDashboard() {
         {/* SECTION A: Boat management */}
         <section className="mb-6" aria-label="Hajó kezelése">
           <div className="relative overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
-            <div className="relative aspect-[3/1] min-h-44 w-full overflow-hidden bg-brand-tint">
+            <div className="relative aspect-[3/1] min-h-44 w-full overflow-hidden bg-brand-soft">
              <Image
                 src={(boat?.image_url ?? PRIMARY_BOAT.image) || "/placeholder.svg"}
                 alt={`${(boat?.name ?? PRIMARY_BOAT.name)} vitorlás`}
@@ -2053,15 +2053,15 @@ export function SkipperDashboard() {
             </div>
             <div className="flex flex-wrap gap-x-6 gap-y-2 px-5 py-4 text-sm text-foreground">
               <span className="flex items-center gap-1.5">
-                <ShipWheel className="h-4 w-4 text-brand" aria-hidden="true" />
+                <ShipWheel className="h-4 w-4 text-brand-ink" aria-hidden="true" />
                 {boat?.type ?? PRIMARY_BOAT.type}
               </span>
               <span className="flex items-center gap-1.5">
-                <MapPin className="h-4 w-4 text-brand" aria-hidden="true" />
+                <MapPin className="h-4 w-4 text-brand-ink" aria-hidden="true" />
                 {boat?.harbor ?? PRIMARY_BOAT.harbor}
               </span>
               <span className="flex items-center gap-1.5">
-                <Users className="h-4 w-4 text-brand" aria-hidden="true" />
+                <Users className="h-4 w-4 text-brand-ink" aria-hidden="true" />
                 Max {boat?.max_crew_size ?? "—"} fő
               </span>
               <span className="flex items-center gap-1.5 text-muted-foreground">
@@ -2104,7 +2104,7 @@ export function SkipperDashboard() {
             aria-controls="dashboard-panel-team"
             tabIndex={activeDashboardTab === "team" ? 0 : -1}
             onClick={() => setActiveDashboardTab("team")}
-            className={`flex min-w-0 flex-col items-center justify-center gap-1 rounded-lg px-2 py-2 text-xs font-medium transition-colors sm:flex-row sm:gap-2 sm:px-4 sm:py-2.5 sm:text-sm ${activeDashboardTab === "team" ? "bg-card font-semibold text-brand shadow-[0_1px_3px_rgba(14,63,87,0.15),inset_0_-4px_0_0_var(--color-brand)]" : "text-muted-foreground hover:bg-secondary/60 hover:text-foreground"}`}
+            className={`flex min-w-0 flex-col items-center justify-center gap-1 rounded-lg px-2 py-2 text-xs font-medium transition-colors sm:flex-row sm:gap-2 sm:px-4 sm:py-2.5 sm:text-sm ${activeDashboardTab === "team" ? "bg-card font-semibold text-brand-ink shadow-[0_1px_3px_rgba(14,63,87,0.15),inset_0_-4px_0_0_var(--color-brand)]" : "text-muted-foreground hover:bg-secondary/60 hover:text-foreground"}`}
           >
             <Users className="h-4 w-4 shrink-0" aria-hidden="true" />
             <span className="whitespace-nowrap">Csapat</span>
@@ -2125,7 +2125,7 @@ export function SkipperDashboard() {
             aria-controls="dashboard-panel-events"
             tabIndex={activeDashboardTab === "events" ? 0 : -1}
             onClick={() => setActiveDashboardTab("events")}
-            className={`flex min-w-0 flex-col items-center justify-center gap-1 rounded-lg px-2 py-2 text-xs font-medium transition-colors sm:flex-row sm:gap-2 sm:px-4 sm:py-2.5 sm:text-sm ${activeDashboardTab === "events" ? "bg-card font-semibold text-brand shadow-[0_1px_3px_rgba(14,63,87,0.15),inset_0_-4px_0_0_var(--color-brand)]" : "text-muted-foreground hover:bg-secondary/60 hover:text-foreground"}`}
+            className={`flex min-w-0 flex-col items-center justify-center gap-1 rounded-lg px-2 py-2 text-xs font-medium transition-colors sm:flex-row sm:gap-2 sm:px-4 sm:py-2.5 sm:text-sm ${activeDashboardTab === "events" ? "bg-card font-semibold text-brand-ink shadow-[0_1px_3px_rgba(14,63,87,0.15),inset_0_-4px_0_0_var(--color-brand)]" : "text-muted-foreground hover:bg-secondary/60 hover:text-foreground"}`}
           >
             <CalendarDays className="h-4 w-4 shrink-0" aria-hidden="true" />
             <span className="whitespace-nowrap">Események</span>
@@ -2138,7 +2138,7 @@ export function SkipperDashboard() {
             aria-controls="dashboard-panel-listings"
             tabIndex={activeDashboardTab === "listings" ? 0 : -1}
             onClick={() => setActiveDashboardTab("listings")}
-            className={`flex min-w-0 flex-col items-center justify-center gap-1 rounded-lg px-2 py-2 text-xs font-medium transition-colors sm:flex-row sm:gap-2 sm:px-4 sm:py-2.5 sm:text-sm ${activeDashboardTab === "listings" ? "bg-card font-semibold text-brand shadow-[0_1px_3px_rgba(14,63,87,0.15),inset_0_-4px_0_0_var(--color-brand)]" : "text-muted-foreground hover:bg-secondary/60 hover:text-foreground"}`}
+            className={`flex min-w-0 flex-col items-center justify-center gap-1 rounded-lg px-2 py-2 text-xs font-medium transition-colors sm:flex-row sm:gap-2 sm:px-4 sm:py-2.5 sm:text-sm ${activeDashboardTab === "listings" ? "bg-card font-semibold text-brand-ink shadow-[0_1px_3px_rgba(14,63,87,0.15),inset_0_-4px_0_0_var(--color-brand)]" : "text-muted-foreground hover:bg-secondary/60 hover:text-foreground"}`}
           >
             <Anchor className="h-4 w-4 shrink-0" aria-hidden="true" />
             <span className="whitespace-nowrap">Hirdetések</span>
@@ -2161,8 +2161,8 @@ export function SkipperDashboard() {
         >
         <section className="mb-10" aria-labelledby="team-section">
           <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
-            <div className="flex items-center justify-between gap-3 border-b border-brand-tint-strong bg-brand-tint px-5 py-3">
-              <h2 id="team-section" className="text-base font-semibold text-brand">
+            <div className="flex items-center justify-between gap-3 border-b border-brand-line bg-brand-soft px-5 py-3">
+              <h2 id="team-section" className="text-base font-semibold text-brand-ink">
                 Csapat <span className="font-normal text-muted-foreground">· {activeCrewCount + 1} fő</span>
               </h2>
               <Button
@@ -2283,7 +2283,7 @@ export function SkipperDashboard() {
                                     setActionError(null)
                                     setProfileTarget({ userId: member.userId, name: member.name, avatar: member.avatar })
                                   }}
-                                  className="truncate rounded text-left text-base font-semibold text-foreground underline-offset-2 outline-none hover:text-brand hover:underline focus-visible:ring-2 focus-visible:ring-brand"
+                                  className="truncate rounded text-left text-base font-semibold text-foreground underline-offset-2 outline-none hover:text-brand-ink hover:underline focus-visible:ring-2 focus-visible:ring-brand-ink"
                                 >
                                   {member.name}
                                 </button>
@@ -2291,11 +2291,11 @@ export function SkipperDashboard() {
                                 <p className="truncate text-base font-semibold text-foreground">{member.name}</p>
                               )}
                               {member.status !== "active" ? (
-                                <Badge className="border-0 bg-amber-100 text-amber-900 hover:bg-amber-100">Meghívó elküldve</Badge>
+                                <Badge className="border-0 bg-amber-100 text-amber-900 dark:bg-amber-400/15 dark:text-amber-200">Meghívó elküldve</Badge>
                               ) : member.id === "captain" ? (
                                 <Badge className="border-0 bg-brand text-white hover:bg-brand">Kapitány</Badge>
                               ) : member.role && member.role !== "Csapattag" ? (
-                                <Badge className="border-0 bg-emerald-100 text-emerald-800 hover:bg-emerald-100">{member.role}</Badge>
+                                <Badge className="border-0 bg-emerald-100 text-emerald-800 dark:bg-success-soft dark:text-success-ink">{member.role}</Badge>
                               ) : null}
                             </div>
                             <div className="mt-0.5 flex flex-wrap items-center gap-x-4 gap-y-0.5 text-sm text-muted-foreground">
@@ -2303,7 +2303,7 @@ export function SkipperDashboard() {
                               {member.status === "active" && member.phone ? (
                                 <a
                                   href={`tel:${member.phone.replace(/\s/g, "")}`}
-                                  className="inline-flex items-center gap-1 transition-colors hover:text-brand"
+                                  className="inline-flex items-center gap-1 transition-colors hover:text-brand-ink"
                                   aria-label={`${member.name} telefonszáma: ${member.phone}`}
                                 >
                                   <Phone className="h-3.5 w-3.5" aria-hidden="true" />
@@ -2319,7 +2319,7 @@ export function SkipperDashboard() {
                                 type="button"
                                 variant="outline"
                                 size="sm"
-                                className="h-9 border-brand/40 px-3 text-sm font-medium text-brand hover:bg-brand-tint hover:text-brand"
+                                className="h-9 border-brand/40 px-3 text-sm font-medium text-brand-ink hover:bg-brand-soft hover:text-brand-ink"
                                 disabled={resendingEmail !== null}
                                 onClick={() => void resendInvitation(member)}
                               >
@@ -2376,7 +2376,7 @@ export function SkipperDashboard() {
                               setActionError(null)
                               setProfileTarget({ userId: member.userId, name: member.name, avatar: member.avatar })
                             }}
-                            className="block max-w-full truncate rounded text-left text-sm font-medium text-foreground underline-offset-2 outline-none hover:text-brand hover:underline focus-visible:ring-2 focus-visible:ring-brand"
+                            className="block max-w-full truncate rounded text-left text-sm font-medium text-foreground underline-offset-2 outline-none hover:text-brand-ink hover:underline focus-visible:ring-2 focus-visible:ring-brand-ink"
                           >
                             {member.name}
                           </button>
@@ -2386,7 +2386,7 @@ export function SkipperDashboard() {
                           type="button"
                           variant="outline"
                           size="sm"
-                          className="h-9 shrink-0 border-brand/40 px-3 text-sm font-medium text-brand hover:bg-brand-tint hover:text-brand"
+                          className="h-9 shrink-0 border-brand/40 px-3 text-sm font-medium text-brand-ink hover:bg-brand-soft hover:text-brand-ink"
                           disabled={reactivatingMemberId !== null}
                           onClick={() => void reactivateFormerMember(member.id)}
                         >
@@ -2409,8 +2409,8 @@ export function SkipperDashboard() {
         >
         <section className="mb-10" aria-labelledby="events">
           <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
-            <div className="flex items-center justify-between gap-3 border-b border-brand-tint-strong bg-brand-tint px-5 py-3">
-              <h2 id="events" className="text-base font-semibold text-brand">
+            <div className="flex items-center justify-between gap-3 border-b border-brand-line bg-brand-soft px-5 py-3">
+              <h2 id="events" className="text-base font-semibold text-brand-ink">
                 Események <span className="font-normal text-muted-foreground">· {events.filter((event) => (event.endDate || event.startDate) >= getTodayKey()).length}</span>
               </h2>
             <Button
@@ -2442,7 +2442,7 @@ export function SkipperDashboard() {
             ) : null}
             {events.length === 0 && pastEventsTotal === 0 && !eventsLoadError ? (
               <div className="flex flex-col items-center gap-4 px-6 py-12 text-center">
-                <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-brand-tint text-brand ring-1 ring-brand-tint-strong">
+                <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-brand-soft text-brand-ink ring-1 ring-brand-line">
                   <CalendarDays className="h-6 w-6" aria-hidden="true" />
                 </div>
                 <div className="space-y-2">
@@ -2491,22 +2491,22 @@ export function SkipperDashboard() {
                       <div
                         key={event.id}
                         className={`border-b border-border/70 border-l-4 last:border-b-0 ${past ? "opacity-70" : ""} ${
-                          isExpanded ? "border-l-brand bg-brand-tint dark:bg-brand/20" : "border-l-transparent"
+                          isExpanded ? "border-l-brand bg-brand-soft" : "border-l-transparent"
                         }`}
                       >
-                        <div className={`flex items-center pr-3 transition-colors ${isExpanded ? "bg-white dark:bg-card" : "hover:bg-secondary/40"}`}>
+                        <div className={`flex items-center pr-3 transition-colors ${isExpanded ? "bg-card" : "hover:bg-secondary/40"}`}>
                         <button
                           type="button"
                           aria-expanded={isExpanded}
                           onClick={() => setExpandedEventId((prev) => (prev === event.id ? null : event.id))}
-                          className="flex min-w-0 flex-1 items-center gap-3 py-4 pl-4 text-left outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand"
+                          className="flex min-w-0 flex-1 items-center gap-3 py-4 pl-4 text-left outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-ink"
                         >
                           <div className="min-w-0 flex-1">
                             <div className="flex flex-wrap items-center gap-2">
                               <span className="truncate text-base font-semibold text-foreground">{event.title}</span>
                               <Badge className={getEventTypeBadgeClass(event.type)}>{event.type}</Badge>
                               {hasActiveListing ? (
-                                <Badge className="gap-1.5 border-0 bg-emerald-100 text-emerald-800 hover:bg-emerald-100" title="Aktív hirdetés fut az eseményre">
+                                <Badge className="gap-1.5 border-0 bg-emerald-100 text-emerald-800 dark:bg-success-soft dark:text-success-ink" title="Aktív hirdetés fut az eseményre">
                                   <span className="relative flex h-2 w-2" aria-hidden="true">
                                     <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-500 opacity-60" />
                                     <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-600" />
@@ -2517,7 +2517,7 @@ export function SkipperDashboard() {
                             </div>
                             <p className="mt-1 text-sm text-muted-foreground">
                               {event.date}{meeting ? <> · <span className="font-semibold text-foreground">találkozó {meeting}</span></> : null} · {event.location}
-                              {relativeLabel ? <span className="ml-2 font-semibold text-[#2c7089]">{relativeLabel}</span> : null}
+                              {relativeLabel ? <span className="ml-2 font-semibold text-[#2c7089] dark:text-brand-ink">{relativeLabel}</span> : null}
                             </p>
                           </div>
                           <span className="hidden shrink-0 items-center gap-1.5 text-sm font-medium text-foreground/70 sm:inline-flex">
@@ -2525,7 +2525,7 @@ export function SkipperDashboard() {
                             {roster.length > 0 ? `${counts.confirmed} / ${roster.length}` : counts.confirmed} részt vesz
                           </span>
                           <ChevronDown
-                            className={`h-6 w-6 shrink-0 text-foreground/70 transition-transform ${isExpanded ? "rotate-180 text-brand" : ""}`}
+                            className={`h-6 w-6 shrink-0 text-foreground/70 transition-transform ${isExpanded ? "rotate-180 text-brand-ink" : ""}`}
                             aria-hidden="true"
                           />
                         </button>
@@ -2535,7 +2535,7 @@ export function SkipperDashboard() {
                             title="Esemény szerkesztése"
                             aria-label={`Esemény szerkesztése: ${event.title}`}
                             onClick={() => openEditEventModal(event)}
-                            className="ml-2 flex h-10 w-10 shrink-0 items-center justify-center rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-brand text-foreground/80 transition-colors hover:bg-brand-tint hover:text-brand"
+                            className="ml-2 flex h-10 w-10 shrink-0 items-center justify-center rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-brand-ink text-foreground/80 transition-colors hover:bg-brand-soft hover:text-brand-ink"
                           >
                             <PencilLine className="h-4 w-4" aria-hidden="true" />
                           </button>
@@ -2543,7 +2543,7 @@ export function SkipperDashboard() {
                         </div>
 
                         {isExpanded ? (
-                          <div className="border-t border-brand-tint-strong px-5 pb-5 pt-5">
+                          <div className="border-t border-brand-line px-5 pb-5 pt-5">
                             {hasNotes ? (
                               <div className="mb-6 max-w-2xl">
                                 <p className="mb-1 text-sm font-semibold text-foreground">Megjegyzés</p>
@@ -2567,9 +2567,9 @@ export function SkipperDashboard() {
                                   const isCaptainParticipant = person.id === user?.id
                                   const isListingOrigin = !isCaptainParticipant && person.source === "listing"
                                   const options = [
-                                    { value: "confirmed", label: "Részt vesz", active: "border-emerald-600 bg-emerald-600 text-white", hover: "hover:border-emerald-500 hover:bg-emerald-50 hover:text-emerald-800" },
-                                    { value: "unset", label: "Nem döntött", active: "border-slate-500 bg-slate-500 text-white", hover: "hover:border-slate-400 hover:bg-slate-50 hover:text-slate-800" },
-                                    { value: "declined", label: "Nem vesz részt", active: "border-rose-600 bg-rose-600 text-white", hover: "hover:border-rose-400 hover:bg-rose-50 hover:text-rose-800" },
+                                    { value: "confirmed", label: "Részt vesz", active: "border-emerald-600 bg-emerald-600 text-white dark:border-emerald-700 dark:bg-emerald-700", hover: "hover:border-emerald-500 hover:bg-emerald-50 hover:text-emerald-800 dark:hover:bg-success-soft dark:hover:text-success-ink" },
+                                    { value: "unset", label: "Nem döntött", active: "border-slate-500 bg-slate-500 text-white", hover: "hover:border-slate-400 hover:bg-slate-50 hover:text-slate-800 dark:hover:bg-secondary dark:hover:text-foreground" },
+                                    { value: "declined", label: "Nem vesz részt", active: "border-rose-600 bg-rose-600 text-white", hover: "hover:border-rose-400 hover:bg-rose-50 hover:text-rose-800 dark:hover:bg-rose-400/15 dark:hover:text-rose-200" },
                                   ] as const
 
                                   return (
@@ -2595,7 +2595,7 @@ export function SkipperDashboard() {
                                               setActionError(null)
                                               setProfileTarget({ userId: person.id, name: person.name, avatar: person.avatar })
                                             }}
-                                            className="block max-w-full truncate rounded text-left text-sm font-medium text-foreground underline-offset-2 outline-none hover:text-brand hover:underline focus-visible:ring-2 focus-visible:ring-brand"
+                                            className="block max-w-full truncate rounded text-left text-sm font-medium text-foreground underline-offset-2 outline-none hover:text-brand-ink hover:underline focus-visible:ring-2 focus-visible:ring-brand-ink"
                                           >
                                             {person.name}
                                           </button>
@@ -2667,7 +2667,7 @@ export function SkipperDashboard() {
                                 <Button
                                   type="button"
                                   variant="outline"
-                                  className="h-10 border-brand/40 font-semibold text-brand hover:bg-brand-tint hover:text-brand"
+                                  className="h-10 border-brand/40 font-semibold text-brand-ink hover:bg-brand-soft hover:text-brand-ink"
                                   onClick={() => {
                                     selectListingForApplicants(relatedListing.id)
                                     setActiveDashboardTab("listings")
@@ -2681,7 +2681,7 @@ export function SkipperDashboard() {
                                 <Button
                                   type="button"
                                   variant="outline"
-                                  className="h-10 border-brand/40 font-semibold text-brand hover:bg-brand-tint hover:text-brand"
+                                  className="h-10 border-brand/40 font-semibold text-brand-ink hover:bg-brand-soft hover:text-brand-ink"
                                   onClick={() => openListingModalFromEvent(event)}
                                 >
                                   Hirdetés feladása
@@ -2732,7 +2732,7 @@ export function SkipperDashboard() {
                                   <Button
                                     type="button"
                                     variant="outline"
-                                    className="h-9 border-brand/40 font-medium text-brand hover:bg-brand-tint hover:text-brand"
+                                    className="h-9 border-brand/40 font-medium text-brand-ink hover:bg-brand-soft hover:text-brand-ink"
                                     disabled={pastEventsLoading}
                                     onClick={() => void loadPastEvents()}
                                   >
@@ -2762,8 +2762,8 @@ export function SkipperDashboard() {
         >
           <section className="mb-10" aria-labelledby="active-listings">
             <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
-            <div className="flex items-center justify-between gap-3 border-b border-brand-tint-strong bg-brand-tint px-5 py-3">
-              <h2 id="active-listings" className="text-base font-semibold text-brand">
+            <div className="flex items-center justify-between gap-3 border-b border-brand-line bg-brand-soft px-5 py-3">
+              <h2 id="active-listings" className="text-base font-semibold text-brand-ink">
                 Hirdetéseim <span className="font-normal text-muted-foreground">· {listings.filter((listing) => listing.isActive && !listing.isHistorical).length}</span>
               </h2>
               <Button
@@ -2777,7 +2777,7 @@ export function SkipperDashboard() {
             </div>
             <div>
             {pendingCountsError ? (
-              <div role="alert" className="m-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-950">
+              <div role="alert" className="m-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-950 dark:border-amber-400/30 dark:bg-amber-400/10 dark:text-amber-200">
                 <span>{pendingCountsError}</span>
                 <Button
                   type="button"
@@ -2847,18 +2847,18 @@ export function SkipperDashboard() {
                   <div
                     key={listing.id}
                     className={`border-b border-border/70 border-l-4 last:border-b-0 ${
-                      isActive ? "border-l-brand bg-brand-tint" : "border-l-transparent"
+                      isActive ? "border-l-brand bg-brand-soft" : "border-l-transparent"
                     } ${listing.isHistorical || !listing.isActive ? "opacity-80" : ""}`}
                   >
-                  <div className={`flex items-center pr-3 transition-colors ${isActive ? "bg-white" : "hover:bg-secondary/40"}`}>
+                  <div className={`flex items-center pr-3 transition-colors ${isActive ? "bg-card" : "hover:bg-secondary/40"}`}>
                     <button
                       type="button"
                       aria-expanded={isActive}
                       onClick={() => toggleListing(listing.id)}
-                      className="flex min-w-0 flex-1 items-center gap-4 py-4 pl-5 text-left outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand"
+                      className="flex min-w-0 flex-1 items-center gap-4 py-4 pl-5 text-left outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-ink"
                     >
                       <ChevronDown
-                        className={`h-5 w-5 shrink-0 transition-transform ${isActive ? "text-brand" : "-rotate-90 text-foreground/60"}`}
+                        className={`h-5 w-5 shrink-0 transition-transform ${isActive ? "text-brand-ink" : "-rotate-90 text-foreground/60"}`}
                         aria-hidden="true"
                       />
                       <div className="min-w-0 flex-1">
@@ -2867,7 +2867,7 @@ export function SkipperDashboard() {
                           {!listing.isActive ? (
                             <Badge className="border-0 bg-secondary text-secondary-foreground hover:bg-secondary">Lezárt</Badge>
                           ) : listing.isHistorical ? (
-                            <Badge className="border-0 bg-amber-100 text-amber-800 hover:bg-amber-100">Lejárt</Badge>
+                            <Badge className="border-0 bg-amber-100 text-amber-800 dark:bg-amber-400/15 dark:text-amber-200">Lejárt</Badge>
                           ) : null}
                           {listing.positions.map((position) => (
                             <Badge key={position} className="border-0 bg-secondary text-secondary-foreground hover:bg-secondary">{position}</Badge>
@@ -2891,7 +2891,7 @@ export function SkipperDashboard() {
                         title="Lezárás: új jelentkezés nem érkezhet, a hirdetés a korábbiak között marad"
                         disabled={listingMutatingId !== null || applicantMutationRef.current.size > 0}
                         onClick={() => setConfirmArchiveId(listing.id)}
-                        className="ml-3 flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-lg px-2.5 text-sm font-medium text-foreground/80 outline-none transition-colors hover:bg-brand-tint hover:text-brand focus-visible:ring-2 focus-visible:ring-brand disabled:cursor-not-allowed disabled:opacity-40"
+                        className="ml-3 flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-lg px-2.5 text-sm font-medium text-foreground/80 outline-none transition-colors hover:bg-brand-soft hover:text-brand-ink focus-visible:ring-2 focus-visible:ring-brand-ink disabled:cursor-not-allowed disabled:opacity-40"
                       >
                         <Archive className="h-4 w-4" aria-hidden="true" />
                         <span className="hidden sm:inline">Lezárás</span>
@@ -2903,15 +2903,15 @@ export function SkipperDashboard() {
                       title="Törlés: a hirdetés a dashboardról is eltűnik"
                       disabled={listingMutatingId !== null || applicantMutationRef.current.size > 0}
                       onClick={() => setConfirmDeleteId(listing.id)}
-                      className="ml-3 flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-foreground/80 outline-none transition-colors hover:bg-destructive/10 hover:text-destructive focus-visible:ring-2 focus-visible:ring-brand disabled:cursor-not-allowed disabled:opacity-40"
+                      className="ml-3 flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-foreground/80 outline-none transition-colors hover:bg-destructive/10 hover:text-destructive focus-visible:ring-2 focus-visible:ring-brand-ink disabled:cursor-not-allowed disabled:opacity-40"
                     >
                       <Trash2 className="h-4 w-4" aria-hidden="true" />
                     </button>
                   </div>
                   {isActive ? (
-                    <div className="border-t border-brand-tint-strong px-5 py-3">
+                    <div className="border-t border-brand-line px-5 py-3">
                       {selected.isHistorical ? (
-                        <p role="status" className="mb-3 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+                        <p role="status" className="mb-3 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:border-amber-400/30 dark:bg-amber-400/10 dark:text-amber-200">
                           Ez a hirdetés lezárt vagy lejárt. A jelentkezések megmaradnak megtekintésre, de új döntést már nem lehet rögzíteni.
                         </p>
                       ) : null}
@@ -2933,10 +2933,10 @@ export function SkipperDashboard() {
                                   setApplicantFilter(key)
                                   setApplicantLimit(APPLICANT_PAGE_SIZE)
                                 }}
-                                className={`rounded-full px-3 py-1.5 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-brand ${
+                                className={`rounded-full px-3 py-1.5 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-brand-ink ${
                                   activeApplicantFilter === key
                                     ? "bg-brand text-white"
-                                    : "bg-white text-foreground/80 hover:bg-white/70"
+                                    : "bg-card text-foreground/80 hover:bg-card/70"
                                 }`}
                               >
                                 {label} ·{" "}
@@ -2952,7 +2952,7 @@ export function SkipperDashboard() {
                                 type="checkbox"
                                 checked={shareContactOnAccept}
                                 onChange={(event) => updateShareContactOnAccept(event.target.checked)}
-                                className="h-4 w-4 accent-[var(--color-brand)]"
+                                className="h-4 w-4 accent-brand-ink"
                               />
                               Elfogadáskor az elérhetőségeimet is megosztom
                             </label>
@@ -2967,7 +2967,7 @@ export function SkipperDashboard() {
                               }}
                               placeholder="Keresés névre"
                               aria-label="Jelentkező keresése névre"
-                              className="ml-auto h-9 w-full rounded-lg border border-border bg-white px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-brand sm:w-56"
+                              className="ml-auto h-9 w-full rounded-lg border border-border bg-card px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-brand-ink sm:w-56"
                             />
                           ) : null}
                         </div>
@@ -3013,7 +3013,7 @@ export function SkipperDashboard() {
                           onClick={() => setPhotoPreview({ src: applicant.avatar || "/placeholder.svg", name: applicant.name })}
                           aria-label={`Profilkép megnyitása: ${applicant.name}`}
                           title="Profilkép megnyitása"
-                          className="relative h-14 w-14 shrink-0 overflow-hidden rounded-xl ring-1 ring-border transition-shadow hover:ring-2 hover:ring-brand focus-visible:outline-2 focus-visible:outline-brand"
+                          className="relative h-14 w-14 shrink-0 overflow-hidden rounded-xl ring-1 ring-border transition-shadow hover:ring-2 hover:ring-brand focus-visible:outline-2 focus-visible:outline-brand-ink"
                         >
                           <Image
                             src={applicant.avatar || "/placeholder.svg"}
@@ -3045,7 +3045,7 @@ export function SkipperDashboard() {
                             title={shareContactOnAccept
                               ? "Elfogadás: látni fogjátok egymás elérhetőségét"
                               : "Elfogadás: látni fogod az elérhetőségét"}
-                            className="bg-emerald-600! text-white! hover:bg-emerald-700!"
+                            className="bg-emerald-600! text-white! hover:bg-emerald-700! dark:bg-emerald-700!"
                           >
                             <Check className="h-4 w-4" aria-hidden="true" />
                             Elfogadás
@@ -3069,10 +3069,10 @@ export function SkipperDashboard() {
                           <Badge
                             className={
                               status === "accepted"
-                                ? "border-0 bg-emerald-600 text-white hover:bg-emerald-600"
+                                ? "border-0 bg-emerald-600 text-white dark:bg-emerald-700"
                                 : status === "pending"
-                                  ? "border-0 bg-amber-100 text-amber-900 hover:bg-amber-100"
-                                  : "border-0 bg-rose-100 text-rose-800 hover:bg-rose-100"
+                                  ? "border-0 bg-amber-100 text-amber-900 dark:bg-amber-400/15 dark:text-amber-200"
+                                  : "border-0 bg-rose-100 text-rose-800 dark:bg-rose-400/15 dark:text-rose-200"
                             }
                           >
                             {status === "pending" ? (
@@ -3125,27 +3125,27 @@ export function SkipperDashboard() {
                       ) : null}
                       <div className="mt-3 pl-[66px]">
                       {status === "accepted" && (
-                      <div className="overflow-hidden rounded-lg bg-white/70">
+                      <div className="overflow-hidden rounded-lg bg-card/70">
                         <div className="p-3">
                           <div className="flex flex-wrap items-center gap-2">
                             <a
                               href={`tel:${applicant.phone.replace(/\s/g, "")}`}
-                              className="inline-flex min-w-0 items-center gap-2 text-sm text-foreground underline-offset-2 transition-colors hover:text-emerald-800 hover:underline"
+                              className="inline-flex min-w-0 items-center gap-2 text-sm text-foreground underline-offset-2 transition-colors hover:text-emerald-800 hover:underline dark:hover:text-success-ink"
                             >
-                              <Phone className="h-4 w-4 shrink-0 text-emerald-700" aria-hidden="true" />
+                              <Phone className="h-4 w-4 shrink-0 text-emerald-700 dark:text-success-ink" aria-hidden="true" />
                               <span className="truncate">{applicant.phone}</span>
                             </a>
                             <a
                               href={`mailto:${applicant.email}`}
-                              className="inline-flex min-w-0 items-center gap-2 text-sm text-foreground underline-offset-2 transition-colors hover:text-emerald-800 hover:underline"
+                              className="inline-flex min-w-0 items-center gap-2 text-sm text-foreground underline-offset-2 transition-colors hover:text-emerald-800 hover:underline dark:hover:text-success-ink"
                             >
-                              <Mail className="h-4 w-4 shrink-0 text-emerald-700" aria-hidden="true" />
+                              <Mail className="h-4 w-4 shrink-0 text-emerald-700 dark:text-success-ink" aria-hidden="true" />
                               <span className="truncate">{applicant.email}</span>
                             </a>
                           </div>
                           <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-border/70 pt-3">
                             {applicant.contactShared ? (
-                              <span className="inline-flex h-9 items-center gap-1.5 text-sm font-medium text-emerald-800">
+                              <span className="inline-flex h-9 items-center gap-1.5 text-sm font-medium text-emerald-800 dark:text-success-ink">
                                 <Check className="h-4 w-4 shrink-0" aria-hidden="true" />
                                 Elérhetőségeid megosztva
                               </span>
@@ -3178,7 +3178,7 @@ export function SkipperDashboard() {
                               }`}
                             >
                               {applicantTeamStatus ? (
-                                <Check className="mr-2 h-4 w-4 shrink-0 text-emerald-700" aria-hidden="true" />
+                                <Check className="mr-2 h-4 w-4 shrink-0 text-emerald-700 dark:text-success-ink" aria-hidden="true" />
                               ) : (
                                 <Users className="mr-2 h-4 w-4 shrink-0" aria-hidden="true" />
                               )}
@@ -3200,7 +3200,7 @@ export function SkipperDashboard() {
                                 className="h-9 px-3 disabled:opacity-100"
                               >
                                 {isAlreadyInEvent ? (
-                                  <Check className="mr-2 h-4 w-4 shrink-0 text-emerald-700" aria-hidden="true" />
+                                  <Check className="mr-2 h-4 w-4 shrink-0 text-emerald-700 dark:text-success-ink" aria-hidden="true" />
                                 ) : (
                                   <CalendarDays className="mr-2 h-4 w-4 shrink-0" aria-hidden="true" />
                                 )}
@@ -3218,7 +3218,7 @@ export function SkipperDashboard() {
                         <Button
                           type="button"
                           variant="outline"
-                          className="mt-3 w-full bg-white"
+                          className="mt-3 w-full bg-card"
                           onClick={() => setApplicantLimit((limit) => limit + APPLICANT_PAGE_SIZE)}
                         >
                           További jelentkezők ({filteredApplicants.length - visibleApplicants.length})
@@ -3344,9 +3344,9 @@ export function SkipperDashboard() {
               .sort((first, second) => second.startDate.localeCompare(first.startDate))
               .slice(0, 5)
             const statusLabels = {
-              confirmed: { label: "Részt vesz", className: "text-emerald-700" },
+              confirmed: { label: "Részt vesz", className: "text-emerald-700 dark:text-success-ink" },
               pending: { label: "Nem döntött", className: "text-muted-foreground" },
-              declined: { label: "Nem vesz részt", className: "text-rose-700" },
+              declined: { label: "Nem vesz részt", className: "text-rose-700 dark:text-rose-300" },
               unset: { label: "Nem döntött", className: "text-muted-foreground" },
             } as const
             const renderParticipation = (event: EventItem, showStatus: boolean) => {
@@ -3365,8 +3365,8 @@ export function SkipperDashboard() {
             }
             return (
               <div>
-                <div className="flex items-center gap-4 border-b border-brand-tint-strong bg-brand-tint px-6 py-5">
-                  <span className="relative h-16 w-16 shrink-0 overflow-hidden rounded-full ring-2 ring-white">
+                <div className="flex items-center gap-4 border-b border-brand-line bg-brand-soft px-6 py-5">
+                  <span className="relative h-16 w-16 shrink-0 overflow-hidden rounded-full ring-2 ring-card">
                     <Image
                       src={resolveAvatarUrl(row) !== "/placeholder.svg" ? resolveAvatarUrl(row) : profileTarget.avatar || "/placeholder.svg"}
                       alt={name}
@@ -3376,19 +3376,19 @@ export function SkipperDashboard() {
                     />
                   </span>
                   <DialogHeader className="min-w-0 gap-1">
-                    <DialogTitle className="truncate text-xl font-bold tracking-tight text-brand">{name}</DialogTitle>
+                    <DialogTitle className="truncate text-xl font-bold tracking-tight text-brand-ink">{name}</DialogTitle>
                     <DialogDescription className="sr-only">Felhasználói profil és kapcsolattartási adatok</DialogDescription>
                     <div className="flex flex-wrap items-center gap-2">
                         {isCaptainProfile ? (
                           <Badge className="border-0 bg-brand text-white">Kapitány</Badge>
                         ) : isActiveTeamMember ? (
-                          <Badge className="border-0 bg-emerald-600 text-white">{teamMember?.role || "Csapattag"}</Badge>
+                          <Badge className="border-0 bg-emerald-600 text-white dark:bg-emerald-700">{teamMember?.role || "Csapattag"}</Badge>
                         ) : teamMember ? (
-                          <Badge className="border-0 bg-amber-100 text-amber-900">Meghívva</Badge>
+                          <Badge className="border-0 bg-amber-100 text-amber-900 dark:bg-amber-400/15 dark:text-amber-200">Meghívva</Badge>
                         ) : (
                           <Badge variant="outline">Nem csapattag</Badge>
                         )}
-                        {level ? <Badge className="border-0 bg-white text-brand">{level}</Badge> : null}
+                        {level ? <Badge className="border-0 bg-card text-brand-ink">{level}</Badge> : null}
                         {age ? <span className="text-xs text-muted-foreground">{age} éves</span> : null}
                     </div>
                   </DialogHeader>
@@ -3406,13 +3406,13 @@ export function SkipperDashboard() {
                         <p className="mb-2 text-sm font-semibold text-foreground">Kapcsolat</p>
                         <div className="space-y-1.5 text-sm">
                           {email ? (
-                            <a href={`mailto:${email}`} className="flex items-center gap-2 text-foreground/80 hover:text-brand hover:underline">
+                            <a href={`mailto:${email}`} className="flex items-center gap-2 text-foreground/80 hover:text-brand-ink hover:underline">
                               <Mail className="h-4 w-4 shrink-0" aria-hidden="true" />
                               <span className="truncate">{email}</span>
                             </a>
                           ) : null}
                           {phone ? (
-                            <a href={`tel:${phone}`} className="flex items-center gap-2 text-foreground/80 hover:text-brand hover:underline">
+                            <a href={`tel:${phone}`} className="flex items-center gap-2 text-foreground/80 hover:text-brand-ink hover:underline">
                               <Phone className="h-4 w-4 shrink-0" aria-hidden="true" />
                               {phone}
                             </a>
@@ -3702,7 +3702,7 @@ export function SkipperDashboard() {
                 Mégse
               </Button>
               <Button
-                className="flex-1 bg-destructive! text-white! hover:bg-destructive/90!"
+                className="flex-1 bg-red-600! text-white! hover:bg-red-600/90!"
                 disabled={!!deletingId}
                 onClick={() => confirmDeleteId && void deleteListing(confirmDeleteId)}
               >
@@ -3739,7 +3739,7 @@ export function SkipperDashboard() {
                 Mégse
               </Button>
               <Button
-                className="flex-1 bg-destructive! text-white! hover:bg-destructive/90!"
+                className="flex-1 bg-red-600! text-white! hover:bg-red-600/90!"
                 disabled={removingTeamMemberId !== null}
                 onClick={confirmRemoveTeamMember}
               >
@@ -3794,7 +3794,7 @@ export function SkipperDashboard() {
                     className="h-11 w-full justify-start gap-2"
                     onClick={() => setIsRaceCalendarOpen(true)}
                   >
-                    <Trophy className="h-4 w-4 shrink-0 text-brand" aria-hidden="true" />
+                    <Trophy className="h-4 w-4 shrink-0 text-brand-ink" aria-hidden="true" />
                     {selectedCalendarRace ? "Másik verseny választása a versenynaptárból" : "Kiválasztás a szövetségi versenynaptárból"}
                   </Button>
                   {selectedCalendarRace ? (
@@ -3879,7 +3879,7 @@ export function SkipperDashboard() {
                       endDate: event.target.checked ? "" : prev.endDate,
                     }))
                   }
-                  className="h-4 w-4 rounded border-border text-brand focus:ring-brand"
+                  className="h-4 w-4 rounded border-border text-brand-ink focus:ring-brand-ink"
                 />
                 <Label htmlFor="event-one-day" className="cursor-pointer text-sm text-foreground">
                   Egynapos esemény
@@ -3910,7 +3910,7 @@ export function SkipperDashboard() {
                   onChange={(event) => setNewEventForm((prev) => ({ ...prev, notes: event.target.value }))}
                   placeholder="Pl. Mellényt és száraz ruhát hozzatok."
                   rows={4}
-                  className="w-full rounded-xl border border-border bg-background px-3 py-2 text-sm text-foreground outline-none focus:border-brand"
+                  className="w-full rounded-xl border border-border bg-background px-3 py-2 text-sm text-foreground outline-none focus:border-brand-ink"
                 />
               </div>
               {activeCrewCount > 0 ? (
@@ -4044,7 +4044,7 @@ export function SkipperDashboard() {
                       endDate: event.target.checked ? "" : prev.endDate,
                     }))
                   }
-                  className="h-4 w-4 rounded border-border text-brand focus:ring-brand"
+                  className="h-4 w-4 rounded border-border text-brand-ink focus:ring-brand-ink"
                 />
                 <Label htmlFor="edit-event-one-day" className="cursor-pointer text-sm text-foreground">
                   Egynapos esemény
@@ -4073,7 +4073,7 @@ export function SkipperDashboard() {
                   value={editEventForm.notes}
                   onChange={(event) => setEditEventForm((prev) => ({ ...prev, notes: event.target.value }))}
                   rows={6}
-                  className="w-full rounded-xl border border-border bg-background px-3 py-2 text-sm text-foreground outline-none focus:border-brand"
+                  className="w-full rounded-xl border border-border bg-background px-3 py-2 text-sm text-foreground outline-none focus:border-brand-ink"
                 />
               </div>
               {activeCrewCount > 0 ? (

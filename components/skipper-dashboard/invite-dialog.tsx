@@ -139,7 +139,7 @@ function LinkInvite({ boatId, boatName }: { boatId: string; boatName: string }) 
             readOnly
             value={url}
             onFocus={(event) => event.currentTarget.select()}
-            className="h-12 w-full rounded-lg border border-border bg-card px-3.5 text-[15px] outline-none focus-visible:border-brand"
+            className="h-12 w-full rounded-lg border border-border bg-card px-3.5 text-[15px] outline-none focus-visible:border-brand-ink"
           />
           <div className={`grid gap-2 ${canShare ? "grid-cols-2" : ""}`}>
             {canShare ? (

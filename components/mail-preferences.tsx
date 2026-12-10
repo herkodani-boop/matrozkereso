@@ -85,7 +85,7 @@ export function MailPreferences({ token }: { token?: string }) {
                 aria-labelledby={`mail-${option.key}`}
                 disabled={saving !== null}
                 onClick={() => void toggle(option.key)}
-                className="flex h-11 w-[52px] shrink-0 items-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"
+                className="flex h-11 w-[52px] shrink-0 items-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-brand-ink focus-visible:ring-offset-2"
               >
                 <span className={`flex h-[30px] w-[52px] rounded-full p-[3px] transition-colors ${preferences[option.key] ? "justify-end bg-brand" : "justify-start bg-[#8593a1]"}`}>
                   <span className="h-6 w-6 rounded-full bg-white" />

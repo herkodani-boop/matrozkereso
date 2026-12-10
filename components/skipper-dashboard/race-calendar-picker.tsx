@@ -138,7 +138,7 @@ export function RaceCalendarPicker({
             placeholder="Név, helyszín, rendező, hajóosztály"
             aria-label="Verseny keresése"
             autoFocus
-            className="h-10 w-full rounded-lg border border-border bg-background pl-9 pr-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-brand"
+            className="h-10 w-full rounded-lg border border-border bg-background pl-9 pr-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-brand-ink"
           />
         </div>
       </div>
@@ -182,7 +182,7 @@ export function RaceCalendarPicker({
                       {matchingClasses(race).length > 0 ? (
                         <p className="mt-1 flex flex-wrap gap-1">
                           {matchingClasses(race).map((boatClass) => (
-                            <span key={boatClass} className="rounded bg-brand-tint px-1.5 py-0.5 text-[11px] font-medium text-brand">
+                            <span key={boatClass} className="rounded bg-brand-soft px-1.5 py-0.5 text-[11px] font-medium text-brand-ink">
                               {boatClass}
                             </span>
                           ))}
@@ -192,7 +192,7 @@ export function RaceCalendarPicker({
                         href={race.detailsUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="mt-1 inline-flex items-center gap-1 text-xs font-medium text-brand underline-offset-2 hover:underline"
+                        className="mt-1 inline-flex items-center gap-1 text-xs font-medium text-brand-ink underline-offset-2 hover:underline"
                       >
                         Kiírás és részletek
                         <ExternalLink className="h-3 w-3" aria-hidden="true" />

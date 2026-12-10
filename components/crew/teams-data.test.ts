@@ -52,7 +52,7 @@ describe("findClashes", () => {
 describe("orderTeams and myAnswer", () => {
   it("puts my own boat first and colors the rest like the home page", () => {
     const ordered = orderTeams([team("Sirocco", []), team("Pogácsa", [], true), team("Nemere", [])])
-    expect(ordered.map((item) => [item.name, item.color])).toEqual([["Pogácsa", "#e8833a"], ["Nemere", "#0e3f57"], ["Sirocco", "#3e8fa8"]])
+    expect(ordered.map((item) => [item.name, item.color])).toEqual([["Pogácsa", "#e8833a"], ["Nemere", "var(--brand-ink)"], ["Sirocco", "#3e8fa8"]])
   })
 
   it("treats pending and unset as not answered yet", () => {

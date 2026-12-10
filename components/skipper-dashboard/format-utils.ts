@@ -5,9 +5,9 @@ export function getEventTypeBadgeClass(type: EventItem["type"]) {
     case "Verseny":
       return "border-0 bg-brand text-white shadow-sm"
     case "Edzés":
-      return "border-0 bg-emerald-500 text-white shadow-sm"
+      return "border-0 bg-emerald-500 text-white shadow-sm dark:bg-emerald-700"
     case "Egyéb":
-      return "border-0 bg-amber-500 text-white shadow-sm"
+      return "border-0 bg-amber-500 text-white shadow-sm dark:bg-amber-700"
     default:
       return "border-0 bg-slate-500 text-white shadow-sm"
   }

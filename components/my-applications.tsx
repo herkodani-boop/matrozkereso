@@ -188,7 +188,7 @@ const statusChip = {
 }
 
 const quietButton =
-  "inline-flex h-10 shrink-0 items-center justify-center rounded-lg px-3.5 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-brand disabled:opacity-60"
+  "inline-flex h-10 shrink-0 items-center justify-center rounded-lg px-3.5 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-brand-ink disabled:opacity-60"
 
 export function ApplicationStatusChip({ status }: { status: MyApplication["status"] }) {
   const chip = statusChip[status]
@@ -260,7 +260,7 @@ export function WithdrawAccepted({ application, onCancel }: { application: MyApp
     <div className="mt-3 rounded-lg border border-border bg-secondary/50 p-3.5">
       <p className="text-sm">Lemondod a részvételt? A kapitánynak levélben szólunk, és felszabadul a helyed.</p>
       <div className="mt-3 flex flex-wrap gap-2">
-        <button type="button" disabled={busy} onClick={() => void withdraw()} className={`${quietButton} bg-destructive text-white hover:bg-destructive/90`}>
+        <button type="button" disabled={busy} onClick={() => void withdraw()} className={`${quietButton} bg-red-600 text-white hover:bg-red-600/90`}>
           {busy ? "Lemondás..." : "Igen, lemondom"}
         </button>
         <button type="button" disabled={busy} onClick={() => setAsking(false)} className={`${quietButton} border border-border bg-card text-foreground hover:bg-secondary`}>

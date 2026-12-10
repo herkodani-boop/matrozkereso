@@ -49,9 +49,9 @@ export function EventTypeSelector({
             aria-checked={selected}
             tabIndex={selected ? 0 : -1}
             onClick={() => onChange(option.value)}
-            className={`flex h-11 items-center justify-center gap-2 rounded-xl border px-2 text-sm font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-brand ${
+            className={`flex h-11 items-center justify-center gap-2 rounded-xl border px-2 text-sm font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-brand-ink ${
               selected
-                ? "border-brand bg-brand-tint text-brand"
+                ? "border-brand-ink bg-brand-soft text-brand-ink"
                 : "border-border bg-background text-foreground/80 hover:border-brand/50 hover:text-foreground"
             }`}
           >

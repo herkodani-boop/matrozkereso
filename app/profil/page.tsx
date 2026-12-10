@@ -652,7 +652,7 @@ export default function ProfilPage() {
               <Button
                 type="button"
                 disabled={deleting || deleteText !== "TORLES"}
-                className="h-11 bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                className="h-11 bg-red-600 text-white hover:bg-red-600/90"
                 onClick={() => void handleDeleteAccount()}
               >
                 {deleting ? "Törlés..." : "Végleges törlés"}
