@@ -157,7 +157,7 @@ function EventMessageDialog({ event, dateLabel, onClose }: { event: HomeEvent; d
 
   return (
     <Dialog open onOpenChange={(next) => (!next && !sending ? onClose() : undefined)}>
-      <DialogContent className="max-h-[calc(100dvh-2rem)] max-w-[calc(100%-2rem)] gap-0 overflow-y-auto rounded-2xl p-0 sm:max-w-lg">
+      <DialogContent className="max-h-[calc(100dvh-2rem)] gap-0 overflow-y-auto rounded-2xl p-0 sm:max-w-lg">
         <DialogHeader className="gap-0.5 border-b border-border px-5 py-4 pr-12">
           <DialogTitle className="text-lg font-bold">Üzenet a résztvevőknek</DialogTitle>
           <DialogDescription>{event.title} · {dateLabel}</DialogDescription>

@@ -174,7 +174,7 @@ export function ImageCropDialog({
             onPointerCancel={() => {
               dragRef.current = null
             }}
-            className="relative max-h-[55vh] min-h-[140px] w-full cursor-grab touch-none select-none overflow-hidden rounded-xl bg-brand-soft active:cursor-grabbing"
+            className="relative max-h-[55vh] w-full sm:min-h-[140px] cursor-grab touch-none select-none overflow-hidden rounded-xl bg-brand-soft active:cursor-grabbing"
             style={{ aspectRatio: frameAspect }}
           >
             {src && frame.w ? (

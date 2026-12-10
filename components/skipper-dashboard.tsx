@@ -38,6 +38,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Skeleton } from "@/components/ui/skeleton"
 import { AuthGateModal } from "@/components/auth-gate-modal"
 import { authorizedFetch } from "@/components/crew/crew-data"
+import { NoteText } from "@/components/crew/crew-ui"
 import { SiteFooter } from "@/components/site-footer"
 import { isAdVisibleByDate } from "@/lib/ad-visibility"
 import { daysBetween, eventNote, formatMeetingTime, nextDigestLabel } from "@/lib/event-format"
@@ -2503,7 +2504,7 @@ export function SkipperDashboard() {
                         >
                           <div className="min-w-0 flex-1">
                             <div className="flex flex-wrap items-center gap-2">
-                              <span className="truncate text-base font-semibold text-foreground">{event.title}</span>
+                              <span className={`text-base font-semibold text-foreground ${isExpanded ? "min-w-0 break-words" : "truncate"}`}>{event.title}</span>
                               <Badge className={getEventTypeBadgeClass(event.type)}>{event.type}</Badge>
                               {hasActiveListing ? (
                                 <Badge className="gap-1.5 border-0 bg-emerald-100 text-emerald-800 dark:bg-success-soft dark:text-success-ink" title="Aktív hirdetés fut az eseményre">
@@ -2547,8 +2548,8 @@ export function SkipperDashboard() {
                             {hasNotes ? (
                               <div className="mb-6 max-w-2xl">
                                 <p className="mb-1 text-sm font-semibold text-foreground">Megjegyzés</p>
-                                <p className="whitespace-pre-line text-sm leading-relaxed text-foreground/80">
-                                  {event.details}
+                                <p className="whitespace-pre-line break-words text-sm leading-relaxed text-foreground/80">
+                                  <NoteText text={event.details} />
                                 </p>
                               </div>
                             ) : null}
@@ -2640,7 +2641,7 @@ export function SkipperDashboard() {
                                                   if (isActive) return
                                                   void setEventParticipantStatus(event.id, person.id, option.value)
                                                 }}
-                                                className={`inline-flex h-9 flex-1 items-center justify-center whitespace-nowrap rounded-lg border px-3 text-sm font-medium transition-colors disabled:opacity-60 sm:flex-none ${past ? "cursor-not-allowed" : ""} ${
+                                                className={`inline-flex h-9 flex-1 items-center justify-center whitespace-nowrap rounded-lg border px-1 text-sm font-medium transition-colors disabled:opacity-60 sm:flex-none sm:px-3 ${past ? "cursor-not-allowed" : ""} ${
                                                   isActive
                                                     ? option.active
                                                     : `border-border bg-card text-foreground/80 ${option.hover}`
@@ -2651,7 +2652,7 @@ export function SkipperDashboard() {
                                             )
                                           })}
                                         </div>
-                                        <span role="status" className="w-12 shrink-0 text-xs text-muted-foreground">
+                                        <span role="status" className="sr-only text-xs text-muted-foreground sm:not-sr-only sm:w-12 sm:shrink-0">
                                           {isSavingParticipant ? "Mentés..." : ""}
                                         </span>
                                       </div>
@@ -2863,7 +2864,7 @@ export function SkipperDashboard() {
                       />
                       <div className="min-w-0 flex-1">
                         <div className="flex flex-wrap items-center gap-2">
-                          <span className="truncate text-base font-semibold text-foreground">{listing.event}</span>
+                          <span className={`text-base font-semibold text-foreground ${isActive ? "min-w-0 break-words" : "truncate"}`}>{listing.event}</span>
                           {!listing.isActive ? (
                             <Badge className="border-0 bg-secondary text-secondary-foreground hover:bg-secondary">Lezárt</Badge>
                           ) : listing.isHistorical ? (
@@ -3007,7 +3008,7 @@ export function SkipperDashboard() {
                       className="border-b border-border/70 py-3 last:border-b-0"
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div className="flex min-w-0 flex-1 items-center gap-2.5 text-left">
+                      <div className="flex min-w-0 flex-[1_1_15rem] items-center gap-2.5 text-left">
                         <button
                           type="button"
                           onClick={() => setPhotoPreview({ src: applicant.avatar || "/placeholder.svg", name: applicant.name })}
@@ -3119,11 +3120,11 @@ export function SkipperDashboard() {
                       )}
                       </div>
                       {applicant.applicationMessage ? (
-                        <p className="mt-2 whitespace-pre-line pl-[66px] text-sm leading-relaxed text-foreground/80">
+                        <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-foreground/80 sm:pl-[66px]">
                           {applicant.applicationMessage}
                         </p>
                       ) : null}
-                      <div className="mt-3 pl-[66px]">
+                      <div className="mt-3 sm:pl-[66px]">
                       {status === "accepted" && (
                       <div className="overflow-hidden rounded-lg bg-card/70">
                         <div className="p-3">
@@ -3160,7 +3161,7 @@ export function SkipperDashboard() {
                                 {contactSharingId === applicant.id ? "Megosztás..." : "Elérhetőségeim megosztása"}
                               </Button>
                             )}
-                            <span className="min-w-0 flex-1 text-xs text-foreground/70">
+                            <span className="min-w-0 flex-[1_1_12rem] text-xs text-foreground/70">
                               {applicant.contactShared
                                 ? "A jelentkező látja a telefonszámodat és az e-mail címedet."
                                 : "A jelentkező megkapja a telefonszámodat és az e-mail címedet."}
@@ -3776,7 +3777,7 @@ export function SkipperDashboard() {
             {isRaceCalendarOpen ? (
               <RaceCalendarPicker onSelect={applyRaceFromCalendar} onClose={() => setIsRaceCalendarOpen(false)} />
             ) : (
-            <div className="grid gap-5 px-5 py-5 sm:px-6 md:grid-cols-2">
+            <div className="grid grid-cols-1 gap-5 px-5 py-5 sm:px-6 md:grid-cols-2">
               <div className="space-y-1.5 md:col-span-2">
                 <Label id="event-type-label">Esemény típusa</Label>
                 <EventTypeSelector
@@ -3791,7 +3792,7 @@ export function SkipperDashboard() {
                   <Button
                     type="button"
                     variant="outline"
-                    className="h-11 w-full justify-start gap-2"
+                    className="h-auto min-h-11 w-full justify-start gap-2 whitespace-normal py-2 text-left"
                     onClick={() => setIsRaceCalendarOpen(true)}
                   >
                     <Trophy className="h-4 w-4 shrink-0 text-brand-ink" aria-hidden="true" />
@@ -3962,7 +3963,7 @@ export function SkipperDashboard() {
               </DialogHeader>
             </div>
 
-            <div className="grid gap-5 px-6 py-6 md:grid-cols-2">
+            <div className="grid grid-cols-1 gap-5 px-5 py-5 sm:px-6 sm:py-6 md:grid-cols-2">
               <div className="space-y-1.5 md:col-span-2">
                 <Label id="edit-event-type-label">Esemény típusa</Label>
                 <EventTypeSelector

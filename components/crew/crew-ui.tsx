@@ -69,7 +69,7 @@ export function NoteText({ text }: { text: string }) {
     <>
       {parts.map((part, index) =>
         /^https?:\/\//.test(part) ? (
-          <a key={index} href={part} target="_blank" rel="noopener noreferrer" className="break-all font-medium text-brand-ink underline underline-offset-2">
+          <a key={index} href={part} target="_blank" rel="noopener noreferrer" className="break-words font-medium text-brand-ink underline underline-offset-2">
             {part.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "")}
           </a>
         ) : (
