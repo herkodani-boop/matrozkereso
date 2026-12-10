@@ -5,8 +5,9 @@ A projekt egyetlen teendőlistája. Elöl az ütemterv és a döntések, utána 
 ## 1. Hol tartunk
 
 - **Kód:** az új változat a `test` ágon van, és a test.matrozkereso.com-on fut. Az egységtesztek, a build és a GitHub ellenőrzése rendben.
-- **Adatbázis:** a sürgős javítás mindkét projekten lefutott. A teszten minden migráció megvan, a teljes próba mind a 78 pontja rendben, a megerősítő és a jelszavas levél is jó.
+- **Adatbázis:** a sürgős javítás mindkét projekten lefutott. A teszten minden migráció megvan, a megerősítő és a jelszavas levél is jó.
 - **Próbaüzem funkciói:** a meghívó link, a csapatlevelek, a találkozó és a 4.2 többi pontja december 10-én elkészült, és a teszten kipróbálható.
+- **Nyílt indulás funkciói:** a hirdetés saját oldala, megosztása és szerkesztése is kint van a teszten (4.3), így a januári kiadással mehet ki.
 - **Következő lépés:** januárban a kiadás (6.), már ezekkel együtt.
 - **Éles oldal:** a www.matrozkereso.com még az október 11-i változat „Tesztüzem” sávval. A saját felirata szerint csak mintahirdetések vannak rajta (most négy).
 - **Határidő:** a szövetségi naptárban az első verseny 2027. április 17-én van, az első nagyhajós verseny május 1-jén, a Balatoni Évadnyitó május 8-án. A kapitányok a tavasz előtt szervezik a csapatot, ezért a próbaüzemnek februárban indulnia kell.
@@ -108,11 +109,11 @@ Minden pont kész és kint van a teszten (december 10.). A látványterv: „Pr�
 
 ### 4.3 A nyílt induláshoz kell
 
-Az első kettő látványterve december 10-én elkészült („Hirdetés oldala és szerkesztése” vászon a claude.ai-on), jóváhagyásra vár.
+Az első kettő december 10-én elkészült, és kint van a teszten. A látványterv: „Hirdetés oldala és szerkesztése” vászon a claude.ai-on.
 
-- [ ] **A hirdetés saját oldala és „Megosztás” gomb.** A Facebookra kitett link most minden hirdetésnél ugyanazt az általános képet mutatja. Jelentkezni belépés előtt is el lehet kezdeni, az üzenet a regisztráció alatt megmarad.
-- [ ] **Hirdetés szerkesztése.** Most csak lezárni és törölni lehet. Az eseményhez kötött hirdetés kövesse az eseményt: most a régi dátum marad rajta, ha a kapitány más napra teszi. Nap vagy helyszín változásakor a jelentkezők levelet kapnak.
-- [ ] **Google:** a kezdőlap és a szabad helyek szövege JavaScript nélkül is látszódjon, saját lapcímmel; a hirdetések kerüljenek a sitemapbe.
+- [x] **A hirdetés saját oldala és „Megosztás” gomb.** Minden hirdetésnek saját linkje, címe és megosztási képe van. Jelentkezni belépés előtt is el lehet kezdeni; a szöveg akkor is elmegy, ha a megerősítő levelet másik eszközön nyitják meg. A Szabad helyek kártyái is ide visznek.
+- [x] **Hirdetés szerkesztése.** Az eseményhez tartozó hirdetés követi az eseményt: új napnál vagy helyszínnél átíródik, törölt eseménynél lezárul. A jelentkezők levelet kapnak, és onnan egy gombbal visszaléphetnek.
+- [ ] **Google:** a kezdőlap és a szabad helyek szövege JavaScript nélkül is látszódjon, saját lapcímmel; a hirdetések kerüljenek a sitemapbe. (A hirdetések saját oldala már így készült.)
 - [ ] **Admin:** levél az új bejelentésekről, és statisztika a mostani üres oldal helyett (felhasználók, csapatok, válaszarány, hirdetések, jelentkezések).
 - [ ] **Telefonra tehető** ikonnal, mint egy alkalmazás.
 - [ ] **Versenynaptár:** a nagyhajós versenyek elöl. Most az ifjúsági és kishajós versenyek is egy listában vannak.
@@ -156,7 +157,7 @@ Az első kettő látványterve december 10-én elkészült („Hirdetés oldala 
 1. [ ] Authentication → Emails → SMTP Settings. Saját levélküldő nélkül a megerősítő levelet csak a projekt tagjai kapják meg, vagyis az élesen kívülálló most nem tud regisztrálni. A sablonok is csak ezután szerkeszthetők. Ugyanaz kell, mint a teszten: host `smtp.resend.com`, port `465`, felhasználó `resend`, jelszó egy Resend API-kulcs (**te**), feladó `hello@matrozkereso.com`, név `Matrózkereső`. Utána a Rate Limits alatt az óránkénti levélkorlát emelése.
 2. [ ] Authentication → URL Configuration. Site URL: `https://www.matrozkereso.com`, www-vel és a végén perjel nélkül. Most `https://matrozkereso.com/` áll ott, ezzel a levelek linkje hibás lenne.
 3. [ ] Authentication → Sign In / Providers: a „Confirm email” **maradjon bekapcsolva**. A meghívók védelme arra épül, hogy az e-mail-cím valóban a felhasználóé.
-4. [ ] Advisors → Security Advisor: az ERROR szintű tételeket javítani kell. Három kivétel szándékos, mert csak a nyilvános adatokat adják ki: `public_profiles`, `visible_event_participant_profiles`, `public_application_counts`.
+4. [ ] Advisors → Security Advisor: az ERROR szintű tételeket javítani kell. Három kivétel szándékos, mert csak azt adják ki, amit kell: `public_profiles`, `visible_event_participant_profiles`, `public_application_counts`. Az elsőt a kiadás törli.
 
 A két levélsablon ([confirmation.html](supabase/templates/confirmation.html), [recovery.html](supabase/templates/recovery.html)) csak a kiadás után kerül be (6.2, 7. lépés). Tárgyak: „E-mail cím megerősítése” és „Elfelejtett jelszó visszaállítás”.
 
@@ -171,7 +172,7 @@ A két levélsablon ([confirmation.html](supabase/templates/confirmation.html), 
 Hétköznap délelőtt, egyben, nagyjából 1 óra.
 
 1. [ ] „Hatályos” dátum a kiadás napjára: [app/aszf/page.tsx:25](app/aszf/page.tsx#L25) és [app/adatkezelesi-tajekoztato/page.tsx:25](app/adatkezelesi-tajekoztato/page.tsx#L25).
-2. [ ] Az éles projekten a [migration-status.sql](supabase/rollout/migration-status.sql). November 29-én ezek hiányoztak: 1, 20–24, 26, 27; azóta újak a 35–39.
+2. [ ] Az éles projekten a [migration-status.sql](supabase/rollout/migration-status.sql). November 29-én ezek hiányoztak: 1, 20–24, 26, 27; azóta újak a 35–40.
 3. [ ] `node scripts/build-rollout-sql.mjs eles`, majd a `supabase/rollout/eles-csomag.sql` teljes tartalma az éles SQL Editorba (**a te jóváhagyásoddal**). Először mentést készít, utána sorban lefuttatja a hiányzó migrációkat. Egyetlen tranzakció: ha bármelyik lépés hibázik, semmi nem változik.
 4. [ ] Az eredmény a migrációk listája: minden sor `true` vagy `null`.
 5. [ ] Admin jog: `insert into public.admin_users (user_id) values ('<felhasználói azonosító>');`. Az azonosító az Authentication → Users listában van.
@@ -192,7 +193,9 @@ Géppel, amit lehet; telefonon, két valódi e-mail-címmel (**te**):
 - [ ] Csapattag: válasz egy eseményre a levélből és a Csapataim oldalon.
 - [ ] Egy holnapi próbaesemény módosítása: a tag pár percen belül levelet kap.
 - [ ] A tag igent mond a holnapi eseményre, majd lemondja: a kapitány egy percen belül levelet kap.
-- [ ] Jelentkezés: a kapitány levelet kap; elfogadás, elutasítás és lemondás is működik.
+- [ ] Hirdetés: közzététel után a link WhatsAppban és Messengerben is a hajó képével jelenik meg.
+- [ ] Jelentkezés a linkről, fiók nélkül: regisztráció és megerősítés után magától elmegy, a kapitány levelet kap. Elfogadás, elutasítás és lemondás is működik.
+- [ ] Az esemény más napra tétele: a hirdetésen is átíródik, a jelentkező egy percen belül levelet kap.
 - [ ] Üzenet a résztvevőknek: megérkezik, és a válasz a kapitányhoz megy.
 - [ ] Admin oldal, fióktörlés egy próbafiókkal.
 
@@ -206,7 +209,7 @@ Géppel, amit lehet; telefonon, két valódi e-mail-címmel (**te**):
 
 - [ ] Másnap: lefutott-e az esti futás (a `job_runs` táblában a tegnapi sor kész), és van-e mentés a „mentesek” tárolóban (Claude).
 - [ ] 3 napig naponta hibaellenőrzés (Claude).
-- [ ] Facebook Sharing Debugger: „Scrape Again” a www.matrozkereso.com-ra.
+- [ ] Facebook Sharing Debugger: „Scrape Again” a www.matrozkereso.com-ra, és egy hirdetés linkjének előnézete.
 - [ ] Két hét múlva a mentés törlése: `drop schema mentes_elesites cascade;`. A törölt fiókok adatai nem maradhatnak meg benne.
 
 Minden későbbi kiadás: munka a `test` ágon, új migráció előbb az élesen, majd `test` → `main`.

@@ -16,7 +16,7 @@ export function maskPersonalData(text: string) {
     .replace(/(?:\+|\b00)\d[\d\s()/-]{7,}\d/g, "[telefon]")
     .replace(/\beyJ[\w-]{10,}(?:\.[\w-]+)*/g, "[token]")
     // A levelekben lévő személyes linkek.
-    .replace(/\/(valasz|levelek|csatlakozas)\/[\w-]+/g, "/$1/…")
+    .replace(/\/(valasz|levelek|csatlakozas|jelentkezes)\/[\w-]+/g, "/$1/…")
 }
 
 export function toErrorRow(entry: ErrorEntry) {

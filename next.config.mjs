@@ -15,6 +15,10 @@ const nextConfig = {
   },
   // sharp is a native addon; without this its binary isn't traced into the Vercel serverless bundle.
   serverExternalPackages: ["sharp"],
+  // A hirdetések részletei régen a Szabad helyek oldalon, ablakban nyíltak meg; a régi linkek a saját oldalukra visznek.
+  async redirects() {
+    return [{ source: "/bongeszes", has: [{ type: "query", key: "ad", value: "(?<ad>[0-9a-f-]{36})" }], destination: "/hirdetes/:ad", permanent: false }]
+  },
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }]
   },

@@ -8,6 +8,7 @@ import { useAuth } from "@/components/auth-provider"
 import { supabase } from "@/lib/supabase"
 import { isAdVisibleByDate } from "@/lib/ad-visibility"
 import { CREW_ROLES, crewRoleLabel, normalizeCrewRole } from "@/lib/crew-roles"
+import { listingPath } from "@/lib/listing"
 
 const LISTINGS_SHOWN = 3
 
@@ -171,7 +172,8 @@ export function OpenListings({
           {shown.map((listing) => (
             <li key={listing.id}>
               <Link
-                href={`/bongeszes?ad=${encodeURIComponent(listing.id)}`}
+                href={listingPath(listing)}
+                prefetch={false}
                 className="group block h-full overflow-hidden rounded-xl border border-border bg-card transition-colors hover:border-brand/40"
               >
                 <span className="relative block h-[140px] bg-brand-soft">

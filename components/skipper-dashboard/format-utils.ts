@@ -99,10 +99,3 @@ export function formatEventDate(dateValue: string | null | undefined) {
 
   return `${parsed.getFullYear()}. ${String(parsed.getMonth() + 1).padStart(2, "0")}. ${String(parsed.getDate()).padStart(2, "0")}.`
 }
-
-export function formatListingExpiryDate(dateValue: string | null) {
-  if (!dateValue) return null
-  const parsed = new Date(`${dateValue}T12:00:00`)
-  if (Number.isNaN(parsed.getTime())) return null
-  return new Intl.DateTimeFormat("hu-HU", { year: "numeric", month: "long", day: "numeric" }).format(parsed)
-}

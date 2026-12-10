@@ -6,7 +6,7 @@ import { Analytics } from "@vercel/analytics/next"
 // azonosítók is lehetnek (?token=, ?token_hash=), a levelekből és a meghívó linkről nyíló oldalaknál pedig maga az
 // útvonal az azonosító. Ezeket nem küldjük tovább.
 export function cleanAnalyticsUrl(url: string) {
-  return url.split(/[?#]/)[0].replace(/\/(valasz|levelek|csatlakozas)\/[^/]+/, "/$1")
+  return url.split(/[?#]/)[0].replace(/\/(valasz|levelek|csatlakozas|jelentkezes)\/[^/]+/, "/$1")
 }
 
 export function SiteAnalytics() {

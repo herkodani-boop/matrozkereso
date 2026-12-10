@@ -1,9 +1,10 @@
 import { NextResponse, type NextRequest } from "next/server"
 import type { SupabaseClient } from "@supabase/supabase-js"
-import { apiError, firstRow, readJsonBody, readUuid, requireUser } from "@/lib/api-request"
+import { apiError, createAdminClient, firstRow, readJsonBody, readUuid, requireUser } from "@/lib/api-request"
 import { loadApplicationEmailContext, sendApplicationWithdrawnEmail } from "@/lib/application-emails"
 import { markWithdrawalKnown } from "@/lib/attendance-letters"
 import { claimEmailQuota } from "@/lib/email-quota"
+import { readApplicationToken } from "@/lib/mail-links"
 import { normalizeMatchText } from "@/components/skipper-dashboard/format-utils"
 
 type ListingRow = {
@@ -55,22 +56,36 @@ async function clearAttendance(adminClient: SupabaseClient, listing: ListingRow,
   return eventId
 }
 
+type Caller = { adminClient: SupabaseClient; applicationId: string; ownerId: string | null; response?: never } | { response: NextResponse }
+
+// A jelentkező belépve a saját jelentkezését kezeli. A levélben kapott aláírt link egyetlen jelentkezéshez ad jogot,
+// ezért ahhoz nem kell belépni; ilyenkor az ownerId null.
+async function identify(request: NextRequest): Promise<Caller> {
+  const body = await readJsonBody(request)
+  if (typeof body?.token === "string") {
+    const applicationId = readApplicationToken(body.token)
+    if (!applicationId) return { response: apiError("Ez a link hiányos vagy hibás. Nyisd meg újra a levélből.", 404) }
+    const adminClient = createAdminClient()
+    return adminClient ? { adminClient, applicationId, ownerId: null } : { response: apiError("Hiányzó Supabase konfiguráció.", 500) }
+  }
+  const auth = await requireUser(request, "A visszavonáshoz be kell jelentkezned.")
+  if (auth.response) return { response: auth.response }
+  const applicationId = readUuid(body?.applicationId)
+  if (!applicationId) return { response: apiError("Érvénytelen kérés.", 400) }
+  return { adminClient: auth.context.adminClient, applicationId, ownerId: auth.context.user.id }
+}
+
 // A jelentkező visszavonja a jelentkezését, vagy az elfogadása után lemondja a részvételt.
 export async function POST(request: NextRequest) {
-  const auth = await requireUser(request, "A visszavonáshoz be kell jelentkezned.")
-  if (auth.response) return auth.response
-  const { user, adminClient } = auth.context
+  const caller = await identify(request)
+  if (caller.response) return caller.response
+  const { adminClient, applicationId, ownerId } = caller
 
-  const body = await readJsonBody(request)
-  const applicationId = readUuid(body?.applicationId)
-  if (!applicationId) return apiError("Érvénytelen kérés.", 400)
-
-  const { data: application, error: applicationError } = await adminClient
+  const query = adminClient
     .from("applications")
-    .select("id, status, ad:ads(title, location, start_date, event_id, boat_id)")
+    .select("id, user_id, status, ad:ads(title, location, start_date, event_id, boat_id)")
     .eq("id", applicationId)
-    .eq("user_id", user.id)
-    .maybeSingle()
+  const { data: application, error: applicationError } = await (ownerId ? query.eq("user_id", ownerId) : query).maybeSingle()
   if (applicationError) {
     console.error("Jelentkezés lekérdezési hiba visszavonáskor:", applicationError)
     return apiError("A jelentkezést nem sikerült betölteni.", 500)
@@ -78,6 +93,7 @@ export async function POST(request: NextRequest) {
   if (!application) return apiError("A jelentkezés nem található. Frissítsd az oldalt.", 404)
   if (application.status === "rejected") return apiError("Erről a jelentkezésről a kapitány már döntött.", 409)
 
+  const userId = String(application.user_id)
   const accepted = application.status === "accepted"
   // A levél adatai a jelentkezésből jönnek, ezért a törlés előtt kell betölteni őket.
   const context = accepted ? await loadApplicationEmailContext(adminClient, applicationId) : null
@@ -86,7 +102,6 @@ export async function POST(request: NextRequest) {
     .from("applications")
     .delete()
     .eq("id", applicationId)
-    .eq("user_id", user.id)
     .eq("status", application.status)
     .select("id")
     .maybeSingle()
@@ -99,8 +114,8 @@ export async function POST(request: NextRequest) {
   let captainNotified = false
   if (accepted) {
     const listing = firstRow(application.ad as ListingRow | ListingRow[] | null)
-    const eventId = listing ? await clearAttendance(adminClient, listing, user.id) : null
-    if (context?.captain.email && (await claimEmailQuota(adminClient, user.id, "application-update"))) {
+    const eventId = listing ? await clearAttendance(adminClient, listing, userId) : null
+    if (context?.captain.email && (await claimEmailQuota(adminClient, userId, "application-update"))) {
       captainNotified = await sendApplicationWithdrawnEmail({
         email: context.captain.email,
         captainName: context.captain.name,
@@ -108,7 +123,7 @@ export async function POST(request: NextRequest) {
         listingTitle: context.listingTitle,
       })
     }
-    if (eventId && captainNotified) await markWithdrawalKnown(adminClient, eventId, user.id)
+    if (eventId && captainNotified) await markWithdrawalKnown(adminClient, eventId, userId)
   }
 
   return NextResponse.json({ ok: true, captainNotified })

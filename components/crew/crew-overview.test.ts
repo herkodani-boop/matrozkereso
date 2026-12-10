@@ -17,7 +17,7 @@ const event = (id: string, days: number, answer: OtherBoatEvent["answer"]): Othe
 })
 
 const application = (status: MyApplication["status"]): MyApplication => ({
-  id: status, status, createdAt: "2026-10-28T10:00:00Z", title: "Őszi túra", adClosed: null, eventId: null, boatId: null, boatName: "Nemere",
+  id: status, status, createdAt: "2026-10-28T10:00:00Z", title: "Őszi túra", listingHref: null, adClosed: null, eventId: null, boatId: null, boatName: "Nemere",
   location: "", dateText: "", startDate: inDays(7), endDate: null, roles: [], contact: null,
 })
 

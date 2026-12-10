@@ -9,6 +9,13 @@ export function apiError(error: string, status: number, code?: string) {
   return NextResponse.json(code ? { code, error } : { error }, { status })
 }
 
+// Megkerüli az adatbázis jogosultsági szabályait: csak szerveroldalon, és csak nyilvános vagy már ellenőrzött adathoz.
+export function createAdminClient(): SupabaseClient | null {
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
+  const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY
+  return supabaseUrl && serviceRoleKey ? createClient(supabaseUrl, serviceRoleKey) : null
+}
+
 // A hívót a Bearer token azonosítja. Az adminClient megkerüli az adatbázis jogosultsági szabályait,
 // ezért a jogosultságot minden végpontnak magának kell ellenőriznie.
 export async function requireUser(

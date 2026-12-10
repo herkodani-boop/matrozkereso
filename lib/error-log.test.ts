@@ -7,6 +7,7 @@ describe("error log", () => {
     expect(maskPersonalData("tel: +36 30 123 4567, kód: 42")).toBe("tel: [telefon], kód: 42")
     expect(maskPersonalData("Bearer eyJhbGciOiJIUzI1NiJ9.abc.def")).toBe("Bearer [token]")
     expect(maskPersonalData("/valasz/AbC_123-xyz hiba")).toBe("/valasz/… hiba")
+    expect(maskPersonalData("/jelentkezes/AbC_123-xyz hiba")).toBe("/jelentkezes/… hiba")
   })
 
   it("keeps the path but drops the query, and never saves an empty message", () => {

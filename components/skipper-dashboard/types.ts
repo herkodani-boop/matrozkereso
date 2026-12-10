@@ -1,3 +1,5 @@
+import type { Level } from "@/lib/mock-data"
+
 export type ApplicantStatus = "pending" | "accepted" | "rejected"
 
 export type Applicant = {
@@ -20,11 +22,20 @@ export type Listing = {
   event: string
   location: string
   date: string
-  expiryDate: string | null
+  startDate: string | null
+  endDate: string | null
+  // Poszt-kulcs (lib/crew-roles) vagy a kapitány által beírt egyedi poszt.
+  roles: string[]
+  crewNeeded: number | null
+  level: Level
+  note: string
+  // null: korlátlan
+  maxApplicants: number | null
   isActive: boolean
-  isDeleted: boolean
+  // Az eseményét törölték.
+  isCancelled: boolean
+  // Lezárt, elmaradt vagy lejárt.
   isHistorical: boolean
-  positions: string[]
   applicants: Applicant[]
 }
 
@@ -82,10 +93,4 @@ export type TeamMember = {
   avatar: string
   phone?: string | null
   status: "active" | "invited"
-}
-
-export const levelStyles: Record<Applicant["level"], string> = {
-  Kezdő: "bg-secondary text-secondary-foreground",
-  Haladó: "border border-brand-line bg-brand-soft text-brand-ink",
-  "Profi / Versenyző": "bg-primary text-primary-foreground",
 }

@@ -11,68 +11,14 @@ import {
   weekdayIndex,
 } from "@/lib/event-format"
 import { createAnswerToken, createSettingsToken } from "@/lib/mail-links"
-import type { Mail } from "@/lib/mailer"
+import { ATTENTION, BRAND, button, card, DANGER, greeting, INK, link, MUTED, paragraph, shell, struck, SUCCESS, type Letter, type Recipient } from "@/lib/mail-layout"
 import { hungarianArticle } from "@/lib/notifications"
 import type { AttendanceItem, AttendancePerson, EventSnapshot, MailEvent, MailItem } from "@/lib/team-digest"
 
 // A csapatnak szóló levelek: napi összefoglaló, sürgős változás, felvétel a csapatba, és a kapitánynak a
 // lemondások és a csatlakozási kérés. A nevekhez nem teszünk ragot, mert szabadon beírt névnél az gyakran hibás lenne.
 
-type Letter = Omit<Mail, "to">
-type Recipient = { id: string; name: string | null }
-
-const LOGO_URL = "https://www.matrozkereso.com/matrozkereso-logo-csomag/png/matrozkereso-logo-512.png"
 const ITEMS_SHOWN = 8
-
-const INK = "#0c192a"
-const MUTED = "#525c69"
-const BODY = "#3b4756"
-const BRAND = "#0e3f57"
-const ATTENTION = "#8a3f12"
-const SUCCESS = "#1d6b43"
-const DANGER = "#a3211b"
-
-// ----- Építőelemek -----
-
-function paragraph(html: string, style = "") {
-  return `<p style="margin:0;font-size:15px;line-height:23px;color:${BODY};${style}">${html}</p>`
-}
-
-function card(html: string) {
-  return `<tr><td style="padding:0 0 12px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td style="background:#ffffff;border-radius:14px;padding:18px 18px 18px">${html}</td></tr></table></td></tr>`
-}
-
-function button(href: string, label: string, primary: boolean) {
-  const colors = primary ? `background:${BRAND};border:1px solid ${BRAND};color:#ffffff` : `background:#ffffff;border:1px solid #b4c3cd;color:${BRAND}`
-  return `<a href="${escapeHtml(href)}" style="display:block;padding:13px 10px;border-radius:10px;font-size:16px;line-height:20px;font-weight:700;text-align:center;text-decoration:none;${colors}">${escapeHtml(label)}</a>`
-}
-
-function struck(text: string) {
-  return `<span style="color:${MUTED};text-decoration:line-through">${escapeHtml(text)}</span>`
-}
-
-function shell({ preheader, cards, footer }: { preheader: string; cards: string[]; footer: string }) {
-  return `<!doctype html>
-<html lang="hu"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"></head>
-<body style="margin:0;padding:0;background:#f1f5f9">
-<div style="display:none;max-height:0;overflow:hidden;opacity:0">${escapeHtml(preheader)}</div>
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f1f5f9;font-family:Arial,Helvetica,sans-serif;color:${INK}"><tr><td align="center" style="padding:18px 12px 28px">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;text-align:left">
-<tr><td style="padding:0 4px 14px"><table role="presentation" cellpadding="0" cellspacing="0"><tr><td style="padding-right:10px"><img src="${LOGO_URL}" alt="" width="36" height="36" style="display:block;width:36px;height:36px;border-radius:9px"></td><td style="font-size:16px;font-weight:700;color:${INK}">Matrózkereső</td></tr></table></td></tr>
-${cards.join("\n")}
-<tr><td style="padding:8px 10px 0;text-align:center;font-size:13px;line-height:20px;color:${MUTED}">${footer}</td></tr>
-</table></td></tr></table>
-</body></html>`
-}
-
-function link(href: string, label: string) {
-  return `<a href="${escapeHtml(href)}" style="color:${BRAND};font-weight:700">${escapeHtml(label)}</a>`
-}
-
-function greeting(recipient: Recipient) {
-  const name = givenName(recipient.name)
-  return name ? `Szia ${name}!` : "Szia!"
-}
 
 // ----- Események -----
 

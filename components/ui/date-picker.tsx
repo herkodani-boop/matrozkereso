@@ -97,7 +97,7 @@ export function DatePicker({
         aria-required={required}
         aria-invalid={ariaInvalid}
         className={cn(
-          "flex h-11 w-full items-center justify-between gap-2 rounded-xl border border-border bg-background px-3 text-left text-sm outline-none transition-colors focus-visible:border-brand-ink focus-visible:ring-2 focus-visible:ring-brand-ink/30 aria-invalid:border-destructive aria-invalid:ring-2 aria-invalid:ring-destructive/20 disabled:cursor-not-allowed disabled:opacity-50",
+          "flex h-11 w-full items-center justify-between gap-2 rounded-xl border border-border bg-background dark:border-input dark:bg-input/30 px-3 text-left text-sm outline-none transition-colors focus-visible:border-brand-ink focus-visible:ring-2 focus-visible:ring-brand-ink/30 aria-invalid:border-destructive aria-invalid:ring-2 aria-invalid:ring-destructive/20 disabled:cursor-not-allowed disabled:opacity-50",
           value ? "text-foreground" : "text-muted-foreground",
           className,
         )}

@@ -12,7 +12,7 @@ export type CrewRole = {
 }
 
 export const CREW_ROLES: CrewRole[] = [
-  { value: "mancsaft", label: "Segítő legénység", shortLabel: "Bármit, segítek", term: "mancsaft", help: "Nem kell tapasztalat, a fedélzeten megtanítjuk." },
+  { value: "mancsaft", label: "Segítő legénység", shortLabel: "Bármit, segítek", term: "mancsaft", help: "Nem kell tapasztalat, a fedélzeten megtanítják." },
   { value: "kormanyos", label: "Kormányos", shortLabel: "Kormányos", term: "helmsman", help: "Kormányozza a hajót." },
   { value: "taktikus", label: "Taktikus, navigátor", shortLabel: "Taktikus, navigátor", term: "tactician", help: "Útvonal, szél, stratégia." },
   { value: "main-trim", label: "Nagyvitorla-kezelő", shortLabel: "Nagyvitorla", term: "main trim", help: "A nagyvitorla beállítása." },
@@ -58,6 +58,13 @@ export function crewRoleLabel(raw: unknown): string {
   const normalized = normalizeCrewRole(raw)
   if (!normalized) return "Segítő legénység"
   return ROLE_BY_KEY.get(normalized)?.label ?? normalized
+}
+
+// Egy mondat a posztról annak, aki nem ismeri a szakszót. A „nem kell tapasztalat” csak kezdőbarát hirdetésnél igaz.
+export function crewRoleHelp(raw: unknown, beginnerFriendly: boolean): string | null {
+  const role = ROLE_BY_KEY.get(normalizeCrewRole(raw) ?? "mancsaft")
+  if (role?.value === "mancsaft" && !beginnerFriendly) return "Ott segít, ahol kell: köteleknél, vitorláknál."
+  return role?.help ?? null
 }
 
 export function normalizeCrewRoles(raw: unknown): string[] {

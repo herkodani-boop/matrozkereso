@@ -11,21 +11,14 @@ function todayKey(now = new Date()) {
   return `${year}-${month}-${day}`
 }
 
+// Az utolsó nap, amikor a hirdetés még él: egy alkalomnál a kezdőnap, szezonnál a végdátum.
+export function adLastDay(ad: AdVisibilityInput) {
+  if (ad.commitment === "egy-verseny") return ad.start_date ?? null
+  if (ad.commitment === "szezon") return ad.end_date ?? null
+  return null
+}
+
 export function isAdVisibleByDate(ad: AdVisibilityInput, now = new Date()) {
-  const commitment = String(ad.commitment ?? "")
-  const startDate = ad.start_date ?? null
-  const endDate = ad.end_date ?? null
-  const today = todayKey(now)
-
-  if (commitment === "egy-verseny") {
-    if (!startDate) return true
-    return today <= startDate
-  }
-
-  if (commitment === "szezon") {
-    if (!endDate) return true
-    return today <= endDate
-  }
-
-  return true
+  const lastDay = adLastDay(ad)
+  return lastDay === null || todayKey(now) <= lastDay
 }

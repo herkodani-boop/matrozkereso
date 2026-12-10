@@ -11,6 +11,7 @@ const application: MyApplication = {
   status: "accepted",
   createdAt: "2026-12-01T10:00:00Z",
   title: "Balatoni Évadnyitó",
+  listingHref: "/hirdetes/balatoni-evadnyito-f08f7baf",
   adClosed: null,
   eventId: null,
   boatId: "b1",

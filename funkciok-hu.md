@@ -86,16 +86,19 @@ A kezdőlap három változatban jelenik meg:
   - elköteleződés típusa
   - keresett pozíció (multi-select dropdown)
   - tapasztalati szint
-- Hirdetések rendezése a legfrissebbek szerint.
-- Megjeleníti a hajó nevét, képét, helyszínt, dátumot, szükséges posztokat és a jelentkezők számát.
-- A "További részletek" gombbal kártyán belül megjeleníthető:
-  - kapitány neve
-  - kapitány profilképe
-  - hirdetéshez fűzött kapitányi megjegyzés
-- Egyszerre egy kártya részletei lehetnek nyitva.
-- Jelentkezés gombbal lehet csatlakozni a kiválasztott hirdetéshez.
-- Bejelentkezés nélkül auth modal nyílik meg.
-- Saját jelentkezés visszavonása.
+- Rendezés a legközelebbi alkalom vagy a legfrissebb hirdetés szerint.
+- A kártyán a hajó neve és képe, az esemény, a nap, a helyszín, a keresett posztok és a saját jelentkezés állapota látszik. A kártya a hirdetés saját oldalára visz, a Jelentkezés gomb rögtön az űrlapot nyitja meg.
+- Visszalépéskor a lista, a szűrő és a görgetés is megmarad.
+
+## A hirdetés saját oldala
+
+- Cím: `/hirdetes/<név>-<azonosító eleje>`. Belépés nélkül megnyílik, és a link a név változása után is él. A régi `/bongeszes?ad=…` linkek is ide visznek.
+- Tartalma: a hajó képe, az alkalom, a nap, a helyszín térképlinkkel, a létszám, a posztok rövid magyarázattal, a kapitány keresztneve és üzenete. Elérhetőség és teljes név nincs rajta.
+- Megosztva saját kép és cím jelenik meg („2 főt keresünk: Balatoni Évadnyitó, május 8.”). A képet a `/hirdetes/…/kep` rajzolja (`lib/listing-image.tsx`); a címében a tartalom lenyomata áll, ezért szerkesztés után a közösségi oldalak is újat kérnek.
+- Jelentkezés: belépés nélkül is elkezdhető. A szöveget a böngésző őrzi, regisztrációnál a fiók is, így akkor is elmegy, ha valaki a megerősítő levelet másik eszközön nyitja meg (`components/listing/application.ts`).
+- Aki már jelentkezett, az állapotát látja, és visszavonhatja; a csapattagot a Csapataim oldalra, a kapitányt a kezeléshez viszi.
+- Lezárt, lejárt, elmaradt és törölt hirdetésnél megmondja, miért nem lehet jelentkezni, és más szabad helyeket ajánl. Ha elérte a jelentkezők korlátját, „már elég jelentkező van”.
+- A szabálytalan hirdetés innen jelenthető (belépve).
 
 ## Jelentkezések állapota
 
@@ -118,12 +121,9 @@ A kezdőlap három változatban jelenik meg:
 
 - Csak kapitány felhasználóknak érhető el.
 - Megmutatja az elsődleges hajót és annak alapadatait.
-- Új hirdetés feladása a hajóhoz.
-- Aktív hirdetések kezelése.
-- Hirdetés lezárása.
-- Hirdetés törlése.
-- A lezárás és törlés ikonok mobilon is láthatók, nem csak hover állapotban.
-- A lezárás és törlés műveletekhez tooltip tartozik.
+- Hirdetések fül: a nyitott sorban Megosztás, Szerkesztés, Lezárás; a törlés a szerkesztő ablakban van, a korábbi hirdetéseknél a sorban.
+- Szerkesztés: posztok, létszám, kezdőbarát jelölés, üzenet, a jelentkezők korlátja. Az eseményhez tartozó hirdetés neve, napja és helyszíne az eseményből jön; az önállóé itt írható át.
+- A hirdetés követi az eseményét (`listing-follows-event-migration.sql`): új névnél, napnál vagy helyszínnél átíródik, törölt eseménynél lezárul.
 - Hirdetésekhez érkező jelentkezők megtekintése.
 - Jelentkezők elfogadása vagy elutasítása; az elutasítás visszavonható.
 - Elfogadott jelentkező és korábbi tag a csapatba csak meghívóval kerülhet, amelyet neki is el kell fogadnia.
@@ -149,7 +149,8 @@ A kezdőlap három változatban jelenik meg:
   - kezdőbarát-e („Kezdőket is szívesen látok”)
   - rövid, opcionális kapitányi megjegyzés
 - A rendszer ellenőrzi a kötelező mezőket.
-- A hirdetés mentése után megjelenik a böngészésben.
+- Eseményből indítva a név, a nap és a helyszín az eseményé, itt nem írható át.
+- Közzététel után megjelenik a megosztható link a képével: „Megosztás” (telefonon a készülék saját megosztója) és „Link másolása”.
 
 ## Hajóadatok kezelése
 
@@ -174,6 +175,11 @@ A kezdőlap három változatban jelenik meg:
   - 3 napon belüli eseménynél fél perccel a válasz után (a véletlen koppintás addig visszavonható), egyébként az esti összefoglalóban, a többi hírrel egy levélben;
   - benne van, hányan jönnek most, a lemondó elérhetősége és a hirdetés feladása;
   - amit a kapitány maga állít át, arról nem kap levelet; azonnali levélből naponta legfeljebb 10 mehet egy kapitánynak.
+- Levél a jelentkezőknek (`lib/listing-letters.ts`):
+  - ha a hirdetésük napja vagy helyszíne változik, vagy az esemény elmarad; fél perccel a mentés után, hogy a félreütött nap javítható legyen. Ami kimaradt, azt az esti futás pótolja;
+  - hogy ki mit tud, azt az `applications.known_facts` őrzi: ha a kapitány visszaállítja a napot, nem megy levél;
+  - aki csapattag vagy már az eseményen van, az a csapat levelét kapja, ezt nem;
+  - az „Így nem tudok menni” gomb személyre szóló link (`/jelentkezes/…`), belépés nélkül működik, és külön gombnyomás kell hozzá.
 - A „Megyek / Nem megyek” gomb személyre szóló, aláírt link (`/valasz/…`), belépés nélkül működik, és az esemény után lejár.
 - Leiratkozás a levél aljáról (`/levelek/…`), a levelező saját gombjával vagy a profilban.
 - A változásokat az `event_updates` tábla gyűjti adatbázis-triggerrel, ezért az admin felületen végzett módosítás is bekerül.
@@ -228,7 +234,7 @@ A kezdőlap három változatban jelenik meg:
   - applications
 - Hirdetésekhez és jelentkezésekhez valós idejű lekérdezések és mentések tartoznak.
 - Egy fiók naponta legfeljebb 80 címzettnek indíthat levelet (meghívó, üzenet, döntés); ehhez az `email-log-migration.sql` futtatása kell.
-- Napi futás (`/api/cron/daily`, `lib/daily-job.ts`): összefoglaló levelek, a kapitányok értesítése, mentés, üzemeltetői jelentés, a régi naplósorok törlése. Naponta egyszer fut le, a lépések egymástól függetlenek. Kézzel: `node scripts/run-daily-job.mjs`.
+- Napi futás (`/api/cron/daily`, `lib/daily-job.ts`): összefoglaló levelek, a kapitányok értesítése, a jelentkezők elmaradt levelei, mentés, üzemeltetői jelentés, a régi naplósorok törlése. Naponta egyszer fut le, a lépések egymástól függetlenek. Kézzel: `node scripts/run-daily-job.mjs`.
 - Napi mentés a zárt „mentesek” tárolóba, 14 napig; visszaállítás a `scripts/restore-backup.mjs` szkripttel.
 - Hibanapló (`error-log-migration.sql`): a szerver és a böngésző hibái az `app_errors` táblába kerülnek, kitakart e-mail-címmel és telefonszámmal, 30 napig.
 - Üzenet a résztvevőknek: a csapat közös levelet kap, a csapaton kívüli vendég külön, így nem látja a tagok címét.

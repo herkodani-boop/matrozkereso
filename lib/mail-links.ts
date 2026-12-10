@@ -1,11 +1,13 @@
 import { createHmac, timingSafeEqual } from "node:crypto"
 
 // A levelekben lévő személyre szóló linkek. Aláírt azonosítók, ezért nem kell hozzájuk tábla és belépés sem.
-// Az "answer" egyetlen esemény egyetlen címzettjének válaszát engedi, a "settings" a levelek ki- és bekapcsolását.
+// Az "answer" egyetlen esemény egyetlen címzettjének válaszát engedi, a "settings" a levelek ki- és bekapcsolását, az
+// "application" egyetlen jelentkezés visszavonását.
 // Elérhetőséghez vagy a fiókhoz egyik sem ad hozzáférést.
 
 const ANSWER = 1
 const SETTINGS = 2
+const APPLICATION = 3
 const SIGNATURE_BYTES = 16
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
@@ -66,5 +68,15 @@ export function createSettingsToken(userId: string) {
 
 export function readSettingsToken(token: string) {
   const payload = open(token, SETTINGS, 17)
+  return payload ? bytesToUuid(payload.subarray(1, 17)) : null
+}
+
+// Nem jár le: a jelentkezés állapotát a visszavonáskor úgyis az adatbázis dönti el.
+export function createApplicationToken(applicationId: string) {
+  return seal(Buffer.concat([Buffer.from([APPLICATION]), uuidToBytes(applicationId)]))
+}
+
+export function readApplicationToken(token: string) {
+  const payload = open(token, APPLICATION, 17)
   return payload ? bytesToUuid(payload.subarray(1, 17)) : null
 }

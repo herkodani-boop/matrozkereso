@@ -25,12 +25,15 @@ import { Label } from "@/components/ui/label"
 import { DatePicker } from "@/components/ui/date-picker"
 
 import { BoatCard, type ListingRow } from "@/components/browse-boats"
+import { readPendingApplication, type PendingApplication } from "@/components/listing/application"
+import { CrewCountStepper, MaxApplicantsPicker, RolePicker } from "@/components/listing/form-fields"
+import { ShareContent, type SharedListing } from "@/components/listing/share"
 import { ListingImageFocusPicker } from "@/components/listing-image-focus-picker"
 import { birthdateError } from "@/lib/age"
 import { authErrorMessage, isExistingAccount } from "@/lib/auth-messages"
 import { ensureProfile } from "@/lib/profile"
-import { CREW_ROLES, MAX_CUSTOM_ROLE_LENGTH, crewRoleLabel } from "@/lib/crew-roles"
-
+import { crewRoleLabel } from "@/lib/crew-roles"
+import { listingDateText, listingPath, listingShareTitle, MAX_NOTE_LENGTH } from "@/lib/listing"
 
 const levelOptions: Record<string, string> = {
   kezdo: "Kezdő",
@@ -66,9 +69,6 @@ const listingModeOptions: { value: ListingMode; title: string; description: stri
   { value: "posztok", title: "Konkrét posztokra", description: "Pl. kormányost vagy orrembert keresel." },
 ]
 
-const MIN_CREW_NEEDED = 1
-const MAX_CREW_NEEDED = 30
-
 async function triggerWelcomeEmail() {
   try {
     const {
@@ -92,13 +92,6 @@ async function triggerWelcomeEmail() {
 const listingCommitmentOptions: { value: string; label: string }[] = [
   { value: "egy-verseny", label: "Egy eseményre" },
   { value: "szezon", label: "Egész szezonra" },
-]
-
-const listingMaxApplicantOptions: { value: string; label: string; pro: boolean }[] = [
-  { value: "10", label: "10", pro: false },
-  { value: "25", label: "25", pro: false },
-  { value: "50", label: "50", pro: true },
-  { value: "unlimited", label: "Korlátlan", pro: true },
 ]
 
 const HU_SHORT_MONTHS = ["jan", "febr", "márc", "ápr", "máj", "jún", "júl", "aug", "szept", "okt", "nov", "dec"]
@@ -130,7 +123,7 @@ type AuthFieldErrors = Partial<Record<
 export function AuthGateModal({
   open,
   onOpenChange,
-  boatName,
+  application = null,
   mode = "sailor",
   teamInvite = false,
   inviteEmail = null,
@@ -145,7 +138,9 @@ export function AuthGateModal({
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
-  boatName?: string
+  // A belépés előtt megírt jelentkezés. Regisztrációnál a fiók is megőrzi, mert a megerősítő levelet sokan másik
+  // böngészőben nyitják meg (components/listing/application.ts).
+  application?: PendingApplication | null
   mode?: Mode
   teamInvite?: boolean
   inviteEmail?: string | null
@@ -182,21 +177,19 @@ export function AuthGateModal({
   const [listingCommitment, setListingCommitment] = useState<string>("egy-verseny")
   const [listingEventId, setListingEventId] = useState<string | null>(null)
   const [isEventPrefilledListing, setIsEventPrefilledListing] = useState(false)
-  const [listingEventDetailsOpen, setListingEventDetailsOpen] = useState(false)
   const [listingMode, setListingMode] = useState<ListingMode>("segito")
   const [listingPosts, setListingPosts] = useState<string[]>([])
-  const [listingCustomPost, setListingCustomPost] = useState("")
   const [listingCrewNeeded, setListingCrewNeeded] = useState(2)
   const [listingBeginnerFriendly, setListingBeginnerFriendly] = useState(true)
   const [listingFocus, setListingFocus] = useState({ x: 50, y: 50 })
   const [listingNote, setListingNote] = useState("")
-  const [listingMaxApplicants, setListingMaxApplicants] = useState<string>("25")
+  const [listingMaxApplicants, setListingMaxApplicants] = useState<number | null>(25)
   const [listingTitle, setListingTitle] = useState("")
   const [listingLocation, setListingLocation] = useState("")
   const [listingStartDate, setListingStartDate] = useState("")
   const [listingEndDate, setListingEndDate] = useState("")
   const [listingOneDay, setListingOneDay] = useState(false)
-  const [submitted, setSubmitted] = useState(false)
+  const [published, setPublished] = useState<SharedListing | null>(null)
   const [loading, setLoading] = useState(false)
   const [resetEmailSent, setResetEmailSent] = useState(false)
   const [confirmationRequired, setConfirmationRequired] = useState(false)
@@ -236,7 +229,6 @@ export function AuthGateModal({
     setBirthdate("")
     setTermsAccepted(false)
     setLevel("kezdo")
-    setSubmitted(false)
     setResetEmailSent(false)
     setConfirmationRequired(false)
     setConfirmationEmail("")
@@ -260,46 +252,21 @@ export function AuthGateModal({
     setListingCommitment("egy-verseny")
     setListingMode("segito")
     setListingPosts([])
-    setListingCustomPost("")
     setListingCrewNeeded(2)
     setListingBeginnerFriendly(true)
     setListingFocus({ x: 50, y: 50 })
     setListingNote("")
-    setListingMaxApplicants("25")
+    setListingMaxApplicants(25)
     setListingErrors({})
     setIsListingSaving(false)
-  }
-
-  function toggleListingPost(value: string) {
-    setListingPosts((prev) => {
-      if (prev.includes(value)) {
-        return prev.filter((item) => item !== value)
-      }
-      return [...prev, value]
-    })
-
-    if (listingErrors.post) {
-      setListingErrors((prev) => ({ ...prev, post: undefined }))
-    }
-  }
-
-  function addCustomListingPost() {
-    const value = listingCustomPost.trim().slice(0, MAX_CUSTOM_ROLE_LENGTH)
-    if (!value) return
-    const exists = listingPosts.some((post) => crewRoleLabel(post).toLowerCase() === value.toLowerCase())
-    if (!exists) toggleListingPost(value)
-    setListingCustomPost("")
   }
 
   // A kezdőbarát jelölés a meglévő experience_level mezőbe kerül.
   const listingLevel = listingBeginnerFriendly ? "kezdo" : "halado"
   const listingPositions = listingMode === "segito" ? ["mancsaft"] : listingPosts
-  const listingCustomPosts = listingPosts.filter((post) => !CREW_ROLES.some((role) => role.value === post))
   const isListingFlow = view === "listing" || view === "preview"
-  // Eseményből indítva az eseményadatok összecsukva látszanak; hibánál vagy kérésre kinyílnak.
-  const hasListingEventErrors = Boolean(listingErrors.title || listingErrors.location || listingErrors.startDate || listingErrors.endDate)
-  const showListingEventSummary =
-    isEventPrefilledListing && !listingEventDetailsOpen && !hasListingEventErrors && Boolean(listingTitle && listingStartDate)
+  // Eseményből indítva az adatai csak látszanak; a hibájuk (például ma kezdődik) alattuk jelenik meg.
+  const listingEventError = listingErrors.title ?? listingErrors.location ?? listingErrors.startDate ?? listingErrors.endDate
 
   // Megnyitáskor a kért nézetre ugrunk; skipper esetén alapból a regisztráció.
   useEffect(() => {
@@ -308,6 +275,7 @@ export function AuthGateModal({
     }
 
     resetFormState()
+    setPublished(null)
     setView(initialView ?? (mode === "skipper" ? "register" : "login"))
 
     if (inviteEmail) {
@@ -323,7 +291,6 @@ export function AuthGateModal({
       setListingOneDay(Boolean(prefill.oneDay))
       setListingCommitment("egy-verseny")
       setIsEventPrefilledListing(true)
-      setListingEventDetailsOpen(false)
     } else {
       setIsEventPrefilledListing(false)
     }
@@ -403,8 +370,11 @@ export function AuthGateModal({
         return
       }
 
-      if (returnTo) {
-        router.replace(returnTo)
+      // Aki jelentkezés közben regisztrált, de a megerősítés után máshol lép be, azt a hirdetéshez visszük: ott megy el.
+      const pending = readPendingApplication(data.user)
+      const target = returnTo ?? (pending && !teamInvite ? `/hirdetes/${pending.listingId}` : null)
+      if (target) {
+        router.replace(target)
         return
       }
 
@@ -443,20 +413,6 @@ export function AuthGateModal({
     }
   }
 
-  function formatDateText(startDate: string, endDate: string, oneDay: boolean) {
-    const format = (date: string) => {
-      const parsed = new Date(date)
-      if (Number.isNaN(parsed.getTime())) return date
-      return `${parsed.getFullYear()}. ${String(parsed.getMonth() + 1).padStart(2, "0")}. ${String(parsed.getDate()).padStart(2, "0")}.`
-    }
-
-    if (oneDay || !endDate) {
-      return format(startDate)
-    }
-
-    return `${format(startDate)} – ${format(endDate)}`
-  }
-
   async function handleRegister(e: React.FormEvent) {
     e.preventDefault()
     setFormError(null)
@@ -490,6 +446,7 @@ export function AuthGateModal({
             role: mode === "skipper" ? "skipper" : "mancsaft",
             // A kapitánytól itt nem kérdezzük; a kezdőlap később kéri a hiányzó profiladatot.
             level: mode === "skipper" ? null : level,
+            ...(application ? { pending_application: { ...application, at: Date.now() } } : {}),
           },
         },
       })
@@ -611,28 +568,28 @@ export function AuthGateModal({
 
     try {
       const positions = listingPositions
-      const dateText = formatDateText(listingStartDate, listingEndDate, listingOneDay)
+      const endDate = !listingOneDay && listingEndDate ? listingEndDate : null
       const listingPayload = {
         boat_id: boatId,
         event_id: listingEventId,
         user_id: userId,
         title: listingTitle.trim(),
-        date_text: dateText,
-        start_date: listingStartDate || null,
-        end_date: (!listingOneDay && listingEndDate) ? listingEndDate : null,
+        date_text: listingDateText(listingStartDate, endDate),
+        start_date: listingStartDate,
+        end_date: endDate,
         commitment: listingCommitment,
         location: listingLocation.trim(),
         positions,
         experience_level: listingLevel,
         crew_needed: listingCrewNeeded,
         captain_note: listingNote.trim() || null,
-        max_applicants: listingMaxApplicants === "unlimited" ? null : Number(listingMaxApplicants),
+        max_applicants: listingMaxApplicants,
         image_focus_x: Math.round(listingFocus.x),
         image_focus_y: Math.round(listingFocus.y),
         created_at: new Date().toISOString(),
       }
 
-      const { error } = await supabase.from("ads").insert([listingPayload])
+      const { data: saved, error } = await supabase.from("ads").insert([listingPayload]).select("id").single()
 
       if (error) {
         console.error("Hirdetés mentési hiba:", error)
@@ -641,9 +598,10 @@ export function AuthGateModal({
       }
 
       onListingCreated?.()
-
-      setSubmitted(true)
-      setTimeout(() => handleOpenChange(false), 1800)
+      setPublished({
+        path: listingPath({ id: String(saved.id), title: listingPayload.title }),
+        shareTitle: listingShareTitle({ title: listingPayload.title, crewNeeded: listingCrewNeeded, commitment: listingCommitment, startDate: listingStartDate, endDate }),
+      })
     } finally {
       setIsListingSaving(false)
     }
@@ -660,18 +618,11 @@ export function AuthGateModal({
       commitment: (listingCommitment === "szezon" ? "szezon" : "egy-verseny") as ListingRow["commitment"],
       event: listingTitle.trim(),
       location: listingLocation.trim(),
-      date: formatDateText(listingStartDate, listingEndDate, listingOneDay),
+      date: listingDateText(listingStartDate, !listingOneDay && listingEndDate ? listingEndDate : null),
       roles: listingPositions,
       crewNeeded: listingCrewNeeded,
       level: listingLevel,
-      applied: false,
-      applicationId: null,
       applicationStatus: null,
-      reported: false,
-      applicationCount: 0,
-      captainName: "",
-      captainAvatar: null,
-      captainNote: listingNote.trim() || null,
       maxApplicants: null,
       activeApplicationCount: 0,
     }
@@ -684,7 +635,7 @@ export function AuthGateModal({
       // Visszaállítjuk az alapnézetre, amikor bezárul.
       setTimeout(() => {
         setView(mode === "skipper" ? "register" : "login")
-        setSubmitted(false)
+        setPublished(null)
       }, 200)
     }
   }
@@ -693,9 +644,10 @@ export function AuthGateModal({
     <>
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent
-        showCloseButton={!isListingFlow}
-        className={`max-h-[calc(100dvh-2rem)] gap-0 overflow-y-auto overscroll-y-contain touch-pan-y [-webkit-overflow-scrolling:touch] rounded-2xl p-0 ${
-          isListingFlow ? "sm:max-w-2xl" : "sm:max-w-lg"
+        sheet={published !== null}
+        showCloseButton={!isListingFlow && !published}
+        className={`max-h-[calc(100dvh-2rem)] gap-0 overflow-y-auto overscroll-y-contain touch-pan-y [-webkit-overflow-scrolling:touch] p-0 ${
+          published ? "sm:max-w-md" : isListingFlow ? "rounded-2xl sm:max-w-2xl" : "rounded-2xl sm:max-w-lg"
         }`}
       >
         {confirmationRequired ? (
@@ -709,7 +661,7 @@ export function AuthGateModal({
               </DialogTitle>
               <DialogDescription className="text-pretty leading-relaxed">
                 Küldtünk egy levelet erre a címre: <span className="font-medium text-foreground">{confirmationEmail}</span>.
-                Kattints a benne lévő gombra, utána tudsz belépni. Ha pár perc múlva sincs meg, nézd meg a spam mappát is.
+                Kattints a benne lévő gombra, {application ? "és azonnal elküldjük a jelentkezésedet" : "utána tudsz belépni"}. Ha pár perc múlva sincs meg, nézd meg a spam mappát is.
               </DialogDescription>
             </DialogHeader>
 
@@ -720,18 +672,8 @@ export function AuthGateModal({
               {resendLoading ? "Küldés..." : "Levél újraküldése"}
             </Button>
           </div>
-        ) : submitted ? (
-          <div className="flex flex-col items-center gap-4 px-6 py-12 text-center sm:px-8">
-            <div className="flex h-14 w-14 items-center justify-center rounded-full bg-accent/10 text-accent">
-              <CheckCircle2 className="h-8 w-8" aria-hidden="true" />
-            </div>
-            <DialogTitle className="text-balance text-xl font-bold tracking-tight text-foreground sm:text-2xl">
-              Hirdetés sikeresen közzétéve!
-            </DialogTitle>
-            <DialogDescription className="max-w-sm text-pretty leading-relaxed">
-              A szabad helyed mostantól látható a vitorlázók számára. Hamarosan értesítünk a jelentkezésekről.
-            </DialogDescription>
-          </div>
+        ) : published ? (
+          <ShareContent listing={published} published />
         ) : view === "login" ? (
           <>
             <div className="flex flex-col gap-6 p-6 sm:p-8">
@@ -740,15 +682,14 @@ export function AuthGateModal({
                   <Anchor className="h-5 w-5" aria-hidden="true" />
                 </div>
                 <DialogTitle className="text-balance text-xl font-bold tracking-tight text-foreground sm:text-2xl">
-                  {boatName ? "A jelentkezéshez lépj be" : teamInvite ? "A csatlakozáshoz lépj be" : "Bejelentkezés"}
+                  {application ? "A jelentkezéshez lépj be" : teamInvite ? "A csatlakozáshoz lépj be" : "Bejelentkezés"}
                 </DialogTitle>
                 <DialogDescription className="text-pretty leading-relaxed">
-                  {boatName || teamInvite
-                    ? "Ha még nincs fiókod, lent ingyen létrehozhatod."
-                    : "Lépj be az e-mail-címeddel és a jelszavaddal."}
-                  {boatName ? (
-                    <span className="mt-1 block font-medium text-foreground">Kiválasztott hajó: {boatName}</span>
-                  ) : null}
+                  {application
+                    ? "Amit beírtál, megőriztük, és belépés után elküldjük."
+                    : teamInvite
+                      ? "Ha még nincs fiókod, lent ingyen létrehozhatod."
+                      : "Lépj be az e-mail-címeddel és a jelszavaddal."}
                 </DialogDescription>
               </DialogHeader>
 
@@ -943,8 +884,13 @@ export function AuthGateModal({
                 <UserPlus className="h-5 w-5" aria-hidden="true" />
               </div>
               <DialogTitle className="text-balance text-xl font-bold tracking-tight text-foreground sm:text-2xl">
-                {mode === "skipper" ? "Kapitány profil létrehozása" : "Matrózkereső profil létrehozása"}
+                {application ? "Már csak egy fiók kell" : mode === "skipper" ? "Kapitány profil létrehozása" : "Matrózkereső profil létrehozása"}
               </DialogTitle>
+              {application ? (
+                <DialogDescription className="text-pretty leading-relaxed">
+                  A jelentkezésedet megőriztük. Amint megerősíted az e-mail-címedet, elküldjük a kapitánynak.
+                </DialogDescription>
+              ) : null}
               {mode === "skipper" ? (
                 <DialogDescription className="text-pretty leading-relaxed">
                   Add meg az alapadataidat, majd a következő lépésben regisztráld a hajódat és a szabad helyet.
@@ -1155,7 +1101,7 @@ export function AuthGateModal({
                   className="inline-flex items-center gap-1.5 text-sm text-muted-foreground underline-offset-4 transition-colors hover:text-foreground hover:underline"
                 >
                   <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-                  {mode === "skipper" ? "Már van fiókod? Bejelentkezés" : "Vissza a bejelentkezéshez"}
+                  {application ? "Már van fiókom, belépek" : mode === "skipper" ? "Már van fiókod? Bejelentkezés" : "Vissza a bejelentkezéshez"}
                 </button>
               </div>
             </form>
@@ -1316,15 +1262,7 @@ export function AuthGateModal({
                 Így fog kinézni a hirdetésed. Állítsd be, melyik képrész látszódjon a kártyán.
               </p>
               <div className="mx-auto w-full max-w-[280px]" aria-hidden="true" inert>
-                <BoatCard
-                  listing={buildPreviewListing()}
-                  userId={null}
-                  onRequestApply={() => false}
-                  onApply={() => {}}
-                  applyingId={null}
-                  onCancel={() => {}}
-                  cancelingId={null}
-                />
+                <BoatCard listing={buildPreviewListing()} />
               </div>
 
               {boatImageUrl ? (
@@ -1332,7 +1270,7 @@ export function AuthGateModal({
                   <Label>Kiemelt képrész</Label>
                   <ListingImageFocusPicker src={boatImageUrl} focus={listingFocus} onChange={setListingFocus} />
                   <p className="text-xs text-muted-foreground">
-                    Kattints vagy húzd a képen arra, amit a kártyán mindenképp látni kell. A részletek ablakban a teljes kép látszik.
+                    Kattints vagy húzd a képen arra, amit a kártyán, a hirdetés oldalán és a megosztott képen mindenképp látni kell.
                   </p>
                 </div>
               ) : null}
@@ -1358,7 +1296,7 @@ export function AuthGateModal({
                   Mire keresel?
                 </ListingSectionTitle>
 
-                {showListingEventSummary ? (
+                {isEventPrefilledListing ? (
                   <>
                     <div className="flex flex-wrap items-center gap-3.5 rounded-xl bg-secondary/60 p-3.5">
                       <div className="flex h-13 w-13 shrink-0 flex-col items-center justify-center rounded-xl border border-border bg-card leading-tight">
@@ -1370,14 +1308,12 @@ export function AuthGateModal({
                       <div className="min-w-0 flex-1 basis-48">
                         <p className="truncate text-base font-bold text-foreground">{listingTitle}</p>
                         <p className="text-sm text-muted-foreground">
-                          {[formatDateText(listingStartDate, listingEndDate, listingOneDay), listingLocation].filter(Boolean).join(" · ")}
+                          {[listingDateText(listingStartDate, !listingOneDay && listingEndDate ? listingEndDate : null), listingLocation].filter(Boolean).join(" · ")}
                         </p>
                       </div>
-                      <Button type="button" variant="outline" className="h-11" onClick={() => setListingEventDetailsOpen(true)}>
-                        Módosítás
-                      </Button>
                     </div>
-                    <p className="text-sm text-muted-foreground">Az esemény adatait átvettük, csak azt kell megadnod, kit keresel.</p>
+                    <p className="text-sm text-muted-foreground">A név, a nap és a helyszín az eseményből jön. Ha ott módosítod, a hirdetésen is átíródik.</p>
+                    {listingEventError ? <p className="text-sm text-destructive" role="alert">{listingEventError}</p> : null}
                   </>
                 ) : (
                   <>
@@ -1523,65 +1459,15 @@ export function AuthGateModal({
                     Bárkit szívesen látsz, a fedélzeten megtanítod. A hirdetésen „Segítő legénység” szerepel.
                   </p>
                 ) : (
-                  <div className="flex flex-col gap-3">
-                    <div
-                      id="listing-post"
-                      role="group"
-                      aria-label="Keresett posztok"
-                      className={`flex flex-wrap gap-2 rounded-lg ${listingErrors.post ? "outline outline-1 outline-offset-4 outline-destructive" : ""}`}
-                    >
-                      {CREW_ROLES.map((role) => {
-                        const selected = listingPosts.includes(role.value)
-                        return (
-                          <button
-                            key={role.value}
-                            type="button"
-                            aria-pressed={selected}
-                            title={role.help}
-                            onClick={() => toggleListingPost(role.value)}
-                            className={`inline-flex h-10 items-center gap-1.5 rounded-full border px-3.5 text-sm font-medium transition-colors ${
-                              selected ? "border-brand bg-brand text-white" : "border-border bg-card text-foreground hover:border-brand/50"
-                            }`}
-                          >
-                            {role.label}
-                            <span className={`text-xs font-normal ${selected ? "text-white/75" : "text-muted-foreground"}`}>{role.term}</span>
-                          </button>
-                        )
-                      })}
-                      {listingCustomPosts.map((post) => (
-                        <button
-                          key={post}
-                          type="button"
-                          aria-label={`${post} törlése`}
-                          onClick={() => toggleListingPost(post)}
-                          className="inline-flex h-10 items-center gap-1.5 rounded-full border border-brand bg-brand px-3.5 text-sm font-medium text-white"
-                        >
-                          {post}
-                          <span aria-hidden="true" className="text-white/75">×</span>
-                        </button>
-                      ))}
-                    </div>
-
-                    <div className="flex gap-2">
-                      <Input
-                        aria-label="Egyéb poszt neve"
-                        value={listingCustomPost}
-                        maxLength={MAX_CUSTOM_ROLE_LENGTH}
-                        onChange={(e) => setListingCustomPost(e.target.value)}
-                        onKeyDown={(e) => {
-                          if (e.key === "Enter") {
-                            e.preventDefault()
-                            addCustomListingPost()
-                          }
-                        }}
-                        placeholder="Egyéb poszt, pl. fotós, szerelő"
-                        className="h-11"
-                      />
-                      <Button type="button" variant="outline" className="h-11" onClick={addCustomListingPost} disabled={!listingCustomPost.trim()}>
-                        Hozzáadás
-                      </Button>
-                    </div>
-                  </div>
+                  <RolePicker
+                    withTerms
+                    value={listingPosts}
+                    invalid={Boolean(listingErrors.post)}
+                    onChange={(next) => {
+                      setListingPosts(next)
+                      if (listingErrors.post) setListingErrors((prev) => ({ ...prev, post: undefined }))
+                    }}
+                  />
                 )}
 
                 {listingErrors.post ? (
@@ -1592,32 +1478,8 @@ export function AuthGateModal({
 
                 <div className="flex flex-col divide-y divide-border rounded-xl bg-secondary/60">
                   <div className="flex items-center justify-between gap-3 px-3.5 py-2">
-                    <p className="text-sm font-semibold text-foreground">Hány főt keresel?</p>
-                    <div className="flex items-center gap-1.5">
-                      <Button
-                        type="button"
-                        variant="outline"
-                        className="h-11 w-11 text-lg"
-                        aria-label="Eggyel kevesebb"
-                        disabled={listingCrewNeeded <= MIN_CREW_NEEDED}
-                        onClick={() => setListingCrewNeeded((n) => Math.max(MIN_CREW_NEEDED, n - 1))}
-                      >
-                        −
-                      </Button>
-                      <span className="w-8 text-center text-lg font-bold text-foreground" aria-live="polite">
-                        {listingCrewNeeded}
-                      </span>
-                      <Button
-                        type="button"
-                        variant="outline"
-                        className="h-11 w-11 text-lg"
-                        aria-label="Eggyel több"
-                        disabled={listingCrewNeeded >= MAX_CREW_NEEDED}
-                        onClick={() => setListingCrewNeeded((n) => Math.min(MAX_CREW_NEEDED, n + 1))}
-                      >
-                        +
-                      </Button>
-                    </div>
+                    <p id="listing-crew-needed" className="text-sm font-semibold text-foreground">Hány főt keresel?</p>
+                    <CrewCountStepper value={listingCrewNeeded} onChange={setListingCrewNeeded} labelledBy="listing-crew-needed" />
                   </div>
                   <label className="flex min-h-11 cursor-pointer items-center gap-3 px-3.5 py-2">
                     <input
@@ -1644,43 +1506,20 @@ export function AuthGateModal({
                   <textarea
                     id="listing-note"
                     value={listingNote}
-                    onChange={(e) => setListingNote(e.target.value.slice(0, 300))}
-                    maxLength={300}
+                    onChange={(e) => setListingNote(e.target.value)}
+                    maxLength={MAX_NOTE_LENGTH}
                     rows={2}
                     placeholder="Pl. összeszokott csapat vagyunk, indulás péntek este."
                     className="min-h-[68px] w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-xs transition-[color,box-shadow] outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
                   />
-                  <p className="text-right text-xs text-muted-foreground">{listingNote.length} / 300</p>
+                  <p className="text-right text-xs text-muted-foreground">{listingNote.length} / {MAX_NOTE_LENGTH}</p>
                 </div>
 
                 <div className="flex flex-col gap-1.5">
                   <span id="listing-max-applicants" className="text-sm font-medium text-foreground">
                     Legfeljebb ennyi jelentkezőt fogadsz
                   </span>
-                  <div role="radiogroup" aria-labelledby="listing-max-applicants" className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-                    {listingMaxApplicantOptions.map((option) => {
-                      const active = listingMaxApplicants === option.value
-                      return (
-                        <button
-                          key={option.value}
-                          type="button"
-                          role="radio"
-                          aria-checked={active}
-                          onClick={() => setListingMaxApplicants(option.value)}
-                          className={`flex h-11 items-center justify-center gap-1.5 rounded-lg border text-sm font-semibold transition-colors ${
-                            active ? "border-2 border-brand-ink bg-brand/5 text-brand-ink" : "border-border bg-card text-foreground hover:border-brand/50"
-                          }`}
-                        >
-                          {option.label}
-                          {option.pro ? (
-                            <span className="rounded-md bg-brand-orange px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-brand-orange-foreground">
-                              Pro
-                            </span>
-                          ) : null}
-                        </button>
-                      )
-                    })}
-                  </div>
+                  <MaxApplicantsPicker showPro value={listingMaxApplicants} onChange={setListingMaxApplicants} labelledBy="listing-max-applicants" />
                   <p className="text-xs text-muted-foreground">
                     Az elutasítottak nem számítanak bele. A Pro opciók egyelőre ingyen kipróbálhatók.
                   </p>

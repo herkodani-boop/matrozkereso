@@ -27,10 +27,11 @@ const BUNDLES = {
       "team-links-and-mail-migration.sql",
       "error-log-migration.sql",
       "event-withdrawals-migration.sql",
+      "listing-follows-event-migration.sql",
     ],
   },
   // Ami a legutóbbi (2026. december 10-i) futtatás óta készült.
-  teszt: { backup: false, files: ["event-withdrawals-migration.sql"] },
+  teszt: { backup: false, files: ["listing-follows-event-migration.sql"] },
 }
 
 const name = process.argv[2]

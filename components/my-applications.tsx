@@ -1,18 +1,22 @@
 "use client"
 
 import { useCallback, useEffect, useState } from "react"
+import Link from "next/link"
 import { Mail, Phone } from "lucide-react"
 import { useAuth } from "@/components/auth-provider"
-import { authorizedFetch } from "@/components/crew/crew-data"
+import { withdrawApplication } from "@/components/listing/application"
 import { supabase } from "@/lib/supabase"
 import { isAdVisibleByDate } from "@/lib/ad-visibility"
 import { crewRoleLabel } from "@/lib/crew-roles"
+import { listingPath } from "@/lib/listing"
 
 export type MyApplication = {
   id: string
   status: "pending" | "accepted" | "rejected"
   createdAt: string
   title: string
+  // A hirdetés oldala; a visszavont hirdetésé már nem nyílik meg.
+  listingHref: string | null
   // A hirdetést a kapitány visszavonta vagy lezárta; a jelentkezés ettől még látszik.
   adClosed: "deleted" | "closed" | null
   // A hirdetés eseménye és hajója: ha már a csapat eseményei között is ott van, nem mutatjuk kétszer.
@@ -29,6 +33,7 @@ export type MyApplication = {
 
 type BoatEmbed = { name: string | null }
 type AdEmbed = {
+  id: string
   title: string | null
   location: string | null
   date_text: string | null
@@ -83,6 +88,7 @@ function toApplication(row: ApplicationQueryRow): MyApplication | null {
     status,
     createdAt: row.created_at,
     title: ad.title || "Hirdetés",
+    listingHref: ad.is_deleted ? null : listingPath(ad),
     adClosed: ad.is_deleted ? "deleted" : ad.is_active === false ? "closed" : null,
     eventId: ad.event_id ? String(ad.event_id) : null,
     boatId: ad.boat_id ? String(ad.boat_id) : null,
@@ -96,15 +102,6 @@ function toApplication(row: ApplicationQueryRow): MyApplication | null {
       ? { name: row.captain_contact_name, email: row.captain_contact_email, phone: row.captain_contact_phone }
       : null,
   }
-}
-
-// Függő jelentkezés visszavonása vagy elfogadott lemondása. Lemondáskor a szerver az eseményről is leveszi
-// a jelentkezőt, és levélben szól a kapitánynak.
-export async function withdrawApplication(applicationId: string): Promise<{ captainNotified: boolean }> {
-  const response = await authorizedFetch("/api/applications/withdraw", { method: "POST", body: JSON.stringify({ applicationId }) })
-  const result = (await response.json().catch(() => ({}))) as { ok?: boolean; error?: string; captainNotified?: boolean }
-  if (!response.ok || !result.ok) throw new Error(result.error || "A jelentkezés visszavonása nem sikerült.")
-  return { captainNotified: result.captainNotified === true }
 }
 
 // A saját jelentkezések: a lejárt alkalmakra szólók és az elrejtett elutasítások nélkül.
@@ -123,7 +120,7 @@ export function useMyApplications() {
 
     supabase
       .from("applications")
-      .select("id, status, created_at, captain_contact_shared_at, captain_contact_name, captain_contact_email, captain_contact_phone, ad:ads!inner(title, location, date_text, is_active, is_deleted, event_id, boat_id, positions, commitment, start_date, end_date, boat:boats(name))")
+      .select("id, status, created_at, captain_contact_shared_at, captain_contact_name, captain_contact_email, captain_contact_phone, ad:ads!inner(id, title, location, date_text, is_active, is_deleted, event_id, boat_id, positions, commitment, start_date, end_date, boat:boats(name))")
       .eq("user_id", userId)
       .order("created_at", { ascending: false })
       .limit(20)
@@ -301,7 +298,9 @@ export function ApplicationItem({
     <li className="flex flex-wrap items-start gap-x-4 gap-y-3 border-b border-border/70 px-5 py-4 last:border-b-0">
       <div className="min-w-0 flex-[999_1_280px]">
         <div className="flex flex-wrap items-center gap-2">
-          <p className={`font-semibold ${rejected ? "text-muted-foreground" : ""}`}>{application.title}</p>
+          <p className={`font-semibold ${rejected ? "text-muted-foreground" : ""}`}>
+            {application.listingHref ? <Link href={application.listingHref} prefetch={false} className="underline-offset-4 hover:underline">{application.title}</Link> : application.title}
+          </p>
           <ApplicationStatusChip status={application.status} />
           {application.adClosed ? (
             <span className="text-xs text-muted-foreground">

@@ -91,7 +91,7 @@ const GROUPS: { id: string; title: string; questions: Question[] }[] = [
     questions: [
       {
         question: "Hogyan jelentkezem egy hajóra?",
-        answer: <>A <Link href="/bongeszes" className={link}>Szabad helyek</Link> oldalon nyiss meg egy hirdetést, és nyomd meg a Jelentkezés gombot. Egy rövid üzenetet is írhatsz a kapitánynak. Ha elfogad, levelet kapsz.</>,
+        answer: <>A <Link href="/bongeszes" className={link}>Szabad helyek</Link> oldalon nyiss meg egy hirdetést, nyomd meg a Jelentkezem gombot, és írj pár szót magadról. Ha még nincs fiókod, közben létrehozod: amit beírtál, megőrizzük, és az e-mail-címed megerősítése után magától elmegy. Ha a kapitány dönt, levelet kapsz.</>,
       },
       {
         question: "Kezdőként is jelentkezhetek?",
@@ -102,8 +102,20 @@ const GROUPS: { id: string; title: string; questions: Question[] }[] = [
         answer: "Igen, a hirdetésnél vagy a kezdőlapodon a jelentkezéseidnél. Ha már elfogadtak, akkor is lemondhatod: a kapitány levelet kap róla, hogy időben kereshessen mást.",
       },
       {
+        question: "Mi történik, ha változik, amire jelentkeztem?",
+        answer: "Ha más lesz a nap vagy a helyszín, vagy elmarad az esemény, levelet kapsz. Ha így nem jó, a levélből egy gombbal vissza is léphetsz.",
+      },
+      {
         question: "Hogyan adok fel hirdetést?",
         answer: "A Hajóm oldalon a Hirdetés feladása gombbal, vagy közvetlenül egy eseményből. Megadhatod, hány embert keresel, és milyen posztokra. A jelentkezőket a Hirdetések fülön fogadod el vagy utasítod el.",
+      },
+      {
+        question: "Hogyan osztom meg a hirdetésemet?",
+        answer: "A Hajóm oldal Hirdetések fülén nyisd meg a hirdetést, és nyomd meg a Megosztás gombot. A linket kiteheted egy vitorlás csoportba, vagy elküldheted valakinek. Belépés nélkül is megnyílik, és a nevedből csak a keresztneved látszik rajta.",
+      },
+      {
+        question: "Módosíthatom a feladott hirdetést?",
+        answer: "Igen, ugyanott a Szerkesztés gombbal. Ha a hirdetés egy eseményhez tartozik, a nevét, a napját és a helyszínét az eseménynél tudod átírni, és a hirdetés követi. Ha az eseményt törlöd, a hirdetése lezárul, és a jelentkezők levelet kapnak.",
       },
       {
         question: "Mi a különbség az elfogadás és a csapattagság között?",

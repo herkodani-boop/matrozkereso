@@ -111,7 +111,11 @@ with checks (sorrend, migracio, ellenorzes, megvan) as (
       to_regclass('public.app_errors') is not null),
     (39, 'event-withdrawals-migration.sql', 'event_withdrawals tábla és trigger (levél a kapitánynak a lemondásokról)',
       to_regclass('public.event_withdrawals') is not null
-      and exists (select 1 from pg_trigger where tgname = 'boat_event_attendees_track_withdrawal' and not tgisinternal))
+      and exists (select 1 from pg_trigger where tgname = 'boat_event_attendees_track_withdrawal' and not tgisinternal)),
+    (40, 'listing-follows-event-migration.sql', 'a hirdetés követi az eseményét, levél a jelentkezőknek (az új kód enélkül nem működik)',
+      exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'ads' and column_name = 'cancelled_at')
+      and exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'applications' and column_name = 'known_facts')
+      and exists (select 1 from pg_trigger where tgname = 'boat_events_close_listings' and not tgisinternal))
 )
 select sorrend, migracio, megvan, ellenorzes
 from checks

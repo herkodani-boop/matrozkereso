@@ -1,22 +1,13 @@
 "use client"
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import Image from "next/image"
 import Link from "next/link"
-import { Flag, CalendarDays, MapPin, Users, Award, Sailboat, TriangleAlert, UserCheck } from "lucide-react"
+import { Flag, CalendarDays, MapPin, Users, Award, Sailboat, UserCheck } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Skeleton } from "@/components/ui/skeleton"
-import { Label } from "@/components/ui/label"
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog"
 import {
   Select,
   SelectContent,
@@ -24,13 +15,13 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
-import { AuthGateModal } from "@/components/auth-gate-modal"
+import { recallBrowseResults, rememberBrowseResults } from "@/components/listing/browse-memory"
 import { supabase } from "@/lib/supabase"
 import { useAuth } from "@/components/auth-provider"
-import { withdrawApplication } from "@/components/my-applications"
 import { type Commitment, type Level } from "@/lib/mock-data"
 import { isAdVisibleByDate } from "@/lib/ad-visibility"
 import { CREW_ROLES, crewRoleLabel, isCrewRoleKey, normalizeCrewRoles } from "@/lib/crew-roles"
+import { listingPath } from "@/lib/listing"
 
 // Poszt-kulcs (lib/crew-roles) vagy a kapitány által beírt egyedi poszt.
 type ListingPost = string
@@ -49,18 +40,12 @@ export type ListingRow = {
   roles: ListingPost[]
   crewNeeded: number | null
   level: Level
-  applied: boolean
-  applicationId: string | null
   applicationStatus: "pending" | "accepted" | "rejected" | null
-  // A felhasználó már jelentette ezt a hirdetést.
-  reported: boolean
-  applicationCount: number
-  captainName: string
-  captainAvatar: string | null
-  captainNote: string | null
   maxApplicants: number | null
   activeApplicationCount: number
 }
+
+type BrowseResults = { listings: ListingRow[]; totalCount: number | null; hasMore: boolean; nextPage: number }
 
 const commitmentLabels: Record<Commitment, string> = {
   "egy-verseny": "Csak egy verseny",
@@ -79,22 +64,14 @@ const levelBadgeClasses: Record<Level, string> = {
   profi: "bg-brand-soft text-brand-ink",
 }
 
-// A jelentkezés hibái érthetően. A betelt és a saját hirdetés üzenetét (23514) az adatbázis magyarul adja.
-function applyErrorMessage(error: { code?: string; message: string }) {
-  if (error.code === "23505") return "Erre a hirdetésre már jelentkeztél."
-  if (error.code === "23514") return error.message
-  if (error.code === "42501") return "Erre a hirdetésre már nem lehet jelentkezni."
-  return "A jelentkezés nem sikerült. Próbáld újra."
-}
-
 const applicationBadges = {
   pending: { label: "Már jelentkeztem", className: "bg-emerald-100 text-emerald-800 dark:bg-success-soft dark:text-success-ink" },
   accepted: { label: "Elfogadtak", className: "bg-emerald-600 text-white dark:bg-emerald-700" },
   rejected: { label: "Most nem jött össze", className: "bg-secondary text-muted-foreground" },
 }
 
-function ApplicationBadge({ status }: { status: ListingRow["applicationStatus"] }) {
-  const badge = applicationBadges[status ?? "pending"]
+function ApplicationBadge({ status }: { status: NonNullable<ListingRow["applicationStatus"]> }) {
+  const badge = applicationBadges[status]
   return <Badge className={`border-0 ${badge.className}`}>{badge.label}</Badge>
 }
 
@@ -156,10 +133,7 @@ export function BrowseBoats() {
   const [commitment, setCommitmentState] = useState<string>(() => searchParams.get("commitment") ?? ALL)
   const [posts, setPostsState] = useState<ListingPost[]>(() => Array.from(new Set(initialPosts)))
   const [level, setLevelState] = useState<string>(() => searchParams.get("level") ?? ALL)
-  // Főoldali ?ad=<id> belépésnél a legújabb hirdetések vannak elöl, így a keresett tétel biztosan az első oldalon van.
-  const [sort, setSortState] = useState<SortMode>(() =>
-    searchParams.get("sort") === "newest" || searchParams.get("ad") ? "newest" : "soon",
-  )
+  const [sort, setSortState] = useState<SortMode>(() => (searchParams.get("sort") === "newest" ? "newest" : "soon"))
   const sortRef = useRef<SortMode>(sort)
   const [searchInput, setSearchInput] = useState<string>(() => searchParams.get("q") ?? "")
   const [search, setSearch] = useState<string>(() => searchParams.get("q") ?? "")
@@ -196,8 +170,6 @@ export function BrowseBoats() {
     if (filters.level !== ALL) params.set("level", filters.level)
     if (filters.q.trim()) params.set("q", filters.q.trim())
     if (sortRef.current !== "soon") params.set("sort", sortRef.current)
-    const focusedAdId = new URLSearchParams(window.location.search).get("ad")
-    if (focusedAdId) params.set("ad", focusedAdId)
 
     const qs = params.toString()
     router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false })
@@ -213,160 +185,19 @@ export function BrowseBoats() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchInput])
 
-  const [listingsData, setListingsData] = useState<ListingRow[]>([])
-  const [authOpen, setAuthOpen] = useState(false)
-  const [selectedBoat, setSelectedBoat] = useState<string | undefined>(undefined)
-  const [authReturnTo, setAuthReturnTo] = useState<string | undefined>(undefined)
-  const { user } = useAuth()
-  const [applyingId, setApplyingId] = useState<string | null>(null)
-  const [cancelingId, setCancelingId] = useState<string | null>(null)
-  const [applyError, setApplyError] = useState<string | null>(null)
-  const [actionNotice, setActionNotice] = useState<string | null>(null)
+  const { status: authStatus, user } = useAuth()
+  const userId = user?.id ?? null
+  // Egy hirdetés oldaláról visszalépve a korábbi találatok rögtön megjelennek, így a görgetés is a helyén marad.
+  const resultsKey = JSON.stringify([userId, commitment, posts, level, search.trim(), sort])
+  const [recalled] = useState(() => recallBrowseResults<BrowseResults>(resultsKey))
+  const recalledKey = useRef(recalled ? resultsKey : null)
+  const [listingsData, setListingsData] = useState<ListingRow[]>(recalled?.listings ?? [])
   const [loadError, setLoadError] = useState<string | null>(null)
-  const [loadingAds, setLoadingAds] = useState(true)
-  const [hasMore, setHasMore] = useState(true)
+  const [loadingAds, setLoadingAds] = useState(recalled === null)
+  const [hasMore, setHasMore] = useState(recalled?.hasMore ?? true)
   const [loadingMore, setLoadingMore] = useState(false)
-  const [totalCount, setTotalCount] = useState<number | null>(null)
-  const [nextPage, setNextPage] = useState(0)
-
-  useEffect(() => {
-    if (!applyError && !actionNotice) return
-    const timeoutId = window.setTimeout(() => {
-      setApplyError(null)
-      setActionNotice(null)
-    }, applyError ? 10_000 : 6_000)
-    return () => window.clearTimeout(timeoutId)
-  }, [applyError, actionNotice])
-
-  function canStartApplication(listing: ListingRow) {
-    if (listing.isOwnListing) {
-      setApplyError("A saját hirdetésedre nem jelentkezhetsz.")
-      return false
-    }
-
-    if (!user) {
-      setSelectedBoat(listing.boatName)
-      setAuthReturnTo(`/bongeszes?ad=${encodeURIComponent(listing.id)}`)
-      setAuthOpen(true)
-      return false
-    }
-
-    if (listing.applied) {
-      return false
-    }
-
-    return true
-  }
-
-  function handleApplySubmit(listing: ListingRow, applicationMessage?: string) {
-    void submitApplication(listing.id, applicationMessage)
-  }
-
-  async function cancelApplication(adId: string, applicationId: string | null) {
-    setApplyError(null)
-    setActionNotice(null)
-    setCancelingId(adId)
-
-    try {
-      if (!applicationId) throw new Error("A jelentkezés nem található. Frissítsd az oldalt, és próbáld újra.")
-      const { captainNotified } = await withdrawApplication(applicationId)
-      setListingsData((prev) =>
-        prev.map((listing) =>
-          listing.id === adId
-            ? {
-                ...listing,
-                applied: false,
-                applicationId: null,
-                applicationStatus: null,
-                applicationCount: Math.max(0, listing.applicationCount - 1),
-                activeApplicationCount: Math.max(0, listing.activeApplicationCount - 1),
-              }
-            : listing,
-        ),
-      )
-      setActionNotice(captainNotified ? "Visszavontad a jelentkezésedet, a kapitánynak szóltunk." : "Visszavontad a jelentkezésedet.")
-    } catch (error) {
-      console.error("Jelentkezés visszavonási hiba:", error)
-      setApplyError(error instanceof Error ? error.message : "A jelentkezés visszavonása nem sikerült.")
-    } finally {
-      setCancelingId(null)
-    }
-  }
-
-  // A jelentkezés már mentve van; az értesítő hibája a jelentkezőt nem érinti.
-  async function notifyCaptainAboutApplication(applicationId: string) {
-    try {
-      const {
-        data: { session },
-      } = await supabase.auth.getSession()
-      if (!session?.access_token) return
-
-      const response = await fetch("/api/applications/notify-captain", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${session.access_token}`,
-        },
-        body: JSON.stringify({ applicationId }),
-      })
-      if (!response.ok) {
-        console.error("Kapitányi értesítő küldése nem sikerült:", await response.text())
-      }
-    } catch (error) {
-      console.error("Kapitányi értesítő küldése nem sikerült:", error)
-    }
-  }
-
-  async function submitApplication(adId: string, applicationMessage?: string) {
-    setApplyError(null)
-    setActionNotice(null)
-    setApplyingId(adId)
-
-    const normalizedMessage = applicationMessage?.trim() ?? ""
-
-    try {
-      const { data: insertedApplication, error } = await supabase
-        .from("applications")
-        .insert([
-          {
-            ad_id: adId,
-            user_id: user?.id,
-            message: normalizedMessage.length > 0 ? normalizedMessage : null,
-          },
-        ])
-        .select("id")
-        .single()
-
-      if (error) {
-        console.error("Jelentkezési hiba:", error)
-        setApplyError(applyErrorMessage(error))
-        return
-      }
-
-      if (insertedApplication?.id) {
-        void notifyCaptainAboutApplication(insertedApplication.id)
-      }
-
-      setListingsData((prev) =>
-        prev.map((listing) =>
-          listing.id === adId
-            ? {
-                ...listing,
-                applied: true,
-                applicationId: insertedApplication?.id ?? listing.applicationId,
-                applicationStatus: "pending",
-                applicationCount: listing.applicationCount + 1,
-                activeApplicationCount: listing.activeApplicationCount + 1,
-              }
-            : listing,
-        ),
-      )
-      setActionNotice("Elküldtük a jelentkezésedet. Ha a kapitány dönt, levelet kapsz.")
-    } finally {
-      setApplyingId(null)
-    }
-  }
-
+  const [totalCount, setTotalCount] = useState<number | null>(recalled?.totalCount ?? null)
+  const [nextPage, setNextPage] = useState(recalled?.nextPage ?? 0)
 
   const loadAdsPage = useCallback(
     async (pageIndex: number, options: { append: boolean }) => {
@@ -377,7 +208,7 @@ export function BrowseBoats() {
       }
       setLoadError(null)
 
-      const adsSelect = "id, user_id, title, date_text, location, positions, crew_needed, commitment, experience_level, start_date, end_date, boat:boats(id, name, image_url, original_image_url)"
+      const adsSelect = "id, user_id, title, date_text, location, positions, crew_needed, commitment, experience_level, start_date, end_date, max_applicants, image_focus_x, image_focus_y, boat:boats(id, name, image_url, original_image_url)"
       const from = pageIndex * PAGE_SIZE
       const to = from + PAGE_SIZE - 1
 
@@ -425,7 +256,7 @@ export function BrowseBoats() {
       }
 
       const { data: adsData, count: adsCount, error: adsError } = await applyFilters(
-        supabase.from("ads").select(`${adsSelect}, captain_note, max_applicants, image_focus_x, image_focus_y`, { count: "exact" }),
+        supabase.from("ads").select(adsSelect, { count: "exact" }),
       )
 
       if (adsError) {
@@ -439,12 +270,12 @@ export function BrowseBoats() {
       const data: any[] = adsData ?? []
       const count: number | null = adsCount ?? null
 
-      const applicationCountsByAdId = new Map<string, { applicationCount: number; activeApplicationCount: number }>()
-      const adIds = (data ?? []).map((ad: any) => String(ad.id))
+      const activeApplications = new Map<string, number>()
+      const adIds = data.map((ad: any) => String(ad.id))
       if (adIds.length > 0) {
         const { data: applicationCounts, error: applicationCountsError } = await supabase
           .from("public_application_counts")
-          .select("ad_id, application_count, active_application_count")
+          .select("ad_id, active_application_count")
           .in("ad_id", adIds)
 
         if (applicationCountsError) {
@@ -454,61 +285,23 @@ export function BrowseBoats() {
           setLoadingMore(false)
           return
         }
-
-        ;(applicationCounts ?? []).forEach((row) => {
-          applicationCountsByAdId.set(String(row.ad_id), {
-            applicationCount: row.application_count,
-            activeApplicationCount: row.active_application_count,
-          })
-        })
+        for (const row of applicationCounts ?? []) activeApplications.set(String(row.ad_id), row.active_application_count)
       }
 
-      const userIds = Array.from(new Set((data ?? []).map((ad: any) => ad.user_id).filter(Boolean)))
-      const usersById = new Map<string, { full_name?: string; avatar_url?: string | null }>()
-
-      if (userIds.length > 0) {
-        const { data: usersData, error: usersError } = await supabase
-          .from("public_profiles")
-          .select("id, full_name, avatar_url")
-          .in("id", userIds)
-
-        if (usersError) {
-          console.error("Kapitány adatok lekérdezési hiba:", usersError)
-        } else {
-          ;(usersData ?? []).forEach((row: any) => {
-            if (row?.id) {
-              usersById.set(row.id, row)
-            }
-          })
-        }
-      }
-
-      const ownApplications = new Map<string, { id: string; status: "pending" | "accepted" | "rejected" }>()
-      const reportedAdIds = new Set<string>()
-      if (user && adIds.length > 0) {
-        const [applicationsResult, reportsResult] = await Promise.all([
-          supabase.from("applications").select("id, ad_id, status").eq("user_id", user.id).in("ad_id", adIds),
-          supabase.from("ad_reports").select("ad_id").eq("user_id", user.id).in("ad_id", adIds),
-        ])
-        if (applicationsResult.error) console.error("Felhasználói jelentkezések lekérdezési hiba:", applicationsResult.error)
-        if (reportsResult.error) console.error("Saját hirdetésbejelentések lekérdezési hiba:", reportsResult.error)
-        for (const row of applicationsResult.data ?? []) {
-          const status = row.status === "accepted" || row.status === "rejected" ? row.status : "pending"
-          ownApplications.set(String(row.ad_id), { id: String(row.id), status })
-        }
-        for (const row of reportsResult.data ?? []) reportedAdIds.add(String(row.ad_id))
+      const ownApplications = new Map<string, "pending" | "accepted" | "rejected">()
+      if (userId && adIds.length > 0) {
+        const { data: rows, error } = await supabase.from("applications").select("ad_id, status").eq("user_id", userId).in("ad_id", adIds)
+        if (error) console.error("Felhasználói jelentkezések lekérdezési hiba:", error)
+        for (const row of rows ?? []) ownApplications.set(String(row.ad_id), row.status === "accepted" || row.status === "rejected" ? row.status : "pending")
       }
 
       const visibleAds = (data ?? []).filter((ad: any) => isAdVisibleByDate(ad))
 
       const mapped: ListingRow[] = visibleAds.map((ad: any) => {
         const roles = normalizeCrewRoles(ad.positions)
-        const captainData = usersById.get(ad.user_id)
-        const applicationCounts = applicationCountsByAdId.get(String(ad.id))
-
         return {
           id: ad.id,
-          isOwnListing: Boolean(user?.id && ad.user_id === user.id),
+          isOwnListing: Boolean(userId && ad.user_id === userId),
           boatName: ad.boat?.name ?? "Névtelen hajó",
           image: ad.boat?.original_image_url ?? ad.boat?.image_url ?? "/placeholder.svg",
           imageFocusX: typeof ad.image_focus_x === "number" ? ad.image_focus_x : 50,
@@ -520,61 +313,38 @@ export function BrowseBoats() {
           roles: roles.length > 0 ? roles : ["mancsaft"],
           crewNeeded: typeof ad.crew_needed === "number" ? ad.crew_needed : null,
           level: (ad.experience_level ?? "halado") as Level,
-          applied: ownApplications.has(String(ad.id)),
-          applicationId: ownApplications.get(String(ad.id))?.id ?? null,
-          applicationStatus: ownApplications.get(String(ad.id))?.status ?? null,
-          reported: reportedAdIds.has(String(ad.id)),
-          applicationCount: applicationCounts?.applicationCount ?? 0,
-          captainName: captainData?.full_name?.trim() || "Ismeretlen kapitány",
-          captainAvatar: captainData?.avatar_url ?? null,
-          captainNote: typeof ad.captain_note === "string" && ad.captain_note.trim() ? ad.captain_note.trim() : null,
+          applicationStatus: ownApplications.get(String(ad.id)) ?? null,
           maxApplicants: typeof ad.max_applicants === "number" ? ad.max_applicants : null,
-          activeApplicationCount: applicationCounts?.activeApplicationCount ?? 0,
+          activeApplicationCount: activeApplications.get(String(ad.id)) ?? 0,
         }
       })
 
       setListingsData((prev) => (options.append ? [...prev, ...mapped] : mapped))
       setTotalCount(count)
-      setHasMore(count !== null ? from + data!.length < count : data!.length === PAGE_SIZE)
+      setHasMore(count !== null ? from + data.length < count : data.length === PAGE_SIZE)
       setNextPage(pageIndex + 1)
       setLoadingAds(false)
       setLoadingMore(false)
     },
-    [user, commitment, posts, level, search, sort],
+    [userId, commitment, posts, level, search, sort],
   )
 
   useEffect(() => {
+    if (authStatus === "loading") return
+    if (recalledKey.current === resultsKey) return
+    recalledKey.current = null
     setNextPage(0)
     setHasMore(true)
     void loadAdsPage(0, { append: false })
-  }, [loadAdsPage])
-
-  // A főoldali kártyák ?ad=<id> paraméterrel nyitják meg egy hirdetés részleteit.
-  const [focusAdId, setFocusAdId] = useState<string | null>(() => searchParams.get("ad"))
-  const focusAdFound = focusAdId ? listingsData.some((listing) => listing.id === focusAdId) : false
-
-  useEffect(() => {
-    setFocusAdId(searchParams.get("ad"))
-  }, [searchParams])
-
-  useEffect(() => {
-    if (!focusAdId || focusAdFound || loadingAds || loadingMore) return
-    if (hasMore) {
-      void loadAdsPage(nextPage, { append: true })
-    } else {
-      setFocusAdId(null)
-    }
+    // A resultsKey ugyanazokból áll, mint a loadAdsPage függőségei.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [focusAdId, focusAdFound, loadingAds, loadingMore, hasMore, nextPage])
+  }, [loadAdsPage, authStatus])
 
-  function consumeFocusAd() {
-    setFocusAdId(null)
-    const params = new URLSearchParams(window.location.search)
-    if (!params.has("ad")) return
-    params.delete("ad")
-    const qs = params.toString()
-    window.history.replaceState(null, "", qs ? `${pathname}?${qs}` : pathname)
-  }
+  useEffect(() => {
+    if (!loadingAds && !loadingMore && !loadError) rememberBrowseResults(resultsKey, { listings: listingsData, totalCount, hasMore, nextPage } satisfies BrowseResults)
+    // Csak kész találatot jegyzünk meg.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [listingsData, totalCount, hasMore, nextPage, loadingAds, loadingMore, loadError])
 
   const filterTriggerClass = "h-8 w-full sm:w-56"
 
@@ -585,8 +355,8 @@ export function BrowseBoats() {
           Szabad helyek a fedélzeten
         </h1>
         <p className="mt-3 text-pretty leading-relaxed text-muted-foreground">
-          Böngéssz a hajók szabad helyei között, szűrj elköteleződés, szerepkör és tapasztalat szerint, majd jelentkezz
-          egyetlen kattintással.
+          Böngéssz a hajók szabad helyei között, szűrj elköteleződés, szerepkör és tapasztalat szerint, majd jelentkezz egy
+          rövid üzenettel.
         </p>
       </div>
 
@@ -696,18 +466,7 @@ export function BrowseBoats() {
       ) : listingsData.length > 0 ? (
         <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {listingsData.map((listing) => (
-            <BoatCard
-              key={listing.id}
-              listing={listing}
-              userId={user?.id ?? null}
-              onRequestApply={canStartApplication}
-              onApply={handleApplySubmit}
-              applyingId={applyingId}
-              onCancel={cancelApplication}
-              cancelingId={cancelingId}
-              autoOpenDetails={listing.id === focusAdId}
-              onAutoOpened={consumeFocusAd}
-            />
+            <BoatCard key={listing.id} listing={listing} />
           ))}
         </div>
       ) : (
@@ -731,24 +490,6 @@ export function BrowseBoats() {
         </div>
       ) : null}
 
-      {/* A kártyák között bárhol látszania kell, hogy sikerült-e a művelet. */}
-      <div className="pointer-events-none fixed inset-x-4 bottom-4 z-50 flex justify-center sm:bottom-6" aria-live="polite">
-        {applyError ?? actionNotice ? (
-          <p
-            role={applyError ? "alert" : "status"}
-            className={`pointer-events-auto max-w-md rounded-xl px-4 py-3 text-sm font-medium text-white shadow-lg ${applyError ? "bg-red-600" : "bg-brand"}`}
-          >
-            {applyError ?? actionNotice}
-          </p>
-        ) : null}
-      </div>
-
-      <AuthGateModal
-        open={authOpen}
-        onOpenChange={setAuthOpen}
-        boatName={selectedBoat}
-        returnTo={authReturnTo}
-      />
     </section>
   )
 }
@@ -762,76 +503,14 @@ function FilterField({ label, children }: { label: string; children: React.React
   )
 }
 
-export function BoatCard({
-  listing,
-  userId,
-  onRequestApply,
-  onApply,
-  applyingId,
-  onCancel,
-  cancelingId,
-  autoOpenDetails = false,
-  onAutoOpened,
-}: {
-  listing: ListingRow
-  userId: string | null
-  onRequestApply: (listing: ListingRow) => boolean
-  onApply: (listing: ListingRow, applicationMessage?: string) => void
-  applyingId: string | null
-  onCancel: (adId: string, applicationId: string | null) => void
-  cancelingId: string | null
-  autoOpenDetails?: boolean
-  onAutoOpened?: () => void
-}) {
-  const [detailsOpen, setDetailsOpen] = useState(false)
-  const [applyOpen, setApplyOpen] = useState(false)
-  const [reportOpen, setReportOpen] = useState(false)
-  const [reportedNow, setReportedNow] = useState(false)
-  const hasReported = listing.reported || reportedNow
-
-  useEffect(() => {
-    if (!autoOpenDetails) return
-    setDetailsOpen(true)
-    onAutoOpened?.()
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [autoOpenDetails])
-
+// Egy hirdetés a listában; a feladáskor az előnézet is ez.
+export function BoatCard({ listing }: { listing: ListingRow }) {
   const isFull = listing.maxApplicants !== null && listing.activeApplicationCount >= listing.maxApplicants
-
-
-  const startApplyFlow = () => {
-    if (onRequestApply(listing)) setApplyOpen(true)
-  }
-
-  const startApplyFlowFromDetails = () => {
-    if (onRequestApply(listing)) {
-      setDetailsOpen(false)
-      setApplyOpen(true)
-    }
-  }
-
-  const startReportFlowFromDetails = () => {
-    if (hasReported) return
-    setDetailsOpen(false)
-    setReportOpen(true)
-  }
+  const path = listingPath({ id: listing.id, title: listing.event })
 
   return (
-    <article
-      onClick={(event) => {
-        const target = event.target as HTMLElement
-        // Portaled dialogs bubble React events here, so only react to clicks that are really inside the card.
-        if (!event.currentTarget.contains(target) || target.closest("button, a")) return
-        setDetailsOpen(true)
-      }}
-      className="group flex cursor-pointer flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-brand/40 hover:shadow-lg"
-    >
-      <button
-        type="button"
-        onClick={() => setDetailsOpen(true)}
-        aria-label={`${listing.boatName} hirdetés részletei`}
-        className="relative block h-44 w-full shrink-0 overflow-hidden bg-brand-soft text-left"
-      >
+    <article className="group relative flex flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-brand/40 hover:shadow-lg">
+      <div className="relative h-44 w-full shrink-0 overflow-hidden bg-brand-soft">
         <Image
           src={listing.image || "/placeholder.svg"}
           alt={`${listing.boatName} vitorlás hajó`}
@@ -867,7 +546,7 @@ export function BoatCard({
         <span className="absolute inset-x-3 bottom-2 truncate text-base font-semibold text-white [text-shadow:0_1px_4px_rgb(0_0_0_/_0.55)]">
           {listing.boatName}
         </span>
-      </button>
+      </div>
 
       <div className="flex flex-1 flex-col gap-3 p-4">
         <div className="flex flex-col gap-1 text-sm">
@@ -924,596 +603,39 @@ export function BoatCard({
           </Badge>
         </div>
 
-        {listing.applied ? (
+        {listing.applicationStatus ? (
           <div className="flex flex-wrap items-center gap-1.5">
             <ApplicationBadge status={listing.applicationStatus} />
           </div>
         ) : null}
 
-        {listing.isOwnListing ? (
-          <p className="mt-auto flex h-10 items-center justify-center gap-1.5 pt-1 text-sm font-medium text-brand-ink">
-            <UserCheck className="h-4 w-4" aria-hidden="true" />
-            Saját hirdetés
-          </p>
-        ) : (
-          <div className="mt-auto flex items-center gap-3 pt-1">
-            <button
-              type="button"
-              onClick={() => setDetailsOpen(true)}
-              className="shrink-0 text-sm font-medium text-brand-ink underline-offset-4 hover:underline"
-            >
-              Részletek
-            </button>
-            <PrimaryApplyAction
-              listing={listing}
-              isFull={isFull}
-              applyingId={applyingId}
-              cancelingId={cancelingId}
-              onCancel={onCancel}
-              onRequestApply={startApplyFlow}
-              className="flex-1"
-            />
-          </div>
-        )}
-      </div>
-
-      <ListingDetailsDialog
-        listing={listing}
-        open={detailsOpen}
-        onOpenChange={setDetailsOpen}
-        isFull={isFull}
-        applyingId={applyingId}
-        cancelingId={cancelingId}
-        onCancel={onCancel}
-        onRequestApply={startApplyFlowFromDetails}
-        onRequestReport={startReportFlowFromDetails}
-        userIsLoggedIn={Boolean(userId)}
-        hasReported={hasReported}
-      />
-
-      <ListingReportDialog
-        listing={listing}
-        userId={userId}
-        open={reportOpen}
-        onOpenChange={setReportOpen}
-        onSubmitted={() => setReportedNow(true)}
-      />
-
-      <ApplyDialog
-        listing={listing}
-        open={applyOpen}
-        onOpenChange={setApplyOpen}
-        isSubmitting={applyingId === listing.id}
-        onSubmit={(message) => onApply(listing, message)}
-      />
-    </article>
-  )
-}
-
-function PrimaryApplyAction({
-  listing,
-  isFull,
-  applyingId,
-  cancelingId,
-  onCancel,
-  onRequestApply,
-  className = "",
-}: {
-  listing: ListingRow
-  isFull: boolean
-  applyingId: string | null
-  cancelingId: string | null
-  onCancel: (adId: string, applicationId: string | null) => void
-  onRequestApply: () => void
-  className?: string
-}) {
-  // A kapitány döntése után itt már nincs teendő: az elfogadott részvételt a kezdőlapon lehet kezelni.
-  if (listing.applicationStatus === "rejected") return null
-  if (listing.applicationStatus === "accepted") {
-    return (
-      <Link
-        href="/"
-        className={`inline-flex h-10 min-w-0 items-center justify-center truncate rounded-lg border border-border px-4 text-sm font-medium text-foreground transition-colors hover:bg-secondary ${className}`}
-      >
-        Részvétel kezelése
-      </Link>
-    )
-  }
-
-  if (listing.applied) {
-    return (
-      <Button
-        variant="outline"
-        onClick={() => onCancel(listing.id, listing.applicationId)}
-        disabled={cancelingId === listing.id}
-        title="Jelentkezés visszavonása"
-        className={`h-10 min-w-0 truncate text-sm text-destructive! hover:bg-destructive/10! hover:text-destructive! ${className}`}
-      >
-        {cancelingId === listing.id ? "Visszavonás..." : "Visszavonás"}
-      </Button>
-    )
-  }
-
-  if (listing.isOwnListing) return null
-
-  return (
-    <Button
-      onClick={onRequestApply}
-      disabled={applyingId === listing.id || isFull}
-      className={`h-10 min-w-0 truncate bg-brand! text-sm text-white! hover:bg-brand/90! disabled:cursor-not-allowed disabled:bg-muted ${className}`}
-    >
-      {applyingId === listing.id ? "Jelentkezés..." : isFull ? "Betelt" : "Jelentkezés"}
-    </Button>
-  )
-}
-
-function DetailLine({
-  icon: Icon,
-  label,
-  value,
-}: {
-  icon: typeof Flag
-  label: string
-  value: string
-}) {
-  return (
-    <div className="flex items-start gap-2.5">
-      <Icon className="mt-0.5 h-4 w-4 shrink-0 text-brand-ink" aria-hidden="true" />
-      <div className="flex flex-col">
-        <span className="text-xs uppercase tracking-wide text-muted-foreground">{label}</span>
-        <span className="text-sm text-foreground">{value}</span>
-      </div>
-    </div>
-  )
-}
-
-function ListingDetailsDialog({
-  listing,
-  open,
-  onOpenChange,
-  isFull,
-  applyingId,
-  cancelingId,
-  onCancel,
-  onRequestApply,
-  onRequestReport,
-  userIsLoggedIn,
-  hasReported,
-}: {
-  listing: ListingRow
-  open: boolean
-  onOpenChange: (open: boolean) => void
-  isFull: boolean
-  applyingId: string | null
-  cancelingId: string | null
-  onCancel: (adId: string, applicationId: string | null) => void
-  onRequestApply: () => void
-  onRequestReport: () => void
-  userIsLoggedIn: boolean
-  hasReported: boolean
-}) {
-  return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="flex max-h-[92vh] max-w-lg flex-col gap-0 overflow-hidden rounded-2xl p-0">
-        <DialogTitle className="sr-only">{listing.boatName} hirdetés részletei</DialogTitle>
-        <DialogDescription className="sr-only">A hirdetés teljes részletei és jelentkezési lehetőség.</DialogDescription>
-
-        <div className="min-h-0 flex-1 overflow-y-auto">
-        {/* The photo spans the full modal width at its natural height, so the whole image is always visible. */}
-        <div className="relative w-full overflow-visible bg-brand-soft">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={listing.image || "/placeholder.svg"}
-            alt={`${listing.boatName} vitorlás hajó`}
-            className="block h-auto w-full"
-          />
-          <div
-            className="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-black/80 via-black/25 to-transparent"
-            aria-hidden="true"
-          />
-          <div className="absolute left-4 top-4">
-            <Badge
-              className={
-                listing.commitment === "szezon"
-                  ? "border-0 bg-brand-teal text-white shadow-sm"
-                  : "border-0 bg-brand text-white shadow-sm"
-              }
-            >
-              {commitmentLabels[listing.commitment]}
-            </Badge>
-          </div>
-          {!listing.isOwnListing && userIsLoggedIn ? (
-            <div className="group/report absolute right-10 top-2 z-20">
-              <button
-                type="button"
-                onClick={onRequestReport}
-                aria-label={hasReported ? "Ezt a hirdetést már bejelentetted" : "Hirdetés jelentése"}
-                className={`group inline-flex h-7 w-7 items-center justify-start overflow-hidden rounded-lg border-0 bg-transparent p-0 text-black shadow-none dark:text-white transition-[width,background-color,color] duration-200 hover:bg-muted hover:text-foreground focus-visible:bg-muted focus-visible:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 ${
-                  hasReported
-                    ? "hover:w-[10rem] focus-visible:w-[10rem]"
-                    : "hover:w-[6.5rem] focus-visible:w-[6.5rem]"
-                }`}
-              >
-                <TriangleAlert className="ml-1.5 h-4 w-4 shrink-0" aria-hidden="true" />
-                <span className={`ml-1.5 overflow-hidden whitespace-nowrap text-xs font-medium ${
-                  hasReported
-                    ? "max-w-0 opacity-0 transition-all duration-200 group-hover:max-w-36 group-hover:opacity-100 group-focus-visible:max-w-36 group-focus-visible:opacity-100"
-                    : "max-w-0 opacity-0 transition-all duration-200 group-hover:max-w-20 group-hover:opacity-100 group-focus-visible:max-w-20 group-focus-visible:opacity-100"
-                }`}>
-                  {hasReported ? "Már bejelentetted" : "Jelentés"}
-                </span>
-              </button>
-            </div>
-          ) : null}
-          <p className="absolute inset-x-4 bottom-3 truncate text-xl font-bold text-white [text-shadow:0_1px_4px_rgb(0_0_0_/_0.55)]">
-            {listing.boatName}
-          </p>
-        </div>
-
-        <div className="px-6 py-5">
-          <div className="flex flex-col gap-3">
-            <DetailLine icon={Flag} label="Esemény" value={listing.event} />
-            {listing.location ? <DetailLine icon={MapPin} label="Helyszín" value={listing.location} /> : null}
-            <DetailLine icon={CalendarDays} label="Dátum" value={listing.date} />
-            {listing.crewNeeded ? <DetailLine icon={Users} label="Keresett létszám" value={`${listing.crewNeeded} fő`} /> : null}
-            <DetailLine icon={Users} label="Szükséges poszt" value={listing.roles.map((role) => crewRoleLabel(role)).join(", ")} />
-            <DetailLine icon={Award} label="Elvárt tapasztalat" value={levelLabels[listing.level]} />
-          </div>
-
-          {isFull || listing.applied || listing.isOwnListing ? (
-            <div className="mt-4 flex flex-wrap items-center gap-1.5">
-              {listing.isOwnListing ? (
-                <Badge className="gap-1 border-0 bg-brand-soft text-brand-ink">
-                  <UserCheck className="h-3 w-3" aria-hidden="true" />
-                  Saját hirdetés
-                </Badge>
-              ) : null}
-              {isFull ? (
-                <Badge className="border-0 bg-red-600 text-white">Betelt</Badge>
-              ) : null}
-              {listing.applied ? <ApplicationBadge status={listing.applicationStatus} /> : null}
-            </div>
-          ) : null}
-
-          <div className="mt-5 rounded-xl border border-brand-line bg-brand-soft p-3">
-            <div className="flex items-center gap-3">
-              <span className="relative flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-brand text-sm font-semibold text-white ring-1 ring-border">
-                {listing.captainAvatar ? (
-                  <Image
-                    src={listing.captainAvatar}
-                    alt={`${listing.captainName} profilképe`}
-                    fill
-                    className="object-cover"
-                    sizes="40px"
-                  />
-                ) : (
-                  <span aria-hidden="true">
-                    {listing.captainName
-                      .split(/\s+/)
-                      .filter(Boolean)
-                      .slice(0, 2)
-                      .map((part) => part[0]?.toUpperCase())
-                      .join("")}
-                  </span>
-                )}
-              </span>
-              <div className="min-w-0">
-                <p className="text-xs uppercase tracking-wide text-muted-foreground">Kapitány</p>
-                <p className="truncate text-sm font-semibold text-foreground">{listing.captainName}</p>
-              </div>
-            </div>
-            <div className="mt-3">
-              <p className="text-xs uppercase tracking-wide text-muted-foreground">Megjegyzés</p>
-              <p className="mt-1 text-sm leading-relaxed text-foreground">
-                {listing.captainNote ?? "Nem adott meg külön megjegyzést."}
-              </p>
-            </div>
-          </div>
-        </div>
-        </div>
-
-        {listing.isOwnListing || listing.applicationStatus === "rejected" ? null : (
-        <DialogFooter className="mx-0 mb-0 shrink-0 rounded-b-2xl bg-card px-6 py-4">
-          <PrimaryApplyAction
-            listing={listing}
-            isFull={isFull}
-            applyingId={applyingId}
-            cancelingId={cancelingId}
-            onCancel={onCancel}
-            onRequestApply={onRequestApply}
-            className="w-full sm:flex-1"
-          />
-        </DialogFooter>
-        )}
-      </DialogContent>
-    </Dialog>
-  )
-}
-
-const reportTypes = [
-  { value: "boat_report", label: "Hajó jelentése" },
-  { value: "user_report", label: "Felhasználó jelentése" },
-  { value: "tragar", label: "Trágár vagy sértő tartalom" },
-  { value: "spam", label: "Spam vagy reklám" },
-  { value: "csalas", label: "Csalás vagy megtévesztő hirdetés" },
-  { value: "valotlan", label: "Valótlan információ" },
-  { value: "egyeb", label: "Egyéb" },
-] as const
-
-function ListingReportDialog({
-  listing,
-  userId,
-  open,
-  onOpenChange,
-  onSubmitted,
-}: {
-  listing: ListingRow
-  userId: string | null
-  open: boolean
-  onOpenChange: (open: boolean) => void
-  onSubmitted: () => void
-}) {
-  const [reportReason, setReportReason] = useState("")
-  const [extraText, setExtraText] = useState("")
-  const [isSubmitting, setIsSubmitting] = useState(false)
-  const [errorMessage, setErrorMessage] = useState<string | null>(null)
-  const [submitted, setSubmitted] = useState(false)
-
-  useEffect(() => {
-    if (open) {
-      setReportReason("")
-      setExtraText("")
-      setErrorMessage(null)
-      setSubmitted(false)
-    }
-  }, [open, listing.id])
-
-  async function submitReport() {
-    if (!reportReason) return
-
-    setIsSubmitting(true)
-    setErrorMessage(null)
-
-    try {
-      if (!userId) {
-        setErrorMessage("Hirdetés bejelentéséhez be kell jelentkezned.")
-        return
-      }
-
-      const { error } = await supabase.from("ad_reports").insert({
-        ad_id: listing.id,
-        user_id: userId,
-        report_type: reportReason,
-        extra_text: extraText.trim() || null,
-      })
-
-      if (error) {
-        if (error.code === "23505") {
-          setErrorMessage("Ezt a hirdetést már bejelentetted.")
-          return
-        }
-
-        console.error("Hirdetésbejelentési hiba:", error)
-        setErrorMessage("A bejelentést nem sikerült elküldeni. Próbáld újra később.")
-        return
-      }
-
-      setSubmitted(true)
-      onSubmitted()
-    } catch (error) {
-      console.error("Hirdetésbejelentési hálózati hiba:", error)
-      setErrorMessage("A bejelentést nem sikerült elküldeni. Ellenőrizd az internetkapcsolatot, majd próbáld újra.")
-    } finally {
-      setIsSubmitting(false)
-    }
-  }
-
-  return (
-    <Dialog
-      open={open}
-      onOpenChange={(nextOpen) => {
-        if (!isSubmitting) onOpenChange(nextOpen)
-      }}
-    >
-      <DialogContent className="max-w-md gap-0 overflow-hidden rounded-2xl p-0">
-        <DialogHeader className="gap-1 border-b border-brand-line bg-brand-soft px-6 py-5">
-          <DialogTitle className="text-lg font-bold text-brand-ink">Hirdetés bejelentése</DialogTitle>
-          <DialogDescription>{listing.boatName} · {listing.event}</DialogDescription>
-        </DialogHeader>
-
-        {submitted ? (
-          <div className="px-6 py-5">
-            <p role="status" className="text-sm text-foreground">Köszönjük, a bejelentésedet rögzítettük.</p>
-          </div>
-        ) : (
-          <div className="flex flex-col gap-4 px-6 py-5">
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor={`report-reason-${listing.id}`} className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-                Bejelentés oka
-              </Label>
-              <Select
-                value={reportReason}
-                onValueChange={(value) => setReportReason(value ?? "")}
-                itemToStringLabel={(value) => reportTypes.find((type) => type.value === value)?.label ?? ""}
-              >
-                <SelectTrigger id={`report-reason-${listing.id}`} className="w-full">
-                  <SelectValue placeholder="Válassz egy okot" />
-                </SelectTrigger>
-                <SelectContent>
-                  {reportTypes.map((type) => (
-                    <SelectItem key={type.value} value={type.value}>{type.label}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor={`report-extra-${listing.id}`} className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-                További részletek (nem kötelező)
-              </Label>
-              <textarea
-                id={`report-extra-${listing.id}`}
-                rows={4}
-                maxLength={1000}
-                value={extraText}
-                onChange={(event) => setExtraText(event.target.value)}
-                placeholder="Írd le röviden, miért jelentetted be a hirdetést."
-                className="w-full resize-y rounded-xl border border-input bg-background px-3 py-2 text-sm leading-relaxed text-foreground outline-none transition-colors placeholder:text-muted-foreground/80 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
-              />
-              <p className="text-xs text-muted-foreground">Maximum 1000 karakter.</p>
-            </div>
-
-            {errorMessage ? <p role="alert" className="text-sm text-destructive">{errorMessage}</p> : null}
-          </div>
-        )}
-
-        <DialogFooter className="mx-0 mb-0 rounded-b-2xl bg-card px-6 py-4">
-          {submitted ? (
-            <Button type="button" onClick={() => onOpenChange(false)}>Bezárás</Button>
-          ) : (
-            <>
-              <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={isSubmitting}>
-                Mégse
-              </Button>
-              <Button
-                type="button"
-                onClick={() => void submitReport()}
-                disabled={!reportReason || !userId || isSubmitting}
-                className="bg-brand! text-white! hover:bg-brand/90!"
-              >
-                {isSubmitting ? "Küldés..." : "Bejelentés elküldése"}
-              </Button>
-            </>
-          )}
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
-  )
-}
-
-function ApplyDialog({
-  listing,
-  open,
-  onOpenChange,
-  isSubmitting,
-  onSubmit,
-}: {
-  listing: ListingRow
-  open: boolean
-  onOpenChange: (open: boolean) => void
-  isSubmitting: boolean
-  onSubmit: (applicationMessage?: string) => void
-}) {
-  const selectableRoles = useMemo(() => listing.roles, [listing.roles])
-  const [selectedRole, setSelectedRole] = useState<ListingPost | "">(selectableRoles[0] ?? "")
-  const [message, setMessage] = useState("")
-  const wasSubmittingRef = useRef(false)
-
-  useEffect(() => {
-    if (open) {
-      setSelectedRole(selectableRoles[0] ?? "")
-      setMessage("")
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, listing.id])
-
-  useEffect(() => {
-    if (open && wasSubmittingRef.current && !isSubmitting) {
-      onOpenChange(false)
-    }
-    wasSubmittingRef.current = isSubmitting
-  }, [isSubmitting, open, onOpenChange])
-
-  const handleSubmit = () => {
-    const parts: string[] = []
-    if (selectableRoles.length > 1 && selectedRole) {
-      parts.push(`Jelentkezett pozíció: ${crewRoleLabel(selectedRole)}`)
-    }
-    const trimmedMessage = message.trim()
-    if (trimmedMessage) parts.push(trimmedMessage)
-    onSubmit(parts.length > 0 ? parts.join("\n\n") : undefined)
-  }
-
-  return (
-    <Dialog
-      open={open}
-      onOpenChange={(next) => {
-        if (!isSubmitting) onOpenChange(next)
-      }}
-    >
-      <DialogContent className="max-w-md gap-0 rounded-2xl p-0">
-        <DialogHeader className="gap-1 border-b border-brand-line bg-brand-soft px-6 py-5">
-          <DialogTitle className="text-lg font-bold text-brand-ink">Jelentkezés – {listing.boatName}</DialogTitle>
-          <DialogDescription>
-            {listing.event} · {listing.date}
-            {listing.location ? ` · ${listing.location}` : ""}
-          </DialogDescription>
-        </DialogHeader>
-
-        <div className="flex flex-col gap-4 px-6 py-5">
-          {selectableRoles.length > 1 ? (
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="apply-role" className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-                Melyik pozícióra jelentkezel?
-              </Label>
-              <Select value={selectedRole} onValueChange={(v) => setSelectedRole(v as ListingPost)}>
-                <SelectTrigger id="apply-role" className="w-full">
-                  <SelectValue>{(v: string) => (v ? crewRoleLabel(v) : undefined) ?? "Válassz pozíciót"}</SelectValue>
-                </SelectTrigger>
-                <SelectContent>
-                  {selectableRoles.map((role) => (
-                    <SelectItem key={role} value={role}>
-                      {crewRoleLabel(role)}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-          ) : (
-            <div className="flex flex-wrap gap-1.5">
-              <Badge className="gap-1 border-0 bg-secondary font-normal text-secondary-foreground">
-                <Users className="h-3 w-3 text-muted-foreground" aria-hidden="true" />
-                {listing.roles.map((role) => crewRoleLabel(role)).join(", ")}
-              </Badge>
-              <Badge className="gap-1 border-0 bg-secondary font-normal text-secondary-foreground">
-                <Award className="h-3 w-3 text-muted-foreground" aria-hidden="true" />
-                {levelLabels[listing.level]}
-              </Badge>
-            </div>
-          )}
-
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="apply-message" className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-              Üzenet a kapitánynak (opcionális)
-            </Label>
-            <textarea
-              id="apply-message"
-              name="applicationMessage"
-              rows={4}
-              maxLength={500}
-              value={message}
-              onChange={(event) => setMessage(event.target.value)}
-              placeholder="Pl.: Szia! Van tapasztalatom túra- és pályaversenyeken is, szívesen csatlakoznék a csapathoz."
-              className="w-full resize-y rounded-xl border border-input bg-background px-3 py-2 text-sm leading-relaxed text-foreground outline-none transition-colors placeholder:text-muted-foreground/80 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
-            />
-            <p className="text-xs text-muted-foreground">Maximum 500 karakter.</p>
-          </div>
-        </div>
-
-        <DialogFooter className="mx-0 mb-0 rounded-b-2xl bg-card px-6 py-4">
-          <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={isSubmitting}>
-            Mégse
-          </Button>
-          <Button
-            type="button"
-            onClick={handleSubmit}
-            disabled={isSubmitting}
-            className="bg-brand! text-white! hover:bg-brand/90!"
+        <div className="mt-auto flex items-center gap-3 pt-1">
+          {/* A link az egész kártyát lefedi, így bárhova lehet koppintani. */}
+          <Link
+            href={path}
+            prefetch={false}
+            aria-label={`${listing.event}, ${listing.boatName}: részletek`}
+            className="inline-flex h-10 shrink-0 items-center text-sm font-medium text-brand-ink underline-offset-4 outline-none after:absolute after:inset-0 after:rounded-2xl hover:underline focus-visible:after:outline-2 focus-visible:after:outline-brand-ink"
           >
-            {isSubmitting ? "Küldés..." : "Jelentkezés elküldése"}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+            Részletek
+          </Link>
+          {listing.isOwnListing ? (
+            <p className="flex h-10 flex-1 items-center justify-end gap-1.5 text-sm font-medium text-brand-ink">
+              <UserCheck className="h-4 w-4" aria-hidden="true" />
+              Saját hirdetés
+            </p>
+          ) : listing.applicationStatus || isFull ? null : (
+            <Link
+              href={`${path}?jelentkezem=1`}
+              prefetch={false}
+              aria-label={`Jelentkezés: ${listing.event}, ${listing.boatName}`}
+              className="relative z-10 inline-flex h-10 min-w-0 flex-1 items-center justify-center rounded-lg bg-brand px-4 text-sm font-medium text-white transition-colors hover:bg-brand/90 focus-visible:outline-2 focus-visible:outline-brand-ink"
+            >
+              Jelentkezés
+            </Link>
+          )}
+        </div>
+      </div>
+    </article>
   )
 }

@@ -1,11 +1,14 @@
 import { NextResponse, type NextRequest } from "next/server"
 import { apiError, findOwnBoat, readJsonBody, readUuid, requireUser } from "@/lib/api-request"
+import { scheduleListingLetters } from "@/lib/listing-letters"
 import { sendUrgentLetters } from "@/lib/team-letters"
 
-export const maxDuration = 30
+// A jelentkezők levele fél perccel a mentés után megy ki.
+export const maxDuration = 60
 
 // Az oldal az esemény mentése és törlése után hívja. Hogy mi változott, azt az adatbázis naplója tudja, nem a
-// hívó mondja meg; levél csak a 3 napon belüli eseményekről megy, a többit a napi összefoglaló viszi.
+// hívó mondja meg. A csapatnak csak a 3 napon belüli eseményekről megy levél, a többit a napi összefoglaló viszi; az
+// esemény hirdetésére jelentkezők mindig kapnak, ha más lett a nap vagy a helyszín.
 export async function POST(request: NextRequest) {
   const auth = await requireUser(request)
   if (auth.response) return auth.response
@@ -15,7 +18,8 @@ export async function POST(request: NextRequest) {
   if (!boatId) return apiError("Érvénytelen kérés.", 400)
   try {
     if (!(await findOwnBoat(adminClient, boatId, user.id))) return apiError("Csak a saját csapatodnak küldhetsz levelet.", 403)
-    return NextResponse.json({ ok: true, ...(await sendUrgentLetters(adminClient, boatId, user.id)) })
+    const applicants = await scheduleListingLetters(adminClient, boatId)
+    return NextResponse.json({ ok: true, applicants, ...(await sendUrgentLetters(adminClient, boatId, user.id)) })
   } catch (error) {
     console.error("Sürgős levél küldési hiba:", error)
     return apiError("A csapat értesítése most nem sikerült.", 500)

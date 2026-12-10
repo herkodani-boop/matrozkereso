@@ -2,7 +2,6 @@
 
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react"
 import Image from "next/image"
-import Link from "next/link"
 import { useSearchParams } from "next/navigation"
 import { supabase } from "@/lib/supabase"
 import { useAuth } from "@/components/auth-provider"
@@ -16,8 +15,6 @@ import {
   Check,
   X,
   Share2,
-  ChevronLeft,
-  ChevronRight,
   Phone,
   Mail,
   UserPlus,
@@ -34,37 +31,34 @@ import { Badge } from "@/components/ui/badge"
 import { Input } from "@/components/ui/input"
 import { DatePicker } from "@/components/ui/date-picker"
 import { Label } from "@/components/ui/label"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Skeleton } from "@/components/ui/skeleton"
 import { AuthGateModal } from "@/components/auth-gate-modal"
 import { authorizedFetch } from "@/components/crew/crew-data"
 import { NoteText } from "@/components/crew/crew-ui"
 import { SiteFooter } from "@/components/site-footer"
-import { isAdVisibleByDate } from "@/lib/ad-visibility"
 import { daysBetween, eventNote, formatMeetingTime, nextDigestLabel } from "@/lib/event-format"
 import {
   type ApplicantStatus,
-  type Applicant,
   type Listing,
   type UserProfile,
   type Boat,
   PRIMARY_BOAT,
   type EventItem,
   type TeamMember,
-  levelStyles,
 } from "@/components/skipper-dashboard/types"
 import {
   getEventTypeBadgeClass,
   calculateAge,
   experienceLevelLabel,
-  normalizeMatchText,
   isMatchingListingToEvent,
   resolveAvatarUrl,
   resolveCrewTypeLabel,
   formatEventDate,
-  formatListingExpiryDate,
 } from "@/components/skipper-dashboard/format-utils"
-import { crewRoleLabel } from "@/lib/crew-roles"
+import { listingShareTitle, listingPath, splitApplicationMessage } from "@/lib/listing"
+import { canShareNatively, ShareListingDialog, shareNatively } from "@/components/listing/share"
+import { ListingEditDialog } from "@/components/skipper-dashboard/listing-edit-dialog"
+import { applicantsToldText, followEvent, listingWanted, listingWhenAndWhere, toListing } from "@/components/skipper-dashboard/listings"
 import { BoatRegistrationModal } from "@/components/skipper-dashboard/boat-registration-modal"
 import { RaceCalendarPicker } from "@/components/skipper-dashboard/race-calendar-picker"
 import { EventTypeSelector } from "@/components/skipper-dashboard/event-type-selector"
@@ -93,17 +87,17 @@ function isSoon(dateKey: string) {
   return days >= 0 && days <= URGENT_DAYS
 }
 
-// A mentés után szól a szervernek; ha közeli az esemény, az azonnal levelet küld. Visszaadja, mit mondjunk a
-// kapitánynak. A mentés ettől függetlenül kész, ezért hibát nem dob.
+// A mentés után szól a szervernek: ha közeli az esemény, a csapat azonnal levelet kap, és ha más lett a nap vagy a
+// helyszín, a hirdetésére jelentkezők is. Visszaadja, mit mondjunk a kapitánynak. A mentés ettől függetlenül kész, ezért
+// hibát nem dob.
 async function notifyTeam(boatId: string, crewCount: number): Promise<string> {
-  const later = `A csapat a ${nextDigestLabel()} levélben értesül róla.`
-  if (crewCount === 0) return ""
+  const later = crewCount > 0 ? `A csapat a ${nextDigestLabel()} levélben értesül róla.` : ""
   try {
     const response = await authorizedFetch("/api/events/notify", { method: "POST", body: JSON.stringify({ boatId }) })
-    const result = (await response.json().catch(() => ({}))) as { ok?: boolean; urgent?: boolean; sent?: number }
+    const result = (await response.json().catch(() => ({}))) as { ok?: boolean; urgent?: boolean; sent?: number; applicants?: number }
     if (!response.ok || !result.ok) return later
-    if (result.sent) return `Levelet küldtünk róla: ${result.sent} fő.`
-    return result.urgent ? "" : later
+    const team = result.sent ? `Levelet küldtünk róla: ${result.sent} fő.` : result.urgent ? "" : later
+    return [team, applicantsToldText(result.applicants ?? 0, team !== "")].filter(Boolean).join(" ")
   } catch (error) {
     console.error("A csapat értesítési hibája:", error)
     return later
@@ -210,6 +204,8 @@ export function SkipperDashboard() {
   const [editEventForm, setEditEventForm] = useState(EMPTY_EVENT_FORM)
   const [selectedId, setSelectedId] = useState<string>("")
   const [showPreviousListings, setShowPreviousListings] = useState(false)
+  const [editingListingId, setEditingListingId] = useState<string | null>(null)
+  const [sharingListing, setSharingListing] = useState<{ path: string; shareTitle: string } | null>(null)
   const [applicantFilter, setApplicantFilter] = useState<ApplicantStatus | null>(null)
   const [applicantLimit, setApplicantLimit] = useState(APPLICANT_PAGE_SIZE)
   const [applicantSearch, setApplicantSearch] = useState("")
@@ -547,20 +543,7 @@ export function SkipperDashboard() {
       const allAds = (adsData ?? []).filter((ad) => ad.is_deleted !== true)
 
       if (allAds.length > 0) {
-        const mapped: Listing[] = allAds.map((ad: any) => ({
-          id: ad.id,
-          eventId: ad.event_id ? String(ad.event_id) : null,
-          commitment: ad.commitment === "szezon" ? "szezon" : "egy-verseny",
-          event: ad.title,
-          location: ad.location,
-          date: ad.date_text,
-          expiryDate: ad.commitment === "egy-verseny" ? ad.start_date ?? null : ad.commitment === "szezon" ? ad.end_date ?? null : null,
-          isActive: ad.is_active !== false,
-          isDeleted: ad.is_deleted === true,
-          isHistorical: ad.is_deleted === true || ad.is_active === false || !isAdVisibleByDate(ad),
-          positions: (ad.positions ?? []).map((p: unknown) => crewRoleLabel(p)),
-          applicants: [],
-        }))
+        const mapped: Listing[] = allAds.map((ad) => toListing(ad))
 
         mapped.sort((a, b) => Number(a.isHistorical) - Number(b.isHistorical))
 
@@ -740,7 +723,7 @@ export function SkipperDashboard() {
   const selected = useMemo(
     () =>
       listings.find((l) => l.id === selectedId) ??
-      ({ id: "", eventId: null, commitment: "egy-verseny", event: "Válassz hirdetést", location: "", date: "", expiryDate: null, isActive: true, isDeleted: false, isHistorical: false, positions: [], applicants: [] } as Listing),
+      ({ id: "", eventId: null, commitment: "egy-verseny", event: "Válassz hirdetést", location: "", date: "", startDate: null, endDate: null, roles: [], crewNeeded: null, level: "halado", note: "", maxApplicants: null, isActive: true, isCancelled: false, isHistorical: false, applicants: [] } satisfies Listing as Listing),
     [listings, selectedId],
   )
   const applicantCounts = { pending: 0, accepted: 0, rejected: 0 }
@@ -867,6 +850,11 @@ export function SkipperDashboard() {
       window.removeEventListener("focus", refresh)
     }
   }, [ownBoatId])
+
+  function openListingOf(eventId: string | null) {
+    const event = events.find((item) => item.id === eventId)
+    return event ? listings.find((listing) => !listing.isHistorical && isMatchingListingToEvent(listing, event)) : undefined
+  }
 
   function openListingModalFromEvent(event: EventItem) {
     openModal("listing", {
@@ -1296,6 +1284,9 @@ export function SkipperDashboard() {
       if ((payload.end_date || payload.start_date) < getTodayKey()) {
         setPastEventsTotal((total) => total + 1)
       }
+      if (previous) {
+        setListings((prev) => followEvent(prev, previous, { title: payload.title, location: payload.location, startDate: payload.start_date, endDate: payload.end_date ?? "" }))
+      }
       setEvents((prev) =>
         prev.map((item) =>
           item.id === editingEventId
@@ -1349,6 +1340,9 @@ export function SkipperDashboard() {
         setPastEventsFetched((count) => Math.max(0, count - 1))
       }
       setEvents((prev) => prev.filter((event) => event.id !== id))
+      if (deletedEvent && (deletedEvent.endDate || deletedEvent.startDate) >= getTodayKey()) {
+        setListings((prev) => followEvent(prev, deletedEvent, null))
+      }
       setConfirmEventDeleteId(null)
       setIsEditEventModalOpen(false)
       setEditingEventId(null)
@@ -1483,6 +1477,7 @@ export function SkipperDashboard() {
       }
 
       setListings((prev) => prev.filter((listing) => listing.id !== id))
+      setEditingListingId(null)
       setSelectedId((prev) => (prev === id ? "" : prev))
       setActionNotice("A hirdetés törölve.")
       setConfirmDeleteId(null)
@@ -1494,6 +1489,13 @@ export function SkipperDashboard() {
       listingMutationRef.current = null
       setListingMutatingId(null)
     }
+  }
+
+  // Telefonon a készülék megosztója nyílik, gépen az ablak a képpel és a másolható linkkel.
+  async function shareListing(listing: Listing) {
+    const shared = { path: listingPath({ id: listing.id, title: listing.event }), shareTitle: listingShareTitle({ ...listing, title: listing.event }) }
+    if (canShareNatively() && (await shareNatively(shared))) return
+    setSharingListing(shared)
   }
 
   async function archiveListing(id: string) {
@@ -2832,92 +2834,75 @@ export function SkipperDashboard() {
                 </div>
               ) : displayedListings.length === 0 ? (
                 <div className="rounded-xl border border-dashed border-border bg-card p-4 text-sm text-muted-foreground">
-                  Nincs aktuális hirdetésed. A korábbi hirdetéseidet az alábbi gombbal töltheted be.
+                  Most nincs nyitott hirdetésed. A korábbiakat lent találod.
                 </div>
               ) : (
                 displayedListings.map((listing) => {
-                const isActive = listing.id === selected.id
+                const isOpen = listing.id === selected.id
                 const count = livePendingCount(listing)
-                const expiryDate = formatListingExpiryDate(listing.expiryDate)
-                const expiryLabel = !listing.isActive
-                  ? "Eredeti lejárat:"
-                  : listing.isHistorical
-                    ? "Lejárt:"
-                    : "Lejár:"
+                const chip = listing.isCancelled ? "Elmaradt" : !listing.isActive ? "Lezárt" : listing.isHistorical ? "Lejárt" : null
+                const actionsDisabled = listingMutatingId !== null || applicantMutationRef.current.size > 0
+                const actionButton = "flex h-[58px] flex-col items-center justify-center gap-1 rounded-lg border border-border bg-card text-[13px] font-semibold leading-tight text-brand-ink transition-colors hover:bg-secondary focus-visible:outline-2 focus-visible:outline-brand-ink disabled:cursor-not-allowed disabled:opacity-50 sm:h-11 sm:flex-row sm:gap-2 sm:px-4 sm:text-sm"
                 return (
                   <div
                     key={listing.id}
-                    className={`border-b border-border/70 border-l-4 last:border-b-0 ${
-                      isActive ? "border-l-brand bg-brand-soft" : "border-l-transparent"
-                    } ${listing.isHistorical || !listing.isActive ? "opacity-80" : ""}`}
+                    className={`border-b border-border/70 border-l-4 last:border-b-0 ${isOpen ? "border-l-brand bg-brand-soft" : "border-l-transparent"}`}
                   >
-                  <div className={`flex items-center pr-3 transition-colors ${isActive ? "bg-card" : "hover:bg-secondary/40"}`}>
+                  <div className={isOpen ? "bg-card" : ""}>
                     <button
                       type="button"
-                      aria-expanded={isActive}
+                      aria-expanded={isOpen}
                       onClick={() => toggleListing(listing.id)}
-                      className="flex min-w-0 flex-1 items-center gap-4 py-4 pl-5 text-left outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-ink"
+                      className={`flex w-full items-start gap-2.5 py-4 pl-3.5 pr-3 text-left outline-none transition-colors focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-ink sm:pl-5 sm:pr-4 ${isOpen ? "" : "hover:bg-secondary/40"}`}
                     >
-                      <ChevronDown
-                        className={`h-5 w-5 shrink-0 transition-transform ${isActive ? "text-brand-ink" : "-rotate-90 text-foreground/60"}`}
-                        aria-hidden="true"
-                      />
-                      <div className="min-w-0 flex-1">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span className={`text-base font-semibold text-foreground ${isActive ? "min-w-0 break-words" : "truncate"}`}>{listing.event}</span>
-                          {!listing.isActive ? (
-                            <Badge className="border-0 bg-secondary text-secondary-foreground hover:bg-secondary">Lezárt</Badge>
-                          ) : listing.isHistorical ? (
-                            <Badge className="border-0 bg-amber-100 text-amber-800 dark:bg-amber-400/15 dark:text-amber-200">Lejárt</Badge>
-                          ) : null}
-                          {listing.positions.map((position) => (
-                            <Badge key={position} className="border-0 bg-secondary text-secondary-foreground hover:bg-secondary">{position}</Badge>
-                          ))}
-                        </div>
-                        <p className="mt-1 text-sm text-muted-foreground">
-                          {listing.date} · {listing.location}
-                          {expiryDate ? <span className="ml-2">· {expiryLabel} {expiryDate}</span> : null}
-                        </p>
-                      </div>
-                      {count > 0 && !isActive ? (
-                        <Badge className="hidden shrink-0 border-0 bg-brand-orange text-brand-orange-foreground hover:bg-brand-orange sm:inline-flex">
-                          {count} új jelentkező
-                        </Badge>
+                      <span className="min-w-0 flex-1">
+                        <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                          <span className={`min-w-0 break-words text-[17px] font-semibold leading-snug ${listing.isHistorical ? "text-muted-foreground" : "text-foreground"}`}>{listing.event}</span>
+                          {chip ? <Badge className="border-0 bg-secondary text-secondary-foreground hover:bg-secondary">{chip}</Badge> : null}
+                        </span>
+                        <span className="mt-0.5 block text-sm text-muted-foreground">{listingWhenAndWhere(listing)}</span>
+                        {isOpen ? <span className="mt-0.5 block text-sm text-foreground/80">{listingWanted(listing)}</span> : null}
+                      </span>
+                      {count > 0 && !isOpen && !listing.isHistorical ? (
+                        <span className="mt-0.5 shrink-0 rounded-full bg-brand-orange px-2.5 py-0.5 text-[13px] font-semibold text-brand-orange-foreground">
+                          {count} új<span className="sr-only"> jelentkező</span>
+                        </span>
                       ) : null}
+                      <ChevronDown className={`mt-0.5 h-5 w-5 shrink-0 transition-transform ${isOpen ? "rotate-180 text-brand-ink" : "text-muted-foreground"}`} aria-hidden="true" />
                     </button>
-                    {listing.isActive && !listing.isHistorical ? (
-                      <button
-                        type="button"
-                        aria-label={`Hirdetés lezárása: ${listing.event}`}
-                        title="Lezárás: új jelentkezés nem érkezhet, a hirdetés a korábbiak között marad"
-                        disabled={listingMutatingId !== null || applicantMutationRef.current.size > 0}
-                        onClick={() => setConfirmArchiveId(listing.id)}
-                        className="ml-3 flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-lg px-2.5 text-sm font-medium text-foreground/80 outline-none transition-colors hover:bg-brand-soft hover:text-brand-ink focus-visible:ring-2 focus-visible:ring-brand-ink disabled:cursor-not-allowed disabled:opacity-40"
-                      >
-                        <Archive className="h-4 w-4" aria-hidden="true" />
-                        <span className="hidden sm:inline">Lezárás</span>
-                      </button>
-                    ) : null}
-                    <button
-                      type="button"
-                      aria-label={`Hirdetés törlése: ${listing.event}`}
-                      title="Törlés: a hirdetés a dashboardról is eltűnik"
-                      disabled={listingMutatingId !== null || applicantMutationRef.current.size > 0}
-                      onClick={() => setConfirmDeleteId(listing.id)}
-                      className="ml-3 flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-foreground/80 outline-none transition-colors hover:bg-destructive/10 hover:text-destructive focus-visible:ring-2 focus-visible:ring-brand-ink disabled:cursor-not-allowed disabled:opacity-40"
-                    >
-                      <Trash2 className="h-4 w-4" aria-hidden="true" />
-                    </button>
+                    {!isOpen ? null : listing.isHistorical ? (
+                      <div className="grid grid-cols-3 gap-2 px-3.5 pb-3.5 sm:flex sm:px-5">
+                        <button type="button" disabled={actionsDisabled} onClick={() => setConfirmDeleteId(listing.id)} className={actionButton}>
+                          <Trash2 className="h-[18px] w-[18px]" aria-hidden="true" />
+                          Törlés
+                        </button>
+                      </div>
+                    ) : (
+                      <div className="grid grid-cols-3 gap-2 px-3.5 pb-3.5 sm:flex sm:px-5">
+                        <button type="button" onClick={() => void shareListing(listing)} className={actionButton}>
+                          <Share2 className="h-[18px] w-[18px]" aria-hidden="true" />
+                          Megosztás
+                        </button>
+                        <button type="button" disabled={actionsDisabled} onClick={() => setEditingListingId(listing.id)} className={actionButton}>
+                          <PencilLine className="h-[18px] w-[18px]" aria-hidden="true" />
+                          Szerkesztés
+                        </button>
+                        <button type="button" disabled={actionsDisabled} onClick={() => setConfirmArchiveId(listing.id)} className={actionButton}>
+                          <Archive className="h-[18px] w-[18px]" aria-hidden="true" />
+                          Lezárás
+                        </button>
+                      </div>
+                    )}
                   </div>
-                  {isActive ? (
-                    <div className="border-t border-brand-line px-5 py-3">
+                  {isOpen ? (
+                    <div className="border-t border-brand-line px-3.5 pb-4 pt-3.5 sm:px-5">
                       {selected.isHistorical ? (
                         <p role="status" className="mb-3 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:border-amber-400/30 dark:bg-amber-400/10 dark:text-amber-200">
-                          Ez a hirdetés lezárt vagy lejárt. A jelentkezések megmaradnak megtekintésre, de új döntést már nem lehet rögzíteni.
+                          {selected.isCancelled ? "Ennek a hirdetésnek az eseménye elmaradt." : "Ez a hirdetés lezárt vagy lejárt."} A jelentkezések megmaradnak megtekintésre, de új döntést már nem lehet rögzíteni.
                         </p>
                       ) : null}
                       {!applicantsLoading && !applicantsLoadError && selected.applicants.length > 0 ? (
-                        <div className="mb-4 flex flex-wrap items-center gap-2">
+                        <div className="mb-2 flex flex-wrap items-center gap-x-4 gap-y-2.5">
                           <div role="tablist" aria-label="Jelentkezők szűrése" className="flex flex-wrap gap-1.5">
                             {([
                               ["pending", "Új"],
@@ -2934,16 +2919,19 @@ export function SkipperDashboard() {
                                   setApplicantFilter(key)
                                   setApplicantLimit(APPLICANT_PAGE_SIZE)
                                 }}
-                                className={`rounded-full px-3 py-1.5 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-brand-ink ${
+                                className={`h-11 rounded-full px-3.5 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-brand-ink ${
                                   activeApplicantFilter === key
                                     ? "bg-brand text-white"
                                     : "bg-card text-foreground/80 hover:bg-card/70"
                                 }`}
                               >
-                                {label} ·{" "}
-                                <span className={key === "pending" && applicantCounts.pending > 0 && activeApplicantFilter !== key ? "rounded-full bg-brand-orange px-1.5 font-bold text-brand-orange-foreground" : ""}>
-                                  {applicantCounts[key]}
-                                </span>
+                                {label}
+                                {applicantCounts[key] > 0 ? (
+                                  <>
+                                    {" · "}
+                                    <span className={key === "pending" && activeApplicantFilter !== key ? "rounded-full bg-brand-orange px-1.5 font-bold text-brand-orange-foreground" : ""}>{applicantCounts[key]}</span>
+                                  </>
+                                ) : null}
                               </button>
                             ))}
                           </div>
@@ -3002,75 +2990,75 @@ export function SkipperDashboard() {
                   const isAlreadyTeamMember = applicantTeamStatus === "active"
                   const isInvitedToTeam = applicantTeamStatus === "invited"
                   const isAddingToTeam = addingTeamMemberApplicantId === applicant.id
+                  const message = splitApplicationMessage(applicant.applicationMessage)
+                  const hasPhoto = Boolean(applicant.avatar) && applicant.avatar !== "/placeholder.svg"
                   return (
                     <div
                       key={applicant.id}
-                      className="border-b border-border/70 py-3 last:border-b-0"
+                      className="border-b border-border/70 py-3.5 last:border-b-0 last:pb-0"
                     >
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div className="flex min-w-0 flex-[1_1_15rem] items-center gap-2.5 text-left">
+                      <div className="grid grid-cols-1 items-center gap-x-4 gap-y-2.5 sm:grid-cols-[minmax(0,1fr)_auto]">
+                      <div className="flex min-w-0 items-center gap-3 text-left">
+                        {hasPhoto ? (
                         <button
                           type="button"
-                          onClick={() => setPhotoPreview({ src: applicant.avatar || "/placeholder.svg", name: applicant.name })}
+                          onClick={() => setPhotoPreview({ src: applicant.avatar, name: applicant.name })}
                           aria-label={`Profilkép megnyitása: ${applicant.name}`}
                           title="Profilkép megnyitása"
-                          className="relative h-14 w-14 shrink-0 overflow-hidden rounded-xl ring-1 ring-border transition-shadow hover:ring-2 hover:ring-brand focus-visible:outline-2 focus-visible:outline-brand-ink"
+                          className="relative h-[46px] w-[46px] shrink-0 overflow-hidden rounded-full ring-1 ring-border transition-shadow hover:ring-2 hover:ring-brand focus-visible:outline-2 focus-visible:outline-brand-ink"
                         >
-                          <Image
-                            src={applicant.avatar || "/placeholder.svg"}
-                            alt={applicant.name}
-                            fill
-                            className="object-cover"
-                            sizes="56px"
-                          />
+                          <Image src={applicant.avatar} alt="" fill className="object-cover" sizes="46px" />
                         </button>
-                        <div className="flex min-w-0 flex-col gap-0.5">
-                        <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-                            <h3 className="truncate text-sm font-semibold text-foreground">{applicant.name}</h3>
-                            {applicant.age ? (
-                              <span className="text-xs text-muted-foreground">{applicant.age} éves</span>
-                            ) : null}
-                            <Badge className={`${levelStyles[applicant.level]} border-0`}>{applicant.level}</Badge>
-                        </div>
+                        ) : (
+                        <span aria-hidden="true" className="flex h-[46px] w-[46px] shrink-0 items-center justify-center rounded-full bg-card text-[15px] font-semibold text-brand-ink">
+                          {applicant.name.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]?.toUpperCase()).join("")}
+                        </span>
+                        )}
+                        <div className="min-w-0">
+                          <h3 className="break-words text-base font-semibold leading-snug text-foreground">{applicant.name}</h3>
+                          <p className="text-sm text-foreground/80">
+                            {[applicant.age ? `${applicant.age} éves` : null, applicant.level, message.role?.toLowerCase()].filter(Boolean).join(" · ")}
+                          </p>
                         </div>
                       </div>
-  
+
+                      {message.text ? (
+                        <p className="whitespace-pre-line break-words text-[15px] leading-normal text-foreground/90 sm:col-span-2 sm:pl-[58px]">
+                          {message.text}
+                        </p>
+                      ) : null}
+
                       {status === "pending" && !selected.isHistorical ? (
-                        <div className="flex shrink-0 items-center gap-1">
+                        <div className="grid grid-cols-2 gap-2 sm:col-start-2 sm:row-start-1">
                           <Button
                             type="button"
-                            size="sm"
                             onClick={() => void decide(applicant.id, "accepted")}
                             disabled={isSaving || listingMutatingId === selected.id}
                             aria-label={`Jelentkező elfogadása: ${applicant.name}`}
                             title={shareContactOnAccept
                               ? "Elfogadás: látni fogjátok egymás elérhetőségét"
                               : "Elfogadás: látni fogod az elérhetőségét"}
-                            className="bg-emerald-600! text-white! hover:bg-emerald-700! dark:bg-emerald-700!"
+                            className="h-12 bg-brand! text-[15px] font-semibold text-white! hover:bg-brand/90! sm:h-10 sm:px-4 sm:text-sm"
                           >
-                            <Check className="h-4 w-4" aria-hidden="true" />
                             Elfogadás
                           </Button>
                           <Button
                             type="button"
-                            size="sm"
-                            variant="ghost"
+                            variant="outline"
                             onClick={() => void decide(applicant.id, "rejected")}
                             disabled={isSaving || listingMutatingId === selected.id}
                             aria-label={`Jelentkező elutasítása: ${applicant.name}`}
-                            title="Elutasítás"
-                            className="text-muted-foreground hover:text-destructive"
+                            className="h-12 bg-card text-[15px] font-semibold text-brand-ink sm:h-10 sm:px-4 sm:text-sm"
                           >
-                            <X className="h-4 w-4" aria-hidden="true" />
                             Elutasítás
                           </Button>
                         </div>
                       ) : (
-                        <div className="flex shrink-0 items-center gap-2">
+                        <div className="flex flex-wrap items-center gap-2 sm:col-start-2 sm:row-start-1">
                           <Badge
                             className={
                               status === "accepted"
-                                ? "border-0 bg-emerald-600 text-white dark:bg-emerald-700"
+                                ? "border-0 bg-emerald-700 text-white"
                                 : status === "pending"
                                   ? "border-0 bg-amber-100 text-amber-900 dark:bg-amber-400/15 dark:text-amber-200"
                                   : "border-0 bg-rose-100 text-rose-800 dark:bg-rose-400/15 dark:text-rose-200"
@@ -3119,13 +3107,8 @@ export function SkipperDashboard() {
                         </div>
                       )}
                       </div>
-                      {applicant.applicationMessage ? (
-                        <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-foreground/80 sm:pl-[66px]">
-                          {applicant.applicationMessage}
-                        </p>
-                      ) : null}
-                      <div className="mt-3 sm:pl-[66px]">
-                      {status === "accepted" && (
+                      {status === "accepted" ? (
+                      <div className="mt-3 sm:pl-[58px]">
                       <div className="overflow-hidden rounded-lg bg-card/70">
                         <div className="p-3">
                           <div className="flex flex-wrap items-center gap-2">
@@ -3210,8 +3193,9 @@ export function SkipperDashboard() {
                             ) : null}
                           </div>
                         </div>
-                      </div>                      )}
                       </div>
+                      </div>
+                      ) : null}
                     </div>
                   )
                 })}
@@ -3244,21 +3228,20 @@ export function SkipperDashboard() {
               )}
               </div>
               {previousListingsCount > 0 ? (
-                <Button
+                <button
                   type="button"
-                  variant="outline"
-                  className="mt-5 w-full"
+                  aria-expanded={showPreviousListings}
                   onClick={() => {
                     if (showPreviousListings && selected.isHistorical) {
                       setSelectedId("")
                     }
                     setShowPreviousListings((previous) => !previous)
                   }}
+                  className="flex min-h-12 w-full items-center justify-between border-t border-border bg-secondary/30 px-5 py-3 text-sm font-medium text-muted-foreground hover:bg-secondary/50"
                 >
-                  {showPreviousListings
-                    ? "Korábbi hirdetések elrejtése"
-                    : `Korábbi hirdetések betöltése (${previousListingsCount})`}
-                </Button>
+                  <span>Korábbi hirdetések ({previousListingsCount})</span>
+                  <ChevronDown className={`h-4 w-4 transition-transform ${showPreviousListings ? "rotate-180" : ""}`} aria-hidden="true" />
+                </button>
               ) : null}
             </div>
             </div>
@@ -3508,6 +3491,28 @@ export function SkipperDashboard() {
           onClose={() => setIsInviteModalOpen(false)}
         />
       ) : null}
+      {(() => {
+        const listing = listings.find((item) => item.id === editingListingId)
+        if (!listing) return null
+        const event = events.find((item) => isMatchingListingToEvent(listing, item))
+        return (
+          <ListingEditDialog
+            key={listing.id}
+            listing={listing}
+            pendingCount={livePendingCount(listing)}
+            hasApplicants={listing.applicants.some((applicant) => statuses[applicant.id] !== "rejected") || livePendingCount(listing) > 0}
+            onSaved={(ad, applicants) => {
+              setListings((previous) => previous.map((item) => (item.id === listing.id ? toListing(ad, item.applicants) : item)))
+              setEditingListingId(null)
+              setActionError(null)
+              setActionNotice(["A hirdetést frissítettük.", applicantsToldText(applicants)].filter(Boolean).join(" "))
+            }}
+            onEditEvent={event && listing.eventId ? () => openEditEventModal(event) : null}
+            onDelete={() => setConfirmDeleteId(listing.id)}
+            onClose={() => setEditingListingId(null)}
+          />
+        )
+      })()}
       <Dialog open={!!confirmEventDeleteId} onOpenChange={(open) => { if (!open) setConfirmEventDeleteId(null) }}>
         <DialogContent className="max-w-sm gap-0 rounded-2xl p-0">
           <div className="flex flex-col gap-4 p-6">
@@ -3516,7 +3521,8 @@ export function SkipperDashboard() {
                 Esemény törlése
               </DialogTitle>
               <DialogDescription className="text-pretty leading-relaxed">
-                Biztosan törölni szeretnéd az eseményt? A törlés végleges, a csapat válaszai is elvesznek. A kapcsolt hirdetés megmarad, de leválik az eseményről. A csapat és a résztvevők a csengőben és levélben is megtudják, hogy elmarad.
+                Biztosan törölni szeretnéd az eseményt? A törlés végleges, a csapat válaszai is elvesznek. A csapat és a résztvevők a csengőben és levélben is megtudják, hogy elmarad.
+                {openListingOf(confirmEventDeleteId) ? " A hozzá tartozó hirdetésed lezárul, és a jelentkezők is levelet kapnak." : null}
               </DialogDescription>
             </DialogHeader>
             <div className="flex gap-3 pt-2">
@@ -3651,7 +3657,7 @@ export function SkipperDashboard() {
                 Hirdetés lezárása
               </DialogTitle>
               <DialogDescription className="text-pretty leading-relaxed">
-                A hirdetés lekerül a böngészésből, és új jelentkezés nem érkezhet rá. A jelentkezőkkel együtt a korábbi hirdetéseid között marad, de döntést már nem rögzíthetsz rajtuk. A dátum lejártakor a hirdetés magától is lezárul.
+                A hirdetés lekerül a szabad helyek közül, és új jelentkezés nem érkezhet rá. Aki a linkjét megnyitja, azt látja, hogy lezártad. A jelentkezőkkel együtt a korábbi hirdetéseid között marad, de döntést már nem rögzíthetsz rajtuk. A napja után magától is lezárul.
               </DialogDescription>
             </DialogHeader>
             {actionError ? (
@@ -3687,7 +3693,7 @@ export function SkipperDashboard() {
                 Hirdetés törlése
               </DialogTitle>
               <DialogDescription className="text-pretty leading-relaxed">
-                A hirdetés lekerül a böngészésből, és a dashboardodról is eltűnik a jelentkezőivel együtt. Ezt nem lehet visszavonni.
+                A hirdetés a jelentkezőivel együtt eltűnik, és a linkje sem nyílik meg többet. Ezt nem lehet visszavonni.
                 {confirmDeleteId && listings.find((listing) => listing.id === confirmDeleteId)?.isActive
                   ? " Ha csak a jelentkezést szeretnéd leállítani, válaszd inkább a lezárást."
                   : null}
@@ -4085,6 +4091,11 @@ export function SkipperDashboard() {
                     : `a ${nextDigestLabel()} levélben értesül róla.`}
                 </p>
               ) : null}
+              {openListingOf(editingEventId) ? (
+                <p className="rounded-xl bg-brand-soft px-3.5 py-3 text-sm leading-relaxed text-foreground/85 md:col-span-2">
+                  A hozzá tartozó hirdetésed is átíródik. Ha más lesz a nap vagy a helyszín, a jelentkezők levelet kapnak.
+                </p>
+              ) : null}
             </div>
 
             <div className="flex items-center justify-between gap-3 border-t border-border px-6 py-4">
@@ -4112,6 +4123,8 @@ export function SkipperDashboard() {
         </DialogContent>
       </Dialog>
 
+      {sharingListing ? <ShareListingDialog listing={sharingListing} onClose={() => setSharingListing(null)} /> : null}
+
       <AuthGateModal
         key={nonce}
         open={modalOpen}
@@ -4123,10 +4136,7 @@ export function SkipperDashboard() {
         boatDisplayName={boat?.name ?? null}
         userId={user?.id}
         prefill={listingPrefill}
-        onListingCreated={() => {
-          setListingPrefill(null)
-          setListingsRefreshKey((prev) => prev + 1)
-        }}
+        onListingCreated={() => setListingsRefreshKey((prev) => prev + 1)}
       />
 
       <SiteFooter />

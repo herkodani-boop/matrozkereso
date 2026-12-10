@@ -5,7 +5,8 @@ import { getAppBaseUrl } from "@/lib/email-html"
 // A bejelentkezéshez kötött oldalakat élesben sem érdemes feltérképezni.
 export default function robots(): MetadataRoute.Robots {
   if (process.env.VERCEL_ENV !== "production") {
-    return { rules: { userAgent: "*", disallow: "/" } }
+    // A megosztott link előnézetét a teszten is ki lehessen próbálni; a keresőktől a noindex jelölés is véd.
+    return { rules: [{ userAgent: ["facebookexternalhit", "Facebot"], allow: "/" }, { userAgent: "*", disallow: "/" }] }
   }
 
   const baseUrl = getAppBaseUrl()
@@ -24,6 +25,7 @@ export default function robots(): MetadataRoute.Robots {
         "/accept-team-invite",
         "/valasz/",
         "/levelek/",
+        "/jelentkezes/",
         "/reset-password",
       ],
     },

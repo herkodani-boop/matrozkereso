@@ -59,7 +59,9 @@ export default function PrivacyNoticePage() {
               </li>
               <li>
                 Jelentkezések: a jelentkezés időpontja és állapota (elbírálás alatt, elfogadva, elutasítva), a döntés
-                időpontja, a jelentkezéshez írt üzenet, valamint a kapitány elérhetősége, ha megosztja.
+                időpontja, a jelentkezéshez írt üzenet, az alkalom napja és helyszíne, ahogyan arról legutóbb tudtál (ebből
+                derül ki, ha változásról kell írnunk), valamint a kapitány elérhetősége, ha megosztja. Ha belépés előtt
+                kezdesz jelentkezni, a beírt szöveget a küldésig a böngésződ, regisztrációnál a fiókod is megőrzi.
               </li>
               <li>
                 Csapatok és részvétel: a meghívó adatai (a meghívott e-mail-címe és neve), a csapat meghívó linkjéről
@@ -91,7 +93,8 @@ export default function PrivacyNoticePage() {
             <ul className="list-disc space-y-1 pl-6">
               <li>
                 Bárki, bejelentkezés nélkül is: az aktív hirdetések adatait, a hirdető hajó nevét, típusát, kikötőjét és
-                képét, valamint a kapitány nevét és profilképét.
+                képét, valamint a kapitány keresztnevét. A lezárt vagy lejárt hirdetés linkjén már csak a címe, az
+                időpontja, a helyszíne, valamint a hajó neve és képe látszik.
               </li>
               <li>
                 A kapitány, akinek a hirdetésére jelentkezel: a nevedet, profilképedet, életkorodat (a születési dátumodból
@@ -121,6 +124,10 @@ export default function PrivacyNoticePage() {
                 megkapja tőled a levelet, a nevedben válaszolhat a levélben szereplő és a még megválaszolatlan
                 eseményeidre, és látja ezek adatait, valamint a résztvevők keresztnevét és profilképét. Elérhetőséget ezen
                 az úton sem lát.
+              </li>
+              <li>
+                Ha változik egy alkalom, amire jelentkeztél, a levél „Így nem tudok menni” gombja is személyre szóló link.
+                Aki megkapja tőled a levelet, visszavonhatja vele ezt az egy jelentkezésedet.
               </li>
               <li>Az adminisztrátorok: a Platform üzemeltetéséhez és moderálásához szükséges adatokat.</li>
             </ul>

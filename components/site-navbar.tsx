@@ -39,6 +39,8 @@ function getFirstName(fullName: string) {
 }
 
 function isActivePath(pathname: string, href: string) {
+  // Egy hirdetés oldala is a Szabad helyekhez tartozik.
+  if (href === "/bongeszes" && pathname.startsWith("/hirdetes/")) return true
   return href === "/" ? pathname === "/" : pathname.startsWith(href)
 }
 
