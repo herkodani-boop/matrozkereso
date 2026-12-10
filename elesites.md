@@ -6,7 +6,7 @@ A projekt egyetlen teendőlistája. Elöl az ütemterv és a döntések, utána 
 
 - **Kód:** az új változat a `test` ágon van, és a test.matrozkereso.com-on fut. Az 1. szakasz javításai december 10-én felkerültek (`3315641`). A 114 teszt, a build és a GitHub ellenőrzése rendben.
 - **Adatbázis:** a sürgős javítás mindkét projekten lefutott. A teszten a teljes próba mind a 39 pontja rendben, a megerősítő és a jelszavas levél is jó.
-- **Következő lépés:** a próbaüzem funkcióinak látványterve (4.2), januárban pedig a kiadás (6.).
+- **Következő lépés:** a próbaüzem funkcióinak látványterve elkészült, a jóváhagyásodra vár (4.2). Januárban jön a kiadás (6.).
 - **Éles oldal:** a www.matrozkereso.com még az október 11-i változat „Tesztüzem” sávval. A saját felirata szerint csak mintahirdetések vannak rajta (most négy).
 - **Határidő:** a szövetségi naptárban az első verseny 2027. április 17-én van, az első nagyhajós verseny május 1-jén, a Balatoni Évadnyitó május 8-án. A kapitányok a tavasz előtt szervezik a csapatot, ezért a próbaüzemnek februárban indulnia kell.
 - **Az átnézés eredménye:** az alapok jók, a kiadás előtti hibák javítva (4.1). Néhány funkció nélkül viszont egy valódi csapat még nem tudná használni (4.2).
@@ -39,6 +39,7 @@ Ha valamelyik szakasz csúszik, a nyílt indulás (6.) tolódik, a próbaüzem n
 
 - [x] **Munkamód:** a `test` ágra Claude külön kérdés nélkül commitolhat és pusholhat (december 10.). A `main` ághoz és az éles adatbázishoz továbbra is minden alkalommal a jóváhagyásod kell.
 - [x] **Vezérlőpultok:** a sürgős SQL-t és a teszt beállításait Claude a te Chrome-odban végezte el (december 10.). Így kapcsolódik: a VS Code-ban írd be, hogy `@browser`.
+- [ ] **Látványterv:** jó így a próbaüzem három funkciója (4.2)? Ha igen, Claude megépíti a teszten.
 - [ ] **Próbacsapatok:** melyik 2–3 kapitányt kérjük meg februárra? Januárig ráér.
 - [ ] **Jogász:** átnézeti-e valaki az ÁSZF-et és az adatkezelési tájékoztatót a nyílt indulás előtt?
 
@@ -83,14 +84,18 @@ Két fájl szándékosan csak ezen a gépen van a kiadásig, mert a repó nyilv�
 
 ### 4.2 A próbaüzemhez kell
 
-Előtte egy közös látványterv készül.
+A látványterv december 10-én elkészült: „Próbaüzem funkciói” vászon a claude.ai-on, csak a te fiókodból nyílik meg. A megvalósítás a jóváhagyásod után indul.
 
 - [ ] **E-mail a csapatnak.** Az új, módosult vagy lemondott eseményt most csak az látja, aki megnyitja az oldalt.
   - Napi összefoglaló: új események, változások, válaszra váró események.
   - Azonnali levél, ha egy 3 napon belüli esemény változik vagy elmarad.
   - Emlékeztető a nem válaszolóknak 7 és 2 nappal az esemény előtt.
+  - A levél „Megyek / Nem megyek” gombja személyre szóló link, belépés nélkül működik. A választ a megnyíló oldal menti, hogy egy levélszűrő ne válaszolhasson a tag helyett.
   - Kikapcsolható a profilban és a levél aljáról; az adatkezelési tájékoztatóba is bekerül.
-- [ ] **Meghívó link a csapatnak.** Most tagonként kell e-mail-címet beírni. A link visszavonható, és lejár.
+- [ ] **Meghívó link a csapatnak.** Most tagonként kell e-mail-címet beírni.
+  - A link 30 napig él, és bármikor kikapcsolható.
+  - A belépőt a kapitány hagyja jóvá, az elérhetőségek csak utána látszanak.
+  - E-mailben egyszerre több cím is megadható.
 - [ ] **Találkozó időpontja** az eseményen. Most csak dátum adható meg.
 - [ ] **Csapataim, gyors javítások:**
   - lemondás gomb az esemény sorában;
