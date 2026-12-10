@@ -48,8 +48,8 @@ export type ListingRow = {
 type BrowseResults = { listings: ListingRow[]; totalCount: number | null; hasMore: boolean; nextPage: number }
 
 const commitmentLabels: Record<Commitment, string> = {
-  "egy-verseny": "Csak egy verseny",
-  szezon: "Szezonra",
+  "egy-verseny": "Egy alkalomra",
+  szezon: "Egész szezonra",
 }
 
 const levelLabels: Record<Level, string> = {
@@ -80,8 +80,8 @@ const PAGE_SIZE = 24
 
 const commitmentFilterLabels: Record<string, string> = {
   [ALL]: "Összes",
-  "egy-verseny": "Csak egy verseny",
-  szezon: "Hosszútávú / Szezoncsapat",
+  "egy-verseny": commitmentLabels["egy-verseny"],
+  szezon: commitmentLabels.szezon,
 }
 
 type SortMode = "soon" | "newest"
@@ -355,8 +355,7 @@ export function BrowseBoats() {
           Szabad helyek a fedélzeten
         </h1>
         <p className="mt-3 text-pretty leading-relaxed text-muted-foreground">
-          Böngéssz a hajók szabad helyei között, szűrj elköteleződés, szerepkör és tapasztalat szerint, majd jelentkezz egy
-          rövid üzenettel.
+          Nézd meg, hol keresnek legénységet, szűrj posztra és tapasztalatra, és jelentkezz egy rövid üzenettel.
         </p>
       </div>
 
@@ -372,15 +371,15 @@ export function BrowseBoats() {
           />
         </FilterField>
 
-        <FilterField label="Elköteleződés típusa">
+        <FilterField label="Mire szól?">
           <Select value={commitment} onValueChange={(v) => setCommitment(v as string)}>
             <SelectTrigger className={filterTriggerClass}>
               <SelectValue>{(v: string) => commitmentFilterLabels[v] ?? "Összes"}</SelectValue>
             </SelectTrigger>
             <SelectContent>
               <SelectItem value={ALL}>Összes</SelectItem>
-              <SelectItem value="egy-verseny">Csak egy verseny</SelectItem>
-              <SelectItem value="szezon">Hosszútávú / Szezoncsapat</SelectItem>
+              <SelectItem value="egy-verseny">{commitmentLabels["egy-verseny"]}</SelectItem>
+              <SelectItem value="szezon">{commitmentLabels.szezon}</SelectItem>
             </SelectContent>
           </Select>
         </FilterField>
