@@ -1,0 +1,29 @@
+# Minden pusholás után: típusellenőrzés, tesztek és éles build.
+name: Ellenőrzés
+
+on:
+  push:
+    branches: [test, main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  ellenorzes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx tsc --noEmit
+      - run: npm test
+      # A buildhez csak a változók alakja kell; az oldal itt nem kapcsolódik adatbázishoz.
+      - run: npm run build
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: ci
