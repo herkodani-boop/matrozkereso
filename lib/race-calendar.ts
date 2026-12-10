@@ -125,6 +125,47 @@ export function parseRaceCalendarHtml(html: string) {
   return normalizeRaceEvents(extractRaceEvents(html))
 }
 
+// Kishajós és ifjúsági osztályok: egy-két fős hajók, ezekre nem keresnek legénységet. A naptár ugyanabban a
+// listában hozza őket, mint a nagyhajós versenyeket.
+const SMALL_BOAT_CLASSES = [
+  /^optimist\b/,
+  /^ilca\b/,
+  /^laser\b/,
+  /^420$/,
+  /^470$/,
+  /^29er/,
+  /^49er/,
+  /^rs ?(feva|aero|\d{3})\b/,
+  /^o'?pen ?skiff$/,
+  /^skiff\b/,
+  /^finn$/,
+  /^kalóz\b/,
+  /^flying dutchman$/,
+  /^repülő hollandi$/,
+  /^flaar 18$/,
+  /^formula 1[68]$/,
+  /^nacra\b/,
+  /láb alatti katamarán/,
+  /^star$/,
+  /^europe$/,
+  /^cadet$/,
+  /^sikló$/,
+  /^byte\b/,
+  /^d-?one$/,
+  /^2\.4/,
+  /^techno\b/,
+  /^iqfoil\b/,
+  /^wing ?foil\b/,
+  // Rádióirányítású modellhajó.
+  /^iom$/,
+]
+
+// Nagyhajós a verseny, ha legalább egy osztálya nem kishajós. Osztály nélkül nem tudjuk, ezért azt is ide soroljuk.
+export function isBigBoatRace(race: Pick<RaceCalendarEntry, "boatClasses">) {
+  const classes = race.boatClasses.map((name) => name.trim().toLocaleLowerCase("hu")).filter((name) => name && name !== "törölve")
+  return classes.length === 0 || classes.some((name) => !SMALL_BOAT_CLASSES.some((pattern) => pattern.test(name)))
+}
+
 // Az esemény megjegyzés mezőjébe kerülő összefoglaló.
 export function buildRaceNotes(race: RaceCalendarEntry) {
   return [

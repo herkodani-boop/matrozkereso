@@ -3,7 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js"
 import { firstRow } from "@/lib/api-request"
 import { loadCaptainDigests, markDigestsTold, type CaptainDigest } from "@/lib/attendance-letters"
 import { saveBackup } from "@/lib/backup"
-import { sendOperatorReport } from "@/lib/error-log"
+import { sendOperatorReport, type OperatorReport } from "@/lib/error-log"
 import { budapestDateKey } from "@/lib/event-format"
 import { sendListingLetters } from "@/lib/listing-letters"
 import { sendMails } from "@/lib/mailer"
@@ -24,7 +24,7 @@ const DEFAULT_MAIL_CAP = 80
 const KEEP_DAYS = { event_updates: 30, app_errors: 30, email_log: 90 }
 
 type DigestResult = { ok: true; sent: number; unsent: Record<string, string> }
-export type DailyResult = { skipped: "already-ran" } | { digest: DigestResult | { ok: false }; captains: number; applicants: number; savedRows: number | null; report: { errors: number; feedback: number }; failedSteps: string[] }
+export type DailyResult = { skipped: "already-ran" } | { digest: DigestResult | { ok: false }; captains: number; applicants: number; savedRows: number | null; report: OperatorReport; failedSteps: string[] }
 
 function mailCap() {
   const configured = Number(process.env.EMAIL_DAILY_CAP)
@@ -170,7 +170,7 @@ export async function runDailyJob(adminClient: SupabaseClient, { now = new Date(
   const savedRows = await step<number | null>("mentés", () => saveBackup(adminClient, todayKey), null)
   await step("takarítás", () => cleanUp(adminClient, now), undefined)
   const since = runs?.[0]?.started_at ?? new Date(now.getTime() - DAY_MS).toISOString()
-  const report = await step("jelentés", () => sendOperatorReport(adminClient, since), { errors: 0, feedback: 0 })
+  const report = await step("jelentés", () => sendOperatorReport(adminClient, since), { errors: 0, feedback: 0, reports: 0 })
 
   const result = { digest, captains, applicants, savedRows, report, failedSteps }
   const { error: finishError } = await adminClient.from("job_runs").update({ finished_at: new Date().toISOString(), result }).eq("job", JOB).eq("run_on", todayKey)

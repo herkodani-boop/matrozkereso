@@ -52,8 +52,12 @@ export const metadata: Metadata = {
         type: 'image/png',
       },
     ],
-    apple: '/logo-mark.png?v=2',
+    // Kitöltött négyzet: az iPhone maga kerekíti, az átlátszó sarok feketén látszana.
+    apple: '/apple-touch-icon.png?v=3',
   },
+  // A kezdőképernyőre téve alkalmazásként nyílik meg (a manifest az app/manifest.ts-ben).
+  applicationName: 'Matrózkereső',
+  appleWebApp: { capable: true, title: 'Matrózkereső', statusBarStyle: 'default' },
 }
 
 export const viewport: Viewport = {

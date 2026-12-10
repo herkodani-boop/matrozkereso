@@ -5,20 +5,12 @@ import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { supabase } from "@/lib/supabase"
+import { authorizedFetch } from "@/components/crew/crew-data"
+import { MAX_REPORT_DETAILS, REPORT_TYPES } from "@/lib/listing-report"
 
-const REPORT_TYPES = [
-  { value: "boat_report", label: "Hajó jelentése" },
-  { value: "user_report", label: "Felhasználó jelentése" },
-  { value: "tragar", label: "Trágár vagy sértő tartalom" },
-  { value: "spam", label: "Spam vagy reklám" },
-  { value: "csalas", label: "Csalás vagy megtévesztő hirdetés" },
-  { value: "valotlan", label: "Valótlan információ" },
-  { value: "egyeb", label: "Egyéb" },
-] as const
-
-// Szabálytalan hirdetés bejelentése; az admin felületen bírálják el. Egy hirdetést mindenki egyszer jelenthet.
-export function ReportDialog({ listing, userId, onClose }: { listing: { id: string; title: string; boatName: string }; userId: string; onClose: () => void }) {
+// Szabálytalan hirdetés bejelentése; az admin felületen bírálják el, és az üzemeltető levelet kap róla. Egy hirdetést
+// mindenki egyszer jelenthet.
+export function ReportDialog({ listing, onClose }: { listing: { id: string; title: string; boatName: string }; onClose: () => void }) {
   const [reason, setReason] = useState("")
   const [details, setDetails] = useState("")
   const [state, setState] = useState<"idle" | "sending" | "sent">("idle")
@@ -29,12 +21,12 @@ export function ReportDialog({ listing, userId, onClose }: { listing: { id: stri
     setState("sending")
     setError(null)
     try {
-      const { error: saveError } = await supabase.from("ad_reports").insert({ ad_id: listing.id, user_id: userId, report_type: reason, extra_text: details.trim() || null })
-      if (saveError?.code === "23505") {
-        setError("Ezt a hirdetést már bejelentetted.")
+      const response = await authorizedFetch("/api/listings/report", { method: "POST", body: JSON.stringify({ listingId: listing.id, reason, details }) })
+      const result = (await response.json().catch(() => ({}))) as { ok?: boolean; error?: string }
+      if (!response.ok || !result.ok) {
+        setError(result.error || "A bejelentést nem sikerült elküldeni. Próbáld újra.")
         return setState("idle")
       }
-      if (saveError) throw saveError
       setState("sent")
     } catch (sendError) {
       console.error("Hirdetésbejelentési hiba:", sendError)
@@ -73,7 +65,7 @@ export function ReportDialog({ listing, userId, onClose }: { listing: { id: stri
               <textarea
                 id="report-details"
                 rows={4}
-                maxLength={1000}
+                maxLength={MAX_REPORT_DETAILS}
                 value={details}
                 onChange={(event) => setDetails(event.target.value)}
                 placeholder="Írd le röviden, mi a gond a hirdetéssel."

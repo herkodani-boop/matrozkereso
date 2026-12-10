@@ -1,7 +1,7 @@
 "use client"
 
 import { useCallback, useEffect, useRef, useState } from "react"
-import { usePathname, useRouter, useSearchParams } from "next/navigation"
+import { usePathname, useSearchParams } from "next/navigation"
 import Image from "next/image"
 import Link from "next/link"
 import { Flag, CalendarDays, MapPin, Users, Award, Sailboat, UserCheck } from "lucide-react"
@@ -19,33 +19,14 @@ import { recallBrowseResults, rememberBrowseResults } from "@/components/listing
 import { supabase } from "@/lib/supabase"
 import { useAuth } from "@/components/auth-provider"
 import { type Commitment, type Level } from "@/lib/mock-data"
-import { isAdVisibleByDate } from "@/lib/ad-visibility"
-import { CREW_ROLES, crewRoleLabel, isCrewRoleKey, normalizeCrewRoles } from "@/lib/crew-roles"
+import { ALL, browseResultsKey, loadBrowsePage, readBrowseFilters, type BrowseResults, type ListingRow, type SortMode } from "@/lib/browse-listings"
+import { CREW_ROLES, crewRoleLabel } from "@/lib/crew-roles"
 import { listingPath } from "@/lib/listing"
+
+export type { ListingRow } from "@/lib/browse-listings"
 
 // Poszt-kulcs (lib/crew-roles) vagy a kapitány által beírt egyedi poszt.
 type ListingPost = string
-
-export type ListingRow = {
-  id: string
-  isOwnListing: boolean
-  boatName: string
-  image: string
-  imageFocusX: number
-  imageFocusY: number
-  commitment: Commitment
-  event: string
-  location: string
-  date: string
-  roles: ListingPost[]
-  crewNeeded: number | null
-  level: Level
-  applicationStatus: "pending" | "accepted" | "rejected" | null
-  maxApplicants: number | null
-  activeApplicationCount: number
-}
-
-type BrowseResults = { listings: ListingRow[]; totalCount: number | null; hasMore: boolean; nextPage: number }
 
 const commitmentLabels: Record<Commitment, string> = {
   "egy-verseny": "Egy alkalomra",
@@ -75,68 +56,31 @@ function ApplicationBadge({ status }: { status: NonNullable<ListingRow["applicat
   return <Badge className={`border-0 ${badge.className}`}>{badge.label}</Badge>
 }
 
-const ALL = "osszes"
-const PAGE_SIZE = 24
-
 const commitmentFilterLabels: Record<string, string> = {
   [ALL]: "Összes",
   "egy-verseny": commitmentLabels["egy-verseny"],
   szezon: commitmentLabels.szezon,
 }
 
-type SortMode = "soon" | "newest"
-
 const sortLabels: Record<SortMode, string> = {
   soon: "Legközelebbi esemény",
   newest: "Legújabb hirdetés",
 }
 
-// Server-side mirror of isAdVisibleByDate, so pages and the total count only include ads that can be shown.
-function onlyVisibleByDate<T>(query: T): T {
-  const now = new Date()
-  const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`
-  return (query as any).or(
-    [
-      `and(commitment.eq.egy-verseny,or(start_date.is.null,start_date.gte.${today}))`,
-      `and(commitment.eq.szezon,or(end_date.is.null,end_date.gte.${today}))`,
-      "commitment.is.null",
-      "commitment.not.in.(egy-verseny,szezon)",
-    ].join(","),
-  ) as T
-}
-
-// Soonest first; ads without a start date and ties fall back to the newest listing.
-function applySort<T>(query: T, sort: SortMode): T {
-  const q: any = query
-  return (
-    sort === "soon"
-      ? q.order("start_date", { ascending: true, nullsFirst: false }).order("created_at", { ascending: false })
-      : q.order("created_at", { ascending: false })
-  ) as T
-}
-
-function toIlikeValue(term: string) {
-  const escaped = term.replace(/\\/g, "\\\\").replace(/%/g, "\\%").replace(/_/g, "\\_").replace(/"/g, '\\"')
-  return `"%${escaped}%"`
-}
-
-export function BrowseBoats() {
+// initial: a szerver által betöltött első lap a vendég szemével (key: browseResultsKey). Így az oldal JavaScript nélkül
+// is mutatja a hirdetéseket, és betöltéskor nincs töltő-váz.
+export function BrowseBoats({ initial }: { initial?: { key: string; results: BrowseResults } }) {
   const searchParams = useSearchParams()
-  const router = useRouter()
   const pathname = usePathname()
 
-  const initialPosts = (searchParams.get("post") ?? "")
-    .split(",")
-    .map((value) => value.trim())
-    .filter(isCrewRoleKey)
-
-  const [commitment, setCommitmentState] = useState<string>(() => searchParams.get("commitment") ?? ALL)
-  const [posts, setPostsState] = useState<ListingPost[]>(() => Array.from(new Set(initialPosts)))
-  const [level, setLevelState] = useState<string>(() => searchParams.get("level") ?? ALL)
-  const [sort, setSortState] = useState<SortMode>(() => (searchParams.get("sort") === "newest" ? "newest" : "soon"))
+  const [initialFilters] = useState(() => readBrowseFilters(searchParams))
+  const [commitment, setCommitmentState] = useState<string>(initialFilters.commitment)
+  const [posts, setPostsState] = useState<ListingPost[]>(initialFilters.posts)
+  const [level, setLevelState] = useState<string>(initialFilters.level)
+  const [sort, setSortState] = useState<SortMode>(initialFilters.sort)
   const sortRef = useRef<SortMode>(sort)
-  const [searchInput, setSearchInput] = useState<string>(() => searchParams.get("q") ?? "")
-  const [search, setSearch] = useState<string>(() => searchParams.get("q") ?? "")
+  const [searchInput, setSearchInput] = useState<string>(initialFilters.search)
+  const [search, setSearch] = useState<string>(initialFilters.search)
 
   function setCommitment(v: string) {
     setCommitmentState(v)
@@ -172,7 +116,9 @@ export function BrowseBoats() {
     if (sortRef.current !== "soon") params.set("sort", sortRef.current)
 
     const qs = params.toString()
-    router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false })
+    // Csak a címsor változik: a szerver az első lapot rajzolja, a szűrés eredményét a böngésző tölti be, így nem kell
+    // minden szűrőváltásnál újra lekérni az oldalt.
+    window.history.replaceState(window.history.state, "", qs ? `${pathname}?${qs}` : pathname)
   }
 
   useEffect(() => {
@@ -188,9 +134,12 @@ export function BrowseBoats() {
   const { status: authStatus, user } = useAuth()
   const userId = user?.id ?? null
   // Egy hirdetés oldaláról visszalépve a korábbi találatok rögtön megjelennek, így a görgetés is a helyén marad.
-  const resultsKey = JSON.stringify([userId, commitment, posts, level, search.trim(), sort])
-  const [recalled] = useState(() => recallBrowseResults<BrowseResults>(resultsKey))
+  const filters = { commitment, posts, level, search, sort }
+  const resultsKey = browseResultsKey(userId, filters)
+  const [recalled] = useState(() => recallBrowseResults<BrowseResults>(resultsKey) ?? (initial?.key === resultsKey ? initial.results : null))
   const recalledKey = useRef(recalled ? resultsKey : null)
+  // Bejelentkezés után ugyanazok a hirdetések jönnek a saját jelöléseikkel: addig a régiek maradnak, töltő-váz nélkül.
+  const shownFilters = useRef(recalled ? browseResultsKey(null, filters) : null)
   const [listingsData, setListingsData] = useState<ListingRow[]>(recalled?.listings ?? [])
   const [loadError, setLoadError] = useState<string | null>(null)
   const [loadingAds, setLoadingAds] = useState(recalled === null)
@@ -200,131 +149,30 @@ export function BrowseBoats() {
   const [nextPage, setNextPage] = useState(recalled?.nextPage ?? 0)
 
   const loadAdsPage = useCallback(
-    async (pageIndex: number, options: { append: boolean }) => {
+    async (pageIndex: number, options: { append: boolean; quiet?: boolean }) => {
       if (options.append) {
         setLoadingMore(true)
-      } else {
+      } else if (!options.quiet) {
         setLoadingAds(true)
       }
       setLoadError(null)
 
-      const adsSelect = "id, user_id, title, date_text, location, positions, crew_needed, commitment, experience_level, start_date, end_date, max_applicants, image_focus_x, image_focus_y, boat:boats(id, name, image_url, original_image_url)"
-      const from = pageIndex * PAGE_SIZE
-      const to = from + PAGE_SIZE - 1
-
-      const trimmedSearch = search.trim()
-      let matchingBoatIds: string[] = []
-
-      if (trimmedSearch) {
-        const { data: matchingBoats, error: boatSearchError } = await supabase
-          .from("boats")
-          .select("id")
-          .ilike("name", `%${trimmedSearch}%`)
-
-        if (boatSearchError) {
-          console.error("Hajónév keresési hiba:", boatSearchError)
-        } else {
-          matchingBoatIds = (matchingBoats ?? []).map((boat: any) => String(boat.id))
-        }
-      }
-
-      function applyFilters<T>(query: T): T {
-        let next = onlyVisibleByDate((query as any).eq("is_active", true))
-
-        if (commitment !== ALL) {
-          next = next.eq("commitment", commitment)
-        }
-
-        if (level !== ALL) {
-          next = next.eq("experience_level", level)
-        }
-
-        if (posts.length > 0) {
-          next = next.overlaps("positions", posts)
-        }
-
-        if (trimmedSearch) {
-          const ilikeValue = toIlikeValue(trimmedSearch)
-          const orParts = [`title.ilike.${ilikeValue}`, `location.ilike.${ilikeValue}`, `captain_note.ilike.${ilikeValue}`]
-          if (matchingBoatIds.length > 0) {
-            orParts.push(`boat_id.in.(${matchingBoatIds.join(",")})`)
-          }
-          next = next.or(orParts.join(","))
-        }
-
-        return applySort(next, sort).range(from, to)
-      }
-
-      const { data: adsData, count: adsCount, error: adsError } = await applyFilters(
-        supabase.from("ads").select(adsSelect, { count: "exact" }),
-      )
-
-      if (adsError) {
-        console.error("Hirdetések lekérdezési hiba:", adsError)
-        setLoadError("A hirdetések betöltése nem sikerült. Próbáld újra később.")
+      const current = { commitment, posts, level, search, sort }
+      const page = await loadBrowsePage(supabase, current, pageIndex, userId)
+      if (!page.ok) {
+        setLoadError(page.message)
         setLoadingAds(false)
         setLoadingMore(false)
         return
       }
 
-      const data: any[] = adsData ?? []
-      const count: number | null = adsCount ?? null
-
-      const activeApplications = new Map<string, number>()
-      const adIds = data.map((ad: any) => String(ad.id))
-      if (adIds.length > 0) {
-        const { data: applicationCounts, error: applicationCountsError } = await supabase
-          .from("public_application_counts")
-          .select("ad_id, active_application_count")
-          .in("ad_id", adIds)
-
-        if (applicationCountsError) {
-          console.error("Jelentkezési darabszámok lekérdezési hiba:", applicationCountsError)
-          setLoadError("A hirdetések jelentkezési adatait nem sikerült betölteni. Próbáld újra később.")
-          setLoadingAds(false)
-          setLoadingMore(false)
-          return
-        }
-        for (const row of applicationCounts ?? []) activeApplications.set(String(row.ad_id), row.active_application_count)
-      }
-
-      const ownApplications = new Map<string, "pending" | "accepted" | "rejected">()
-      if (userId && adIds.length > 0) {
-        const { data: rows, error } = await supabase.from("applications").select("ad_id, status").eq("user_id", userId).in("ad_id", adIds)
-        if (error) console.error("Felhasználói jelentkezések lekérdezési hiba:", error)
-        for (const row of rows ?? []) ownApplications.set(String(row.ad_id), row.status === "accepted" || row.status === "rejected" ? row.status : "pending")
-      }
-
-      const visibleAds = (data ?? []).filter((ad: any) => isAdVisibleByDate(ad))
-
-      const mapped: ListingRow[] = visibleAds.map((ad: any) => {
-        const roles = normalizeCrewRoles(ad.positions)
-        return {
-          id: ad.id,
-          isOwnListing: Boolean(userId && ad.user_id === userId),
-          boatName: ad.boat?.name ?? "Névtelen hajó",
-          image: ad.boat?.original_image_url ?? ad.boat?.image_url ?? "/placeholder.svg",
-          imageFocusX: typeof ad.image_focus_x === "number" ? ad.image_focus_x : 50,
-          imageFocusY: typeof ad.image_focus_y === "number" ? ad.image_focus_y : 50,
-          commitment: (ad.commitment === "szezon" ? "szezon" : "egy-verseny") as Commitment,
-          event: ad.title ?? "",
-          location: ad.location ?? "",
-          date: ad.date_text ?? "",
-          roles: roles.length > 0 ? roles : ["mancsaft"],
-          crewNeeded: typeof ad.crew_needed === "number" ? ad.crew_needed : null,
-          level: (ad.experience_level ?? "halado") as Level,
-          applicationStatus: ownApplications.get(String(ad.id)) ?? null,
-          maxApplicants: typeof ad.max_applicants === "number" ? ad.max_applicants : null,
-          activeApplicationCount: activeApplications.get(String(ad.id)) ?? 0,
-        }
-      })
-
-      setListingsData((prev) => (options.append ? [...prev, ...mapped] : mapped))
-      setTotalCount(count)
-      setHasMore(count !== null ? from + data.length < count : data.length === PAGE_SIZE)
+      setListingsData((prev) => (options.append ? [...prev, ...page.listings] : page.listings))
+      setTotalCount(page.totalCount)
+      setHasMore(page.hasMore)
       setNextPage(pageIndex + 1)
       setLoadingAds(false)
       setLoadingMore(false)
+      shownFilters.current = browseResultsKey(null, current)
     },
     [userId, commitment, posts, level, search, sort],
   )
@@ -333,9 +181,12 @@ export function BrowseBoats() {
     if (authStatus === "loading") return
     if (recalledKey.current === resultsKey) return
     recalledKey.current = null
-    setNextPage(0)
-    setHasMore(true)
-    void loadAdsPage(0, { append: false })
+    const quiet = shownFilters.current === browseResultsKey(null, { commitment, posts, level, search, sort })
+    if (!quiet) {
+      setNextPage(0)
+      setHasMore(true)
+    }
+    void loadAdsPage(0, { append: false, quiet })
     // A resultsKey ugyanazokból áll, mint a loadAdsPage függőségei.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [loadAdsPage, authStatus])

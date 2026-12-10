@@ -89,6 +89,7 @@ A kezdőlap három változatban jelenik meg:
 - Rendezés a legközelebbi alkalom vagy a legfrissebb hirdetés szerint.
 - A kártyán a hajó neve és képe, az esemény, a nap, a helyszín, a keresett posztok és a saját jelentkezés állapota látszik. A kártya a hirdetés saját oldalára visz, a Jelentkezés gomb rögtön az űrlapot nyitja meg.
 - Visszalépéskor a lista, a szűrő és a görgetés is megmarad.
+- Az első lapot a szerver rajzolja ki a vendég szemével, így JavaScript nélkül és a keresőknek is látszanak a hirdetések. A szűrés a böngészőben fut, csak a címsor változik.
 
 ## A hirdetés saját oldala
 
@@ -116,6 +117,7 @@ A kezdőlap három változatban jelenik meg:
 - Kihagyja a saját, a már megpályázott és a saját csapatok hajóinak hirdetéseit.
 - Kártyákon mutatja a hajó képét, a helyek számát, a kezdőbarát jelölést és a keresett szerepeket.
 - Gyors ugrópontot ad a böngészés oldalra.
+- Bejelentkezési süti nélkül a vendég kezdőlapot a szerver rajzolja ki ezekkel együtt; belépve a vendég oldal nem villan fel.
 
 ## Kapitányi vezérlőpult
 
@@ -132,6 +134,7 @@ A kezdőlap három változatban jelenik meg:
   - a kérések a Csapat fülön „Jóváhagyásra vár” alatt: „Felveszem”, „Elutasítom”, „Mindenkit felveszek”. A kapitány levelet is kap róluk, legfeljebb háromóránként egyet;
   - e-mailben egyszerre legfeljebb 30 cím.
 - Esemény: típus, versenynaptár, nap, találkozó (nem kötelező), helyszín, megjegyzés. Mentéskor kiírja, hogy a csapat mikor kap róla levelet.
+- Versenynaptár: alapból a nagyhajós versenyek; a kishajós és ifjúsági versenyek (Optimist, ILCA, 420, Kalóz, Finn…) egy kapcsolóval jönnek elő, a keresés mindet nézi (`isBigBoatRace`).
 - Pending jelentkezések számának követése.
 
 ## Hirdetés létrehozása
@@ -205,7 +208,9 @@ A kezdőlap három változatban jelenik meg:
   - kattintható kapcsolat e-mail cím
 - Reszponzív kialakítás mobilra és asztali nézetre.
 - Magyar 404-oldal és hibaoldal „Újrapróbálom” gombbal.
-- `robots.txt` és `sitemap.xml`: élesben a nyilvános oldalak kereshetők, a teszt oldal (és minden bejelentkezéshez kötött oldal) ki van zárva a keresőkből.
+- `robots.txt` és `sitemap.xml`: élesben a nyilvános oldalak kereshetők, a teszt oldal (és minden bejelentkezéshez kötött oldal) ki van zárva a keresőkből. A sitemap óránként frissül, benne vannak a nyitott hirdetések is.
+- Saját lapcím a kezdőlapon, a Szabad helyeken és a hirdetések oldalán.
+- Telefonra tehető (`app/manifest.ts`, `apple-touch-icon.png`): a kezdőképernyőről alkalmazásként, böngészősáv nélkül nyílik meg.
 - Kártyás, vizuálisan kiemelt felületet használ a fontos funkciókhoz.
 
 ## Adminisztráció
@@ -214,7 +219,8 @@ A kezdőlap három változatban jelenik meg:
 - A Platformkezelés a felhasználók, hirdetések, hajók és események keresésére, szűrésére, rendezésére, megtekintésére és szerkesztésére szolgál.
 - Az elemek törlése soft delete; a hajó, illetve a felhasználó törlése a hozzá tartozó hirdetéseket és eseményeket is elrejti.
 - A felhasználó tiltása a Supabase Auth belépést és az alkalmazás hitelesített API-/adatbázis-hozzáférését is letiltja.
-- Bejelentések: a hirdetésekre érkező jelentések listája és elbírálása.
+- Statisztikák: a próbaüzem két mércéje a 70%-os céllal (belépés 7 napon belül az e-mailes meghívó után; válasz 5 napon belül az eseményre azoktól, akik már tagok voltak), a forgalom (felhasználók, kapitányok, csapattagok, hirdetések, jelentkezések), az elbírálatlan bejelentések, az esti futás, a hibák és a legutóbbi visszajelzések (`/api/admin/stats`, `lib/admin-stats.ts`).
+- Bejelentések: a hirdetésekre érkező jelentések listája és elbírálása. Új bejelentésnél levél megy az üzemeltetőnek (`OPERATOR_REPORT_TO`, alapból a válaszcím), naponta legfeljebb 10 külön levél; az esti jelentés felsorolja az elbírálatlanokat. A levél linkje: `/admin?terulet=bejelentesek`.
 - A telepítéshez az `admin-users-migration.sql`, majd az `admin-platform-migration.sql` migrációt kell futtatni a Supabase SQL Editorban.
 - Az admin API-hoz a `SUPABASE_SERVICE_ROLE_KEY` csak szerveroldali környezeti változóként állítható be.
 

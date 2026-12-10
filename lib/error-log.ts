@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js"
-import { escapeHtml, getReplyToEmail } from "@/lib/email-html"
+import { escapeHtml, getAppBaseUrl, getReplyToEmail } from "@/lib/email-html"
+import { ADMIN_REPORTS_PATH } from "@/lib/listing-report"
 import { sendMails } from "@/lib/mailer"
 
 // Saját hibanapló: a szerver és a böngésző hibái az app_errors táblába kerülnek, és a napi futás egy levélben
@@ -72,9 +73,17 @@ const reportTime = new Intl.DateTimeFormat("hu-HU", { month: "short", day: "nume
 
 const MAX_FEEDBACK = 50
 
-// Egy levél az üzemeltetőnek, ha az adott időpont óta volt hiba vagy visszajelzés. Visszaadja a darabszámukat.
-export async function sendOperatorReport(adminClient: SupabaseClient, since: string): Promise<{ errors: number; feedback: number }> {
-  const [errorsResult, feedbackResult] = await Promise.all([
+// Az üzemeltető címe: ide jön a napi jelentés és az új bejelentések levele.
+export function getOperatorEmail() {
+  return process.env.OPERATOR_REPORT_TO?.trim() || getReplyToEmail()
+}
+
+export type OperatorReport = { errors: number; feedback: number; reports: number }
+
+// Egy levél az üzemeltetőnek, ha az adott időpont óta volt hiba vagy visszajelzés, vagy bejelentés vár elbírálásra.
+// Visszaadja a darabszámukat.
+export async function sendOperatorReport(adminClient: SupabaseClient, since: string): Promise<OperatorReport> {
+  const [errorsResult, feedbackResult, reportsResult] = await Promise.all([
     adminClient
       .from("app_errors")
       .select("source, message, page_path, created_at", { count: "exact" })
@@ -82,14 +91,17 @@ export async function sendOperatorReport(adminClient: SupabaseClient, since: str
       .order("created_at", { ascending: false })
       .limit(1000),
     adminClient.from("test_feedback").select("message, page_path, user_email, created_at").gte("created_at", since).order("created_at").limit(MAX_FEEDBACK),
+    adminClient.from("ad_reports").select("created_at", { count: "exact" }).eq("evaluation_status", "pending").eq("is_deleted", false).order("created_at").limit(1),
   ])
-  if (errorsResult.error ?? feedbackResult.error) throw errorsResult.error ?? feedbackResult.error
+  if (errorsResult.error ?? feedbackResult.error ?? reportsResult.error) throw errorsResult.error ?? feedbackResult.error ?? reportsResult.error
   const total = errorsResult.count ?? 0
+  const pendingReports = reportsResult.count ?? 0
+  const oldestReport = reportsResult.data?.[0]?.created_at as string | undefined
   const feedback = (feedbackResult.data ?? []).map((row) => ({
     title: String(row.message),
     meta: [row.user_email ?? "névtelen", row.page_path, reportTime.format(new Date(row.created_at))].filter(Boolean).join(" · "),
   }))
-  if (total === 0 && feedback.length === 0) return { errors: 0, feedback: 0 }
+  if (total === 0 && feedback.length === 0 && pendingReports === 0) return { errors: 0, feedback: 0, reports: 0 }
 
   const lines = groupErrors((errorsResult.data ?? []) as ErrorRow[])
     .slice(0, REPORT_GROUPS)
@@ -97,17 +109,21 @@ export async function sendOperatorReport(adminClient: SupabaseClient, since: str
       title: `${group.count}× ${group.message}`,
       meta: [group.source === "browser" ? "böngésző" : "szerver", Array.from(group.pages).slice(0, 3).join(", "), `utoljára: ${reportTime.format(new Date(group.lastAt))}`].filter(Boolean).join(" · "),
     }))
+  const reports = oldestReport
+    ? [{ title: `A legrégebbi ${reportTime.format(new Date(oldestReport))} óta vár.`, meta: `Elbírálás: ${getAppBaseUrl()}${ADMIN_REPORTS_PATH}` }]
+    : []
   const sections = [
+    { title: `Elbírálatlan bejelentések (${pendingReports})`, color: "#8a3f12", rows: reports, note: "" },
     { title: `Visszajelzések (${feedback.length})`, color: "#0e3f57", rows: feedback, note: "" },
     { title: `Hibák (${total})`, color: "#a3211b", rows: lines, note: "A részletek az adatbázis app_errors táblájában vannak, 30 napig." },
   ].filter((section) => section.rows.length > 0)
   await sendMails([{
-    to: process.env.OPERATOR_REPORT_TO?.trim() || getReplyToEmail(),
-    subject: `Matrózkereső napi jelentés: ${[feedback.length > 0 ? `${feedback.length} visszajelzés` : null, total > 0 ? `${total} hiba` : null].filter(Boolean).join(", ")}`,
+    to: getOperatorEmail(),
+    subject: `Matrózkereső napi jelentés: ${[pendingReports > 0 ? `${pendingReports} bejelentés` : null, feedback.length > 0 ? `${feedback.length} visszajelzés` : null, total > 0 ? `${total} hiba` : null].filter(Boolean).join(", ")}`,
     html: `<div style="font-family:Arial,sans-serif;max-width:640px;margin:0 auto;padding:20px;color:#0c192a">${sections
       .map((section) => `<h2 style="margin:20px 0 10px;font-size:18px">${section.title}</h2>${section.rows.map((row) => `<p style="margin:0 0 12px;padding:10px 14px;border-left:3px solid ${section.color};background:#f8fafc;white-space:pre-line"><strong>${escapeHtml(row.title)}</strong><br><span style="font-size:13px;color:#525c69">${escapeHtml(row.meta)}</span></p>`).join("")}${section.note ? `<p style="font-size:13px;color:#525c69">${section.note}</p>` : ""}`)
       .join("")}</div>`,
     text: sections.flatMap((section) => [section.title, ...section.rows.map((row) => `${row.title}\n${row.meta}`), section.note]).filter(Boolean).join("\n\n"),
   }])
-  return { errors: total, feedback: feedback.length }
+  return { errors: total, feedback: feedback.length, reports: pendingReports }
 }

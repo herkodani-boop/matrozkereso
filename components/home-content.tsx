@@ -6,12 +6,16 @@ import { CaptainHome } from "@/components/captain-home/captain-home"
 import { CrewHome } from "@/components/crew/crew-home"
 import { GuestHome } from "@/components/guest-home"
 import { Skeleton } from "@/components/ui/skeleton"
+import type { OpenListing } from "@/lib/open-listings"
 
 // Akinek hajója van, a kapitányi kezdőlapot kapja; a bejelentkezett matróz a saját vitorlázásait,
 // a vendég a bemutatkozó oldalt.
-export function HomeContent() {
+// guest: a szerver nem talált bejelentkezést (app/page.tsx). Ilyenkor a vendég oldal rögtön látszik, a keresők és a
+// JavaScript nélküli böngészők is ezt kapják; ha mégis van bejelentkezés, a böngésző átvált.
+export function HomeContent({ guest }: { guest?: { listings: OpenListing[] } }) {
   const { status: authStatus, user } = useAuth()
   const { status: boatsStatus, boats, ownerId } = useCaptainBoats()
+  if (guest && (authStatus === "loading" || !user)) return <GuestHome listings={guest.listings} />
 
   // Amíg nem tudjuk, van-e hajója, semleges vázat mutatunk, hogy ne villanjon fel a rossz változat.
   const resolved = authStatus === "ready" && (!user || (boatsStatus === "ready" && ownerId === user.id))

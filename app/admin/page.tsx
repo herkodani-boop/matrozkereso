@@ -2,7 +2,9 @@ import { redirect } from "next/navigation"
 import { AdminDashboard } from "./admin-dashboard"
 import { createSupabaseServerClient } from "@/lib/supabase-server"
 
-export default async function AdminPage() {
+export const metadata = { title: "Adminisztráció | Matrózkereső" }
+
+export default async function AdminPage({ searchParams }: { searchParams: Promise<{ terulet?: string | string[] }> }) {
   const supabase = await createSupabaseServerClient()
   const {
     data: { user },
@@ -27,5 +29,7 @@ export default async function AdminPage() {
     redirect("/")
   }
 
-  return <AdminDashboard />
+  // A bejelentésekről szóló levél linkje: /admin?terulet=bejelentesek
+  const { terulet } = await searchParams
+  return <AdminDashboard initialArea={terulet === "bejelentesek" ? "reports" : undefined} />
 }

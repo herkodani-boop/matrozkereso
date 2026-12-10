@@ -175,3 +175,33 @@ export async function loadOtherListings(adminClient: SupabaseClient, exceptId: s
     return []
   }
 }
+
+// A keresőknek: minden nyitott hirdetés címe és utolsó változása. Hibánál üres, a többi oldal enélkül is bekerül.
+export async function loadSitemapListings(adminClient: SupabaseClient, limit = 1000): Promise<{ path: string; lastModified: string }[]> {
+  try {
+    const todayKey = budapestDateKey()
+    const { data, error } = await adminClient
+      .from("ads")
+      .select("id, user_id, title, created_at, facts_changed_at, boat:boats(is_deleted)")
+      .eq("is_active", true)
+      .eq("is_deleted", false)
+      .is("cancelled_at", null)
+      .or(`and(commitment.eq.egy-verseny,start_date.gte.${todayKey}),and(commitment.eq.szezon,end_date.gte.${todayKey})`)
+      .order("created_at", { ascending: false })
+      .limit(limit)
+    if (error) throw error
+    type Row = { id: string; user_id: string; title: string | null; created_at: string; facts_changed_at: string | null; boat: { is_deleted: boolean } | { is_deleted: boolean }[] | null }
+    const rows = (data ?? []) as unknown as Row[]
+    if (rows.length === 0) return []
+    const captains = await loadCaptains(adminClient, rows.map((row) => row.user_id))
+    return rows
+      .filter((row) => firstRow(row.boat)?.is_deleted === false && captains.has(String(row.user_id)))
+      .map((row) => ({
+        path: listingPath({ id: String(row.id), title: row.title }),
+        lastModified: row.facts_changed_at && row.facts_changed_at > row.created_at ? row.facts_changed_at : row.created_at,
+      }))
+  } catch (error) {
+    console.error("A sitemap hirdetéseinek lekérdezési hibája:", error)
+    return []
+  }
+}

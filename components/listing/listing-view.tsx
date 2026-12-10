@@ -129,7 +129,7 @@ export function ListingView({ listing, others }: { listing: PublicListing; other
         <ApplyDialog listing={listing} signedIn={viewer.kind !== "guest"} busy={page.busy} error={page.error} onSend={(message) => void apply(message)} onClose={() => setApplying(false)} />
       ) : null}
       {reporting && page.userId ? (
-        <ReportDialog listing={{ id: listing.id, title: listing.title, boatName: listing.boat.name }} userId={page.userId} onClose={() => setReporting(false)} />
+        <ReportDialog listing={{ id: listing.id, title: listing.title, boatName: listing.boat.name }} onClose={() => setReporting(false)} />
       ) : null}
       {/* Ha közben egy másik lapon megerősítette a fiókját, és elment a jelentkezése, a belépés ablaka itt már nem kell. */}
       {auth && viewer.kind !== "applied" ? (

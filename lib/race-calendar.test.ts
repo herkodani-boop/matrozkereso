@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest"
-import { buildRaceNotes, parseRaceCalendarHtml } from "@/lib/race-calendar"
+import { buildRaceNotes, isBigBoatRace, parseRaceCalendarHtml } from "@/lib/race-calendar"
+import snapshot2027 from "@/lib/race-calendar-2027.json"
 
 // A hunsail.hu oldal szerkezetét utánozza: az adatok több flight-darabra bontva, JSON stringként érkeznek.
 function buildHtml(events: unknown[]) {
@@ -79,5 +80,34 @@ describe("buildRaceNotes", () => {
     expect(buildRaceNotes(race)).toBe(
       "Kategória: Verseny\nRendező: Spartacus Vitorlás Egylet\nVersenykiírás és részletek: https://mvszhirdetotabla.hu/raiffeisen-ifjusagi-kupa-2027",
     )
+  })
+})
+
+describe("isBigBoatRace", () => {
+  it("keeps races with at least one crewed class", () => {
+    expect(isBigBoatRace({ boatClasses: ["Yardstick I. csoport", "Katamarán"] })).toBe(true)
+    expect(isBigBoatRace({ boatClasses: ["Regina"] })).toBe(true)
+    expect(isBigBoatRace({ boatClasses: ["15-ös túrajolle", "25-ös túrajolle"] })).toBe(true)
+    expect(isBigBoatRace({ boatClasses: ["Kalóz", "Flaar 18", "Dragon"] })).toBe(true)
+  })
+
+  it("sets aside dinghy and youth races", () => {
+    expect(isBigBoatRace({ boatClasses: ["ILCA 4", "ILCA 6", "Optimist"] })).toBe(false)
+    expect(isBigBoatRace({ boatClasses: ["Flying Dutchman", "Star", "Formula 18"] })).toBe(false)
+    expect(isBigBoatRace({ boatClasses: ["Optimist - Nádas", "420"] })).toBe(false)
+    expect(isBigBoatRace({ boatClasses: ["Kalóz Junior", "O'pen Skiff", "RS Feva", "Nacra 15"] })).toBe(false)
+  })
+
+  it("treats races without a known class as crewed", () => {
+    expect(isBigBoatRace({ boatClasses: [] })).toBe(true)
+    expect(isBigBoatRace({ boatClasses: ["TÖRÖLVE"] })).toBe(true)
+  })
+
+  it("splits the 2027 calendar as expected", () => {
+    const small = snapshot2027.races.filter((race) => !isBigBoatRace(race)).map((race) => race.title)
+    expect(small).toHaveLength(20)
+    expect(small).toContain("Kékpántlika")
+    expect(small).not.toContain("58.Kékszalag Raiffeisen Nagydíj")
+    expect(small).not.toContain("MVSZ Nagyhajós Bajnokság")
   })
 })

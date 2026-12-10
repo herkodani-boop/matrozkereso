@@ -140,6 +140,10 @@ const GROUPS: { id: string; title: string; questions: Question[] }[] = [
         answer: "Nézd meg a levélszemét és a Promóciók mappát is. A megerősítő levelet a bejelentkezésnél újra kérheted. Ha így sem jön meg, írj nekünk.",
       },
       {
+        question: "Kitehetem a telefonom kezdőképernyőjére?",
+        answer: "Igen, és utána úgy nyílik meg, mint egy alkalmazás. iPhone-on a Safari Megosztás gombjával, majd a Főképernyőhöz adás ponttal. Androidon a Chrome menüjében (a három pont) az Alkalmazás telepítése vagy a Hozzáadás a kezdőképernyőhöz ponttal. iPhone-on az első megnyitáskor még egyszer be kell jelentkezned.",
+      },
+      {
         question: "Elfelejtettem a jelszavamat.",
         answer: "A bejelentkezésnél válaszd az Elfelejtettem a jelszavam lehetőséget, és kövesd a levélben kapott linket.",
       },

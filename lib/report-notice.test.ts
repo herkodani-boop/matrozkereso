@@ -1,0 +1,30 @@
+import { describe, expect, it } from "vitest"
+import { renderReportNotice } from "./report-notice"
+
+const notice = {
+  listing: { id: "f08f7baf-1c2d-4e5f-8a9b-0c1d2e3f4a5b", title: "Balatoni Évadnyitó", boatName: "Sirocco" },
+  reason: "valotlan",
+  details: "Nincs is ilyen <hajó>.",
+  reporterName: "Kiss Anna",
+  pending: 3,
+}
+
+describe("renderReportNotice", () => {
+  it("names the listing, the reason and the reporter, and links to the review", () => {
+    const letter = renderReportNotice(notice)
+    expect(letter.subject).toBe("Új bejelentés: Balatoni Évadnyitó")
+    expect(letter.text).toContain("Kiss Anna bejelentett egy hirdetést.")
+    expect(letter.text).toContain("Valótlan információ: Balatoni Évadnyitó (Sirocco)")
+    expect(letter.text).toContain("/admin?terulet=bejelentesek")
+    expect(letter.text).toContain("/hirdetes/balatoni-evadnyito-f08f7baf")
+    expect(letter.text).toContain("Összesen 3 bejelentés vár elbírálásra.")
+    expect(letter.html).toContain("Nincs is ilyen &lt;hajó&gt;.")
+    expect(letter.html).not.toContain("<hajó>")
+  })
+
+  it("leaves out the empty description", () => {
+    const letter = renderReportNotice({ ...notice, details: null, pending: 1 })
+    expect(letter.text).not.toContain("Nincs is")
+    expect(letter.text).toContain("Az elbírálás az admin oldalon")
+  })
+})

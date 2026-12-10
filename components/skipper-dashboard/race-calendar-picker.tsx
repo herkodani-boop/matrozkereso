@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react"
 import { CalendarDays, ChevronLeft, ExternalLink, MapPin, Search } from "lucide-react"
 import { Button } from "@/components/ui/button"
-import type { RaceCalendarEntry } from "@/lib/race-calendar"
+import { isBigBoatRace, type RaceCalendarEntry } from "@/lib/race-calendar"
 import { formatEventDate } from "./format-utils"
 
 type CalendarResponse = { year: number; source: "live" | "snapshot"; fetchedAt?: string; races: RaceCalendarEntry[] }
@@ -65,6 +65,8 @@ export function RaceCalendarPicker({
 }) {
   const [state, setState] = useState<LoadState>({ status: "loading" })
   const [query, setQuery] = useState("")
+  // A kishajós és ifjúsági versenyekre nem keresnek legénységet, ezért alapból nem mutatjuk őket; a keresés mindent néz.
+  const [showSmallBoats, setShowSmallBoats] = useState(false)
 
   // Az idei és a jövő évi naptárat külön töltjük: amelyik előbb megjön, azt már mutatjuk,
   // így egy lassú vagy elérhetetlen év nem tartja vissza a másikat.
@@ -90,6 +92,11 @@ export function RaceCalendarPicker({
     }
   }, [])
 
+  const smallBoatRaces = useMemo(
+    () => new Set(state.status === "ready" ? state.races.filter((race) => !isBigBoatRace(race)).map((race) => race.id) : []),
+    [state],
+  )
+
   const groups = useMemo(() => {
     if (state.status !== "ready") return []
     const needle = query.trim().toLocaleLowerCase("hu")
@@ -99,7 +106,7 @@ export function RaceCalendarPicker({
             value.toLocaleLowerCase("hu").includes(needle),
           ),
         )
-      : state.races
+      : state.races.filter((race) => showSmallBoats || !smallBoatRaces.has(race.id))
 
     const byMonth = new Map<string, RaceCalendarEntry[]>()
     for (const race of matches) {
@@ -110,7 +117,7 @@ export function RaceCalendarPicker({
       label: monthFormat.format(new Date(`${key}-01T12:00:00`)),
       races,
     }))
-  }, [state, query])
+  }, [state, query, showSmallBoats, smallBoatRaces])
 
   // Ha a keresés egy hajóosztályra illik, megmutatjuk, mert a verseny nevéből ez nem derül ki.
   const needle = query.trim().toLocaleLowerCase("hu")
@@ -144,6 +151,17 @@ export function RaceCalendarPicker({
       </div>
 
       <div>
+        {state.status === "ready" && !needle && smallBoatRaces.size > 0 ? (
+          <label className="flex min-h-11 cursor-pointer items-center gap-2.5 border-b border-border/60 px-3 py-2 text-sm text-foreground sm:px-4">
+            <input
+              type="checkbox"
+              checked={showSmallBoats}
+              onChange={(event) => setShowSmallBoats(event.target.checked)}
+              className="h-4 w-4 shrink-0 rounded border-border accent-accent"
+            />
+            Kishajós és ifjúsági versenyek is ({smallBoatRaces.size})
+          </label>
+        ) : null}
         {state.status === "loading" ? (
           <p role="status" className="p-4 text-sm text-muted-foreground">Versenynaptár betöltése...</p>
         ) : state.status === "error" ? (
@@ -177,6 +195,9 @@ export function RaceCalendarPicker({
                           </span>
                         ) : null}
                         {race.category && race.category !== "Verseny" ? <span>{race.category}</span> : null}
+                        {smallBoatRaces.has(race.id) ? (
+                          <span className="rounded bg-secondary px-1.5 py-0.5 text-[11px] font-medium text-muted-foreground">Kishajós, ifjúsági</span>
+                        ) : null}
                       </p>
                       {race.host ? <p className="mt-0.5 truncate text-xs text-muted-foreground">{race.host}</p> : null}
                       {matchingClasses(race).length > 0 ? (

@@ -7,7 +7,7 @@ A projekt egyetlen teendőlistája. Elöl az ütemterv és a döntések, utána 
 - **Kód:** az új változat a `test` ágon van, és a test.matrozkereso.com-on fut. Az egységtesztek, a build és a GitHub ellenőrzése rendben.
 - **Adatbázis:** a sürgős javítás mindkét projekten lefutott. A teszten minden migráció megvan, a megerősítő és a jelszavas levél is jó.
 - **Próbaüzem funkciói:** a meghívó link, a csapatlevelek, a találkozó és a 4.2 többi pontja december 10-én elkészült, és a teszten kipróbálható.
-- **Nyílt indulás funkciói:** a hirdetés saját oldala, megosztása és szerkesztése is kint van a teszten (4.3), így a januári kiadással mehet ki.
+- **Nyílt indulás funkciói:** a 4.3-ból a kampányszövegeken kívül minden kint van a teszten (december 10.), így a januári kiadással mehet ki. Új adatbázis-módosítás nem kellett hozzájuk.
 - **Következő lépés:** januárban a kiadás (6.), már ezekkel együtt.
 - **Éles oldal:** a www.matrozkereso.com még az október 11-i változat „Tesztüzem” sávval. A saját felirata szerint csak mintahirdetések vannak rajta (most négy).
 - **Határidő:** a szövetségi naptárban az első verseny 2027. április 17-én van, az első nagyhajós verseny május 1-jén, a Balatoni Évadnyitó május 8-án. A kapitányok a tavasz előtt szervezik a csapatot, ezért a próbaüzemnek februárban indulnia kell.
@@ -21,7 +21,7 @@ A projekt egyetlen teendőlistája. Elöl az ütemterv és a döntések, utána 
 | dec. 10. | **2. A próbaüzem funkciói** (4.2) | kész | kész |
 | jan. 4–15. | **3. Kiadás az élesre** (6.), a próbaüzem funkcióival együtt | előkészítés, kiadás, ellenőrzés | kb. 45 perc |
 | február | **4. Próbaüzem** 2–3 csapattal (7.) | figyelés, javítás, heti összefoglaló | kapitányok megkérése, heti 10 perc |
-| február–március | **5. A nyílt indulás funkciói** (4.3) | megvalósítás, kampányszövegek | kb. 15 perc |
+| február–március | **5. A nyílt indulás funkciói** (4.3) | a funkciók készek (dec. 10.); hátravannak a kampányszövegek | kb. 15 perc |
 | március közepe | **6. Nyílt indulás** (8.) | figyelés, gyors javítások | posztok, klubok megkeresése |
 | május– | **7. Szezon** (4.4) | fejlesztés a tapasztalatok alapján | ahogy belefér |
 
@@ -109,14 +109,14 @@ Minden pont kész és kint van a teszten (december 10.). A látványterv: „Pr�
 
 ### 4.3 A nyílt induláshoz kell
 
-Az első kettő december 10-én elkészült, és kint van a teszten. A látványterv: „Hirdetés oldala és szerkesztése” vászon a claude.ai-on.
+A kampányszövegeken kívül minden elkészült december 10-én, és kint van a teszten. Az első kettő látványterve: „Hirdetés oldala és szerkesztése” vászon a claude.ai-on.
 
 - [x] **A hirdetés saját oldala és „Megosztás” gomb.** Minden hirdetésnek saját linkje, címe és megosztási képe van. Jelentkezni belépés előtt is el lehet kezdeni; a szöveg akkor is elmegy, ha a megerősítő levelet másik eszközön nyitják meg. A Szabad helyek kártyái is ide visznek.
 - [x] **Hirdetés szerkesztése.** Az eseményhez tartozó hirdetés követi az eseményt: új napnál vagy helyszínnél átíródik, törölt eseménynél lezárul. A jelentkezők levelet kapnak, és onnan egy gombbal visszaléphetnek.
-- [ ] **Google:** a kezdőlap és a szabad helyek szövege JavaScript nélkül is látszódjon, saját lapcímmel; a hirdetések kerüljenek a sitemapbe. (A hirdetések saját oldala már így készült.)
-- [ ] **Admin:** levél az új bejelentésekről, és statisztika a mostani üres oldal helyett (felhasználók, csapatok, válaszarány, hirdetések, jelentkezések).
-- [ ] **Telefonra tehető** ikonnal, mint egy alkalmazás.
-- [ ] **Versenynaptár:** a nagyhajós versenyek elöl. Most az ifjúsági és kishajós versenyek is egy listában vannak.
+- [x] **Google:** a vendég kezdőlapot és a Szabad helyek első lapját a szerver rajzolja ki, így JavaScript nélkül és a keresőknek is látszik a szöveg és a hirdetések. Mindkettőnek saját lapcíme van, a hirdetések óránként bekerülnek a sitemapbe. A Search Console beállítása a kampányszövegekkel jön (8.).
+- [x] **Admin:** új bejelentésnél azonnal levél megy az üzemeltetőnek (alapból a matrozkereso@gmail.com címre, `OPERATOR_REPORT_TO` felülírja), a linkje egyből a Bejelentésekhez visz; az esti jelentés felsorolja az elbírálatlanokat. A Statisztikák oldalon a próbaüzem két mércéje (belépés a meghívó után, válasz az eseményre) a céllal, alatta a forgalom, az esti futás, a hibák és a legutóbbi visszajelzések.
+- [x] **Telefonra tehető** ikonnal, mint egy alkalmazás. A Súgó leírja, hogyan; iPhone-on az alkalmazásban egyszer újra be kell lépni.
+- [x] **Versenynaptár:** alapból csak a nagyhajós versenyek látszanak, a kishajós és ifjúsági versenyek egy kapcsolóval jönnek elő; a keresés mindet nézi. 2027-re ez 105 és 71 verseny.
 - [ ] **Kampányszövegek** (8.).
 
 ### 4.4 Később, a tapasztalatok alapján
@@ -194,10 +194,11 @@ Géppel, amit lehet; telefonon, két valódi e-mail-címmel (**te**):
 - [ ] Egy holnapi próbaesemény módosítása: a tag pár percen belül levelet kap.
 - [ ] A tag igent mond a holnapi eseményre, majd lemondja: a kapitány egy percen belül levelet kap.
 - [ ] Hirdetés: közzététel után a link WhatsAppban és Messengerben is a hajó képével jelenik meg.
+- [ ] Telefonon a kezdőképernyőre téve a Matrózkereső ikonjával, böngészősáv nélkül nyílik meg.
 - [ ] Jelentkezés a linkről, fiók nélkül: regisztráció és megerősítés után magától elmegy, a kapitány levelet kap. Elfogadás, elutasítás és lemondás is működik.
 - [ ] Az esemény más napra tétele: a hirdetésen is átíródik, a jelentkező egy percen belül levelet kap.
 - [ ] Üzenet a résztvevőknek: megérkezik, és a válasz a kapitányhoz megy.
-- [ ] Admin oldal, fióktörlés egy próbafiókkal.
+- [ ] Admin oldal: a Statisztikák betöltődik; egy próbabejelentésről megjön a levél. Fióktörlés egy próbafiókkal.
 
 ### 6.4 Ha baj van
 

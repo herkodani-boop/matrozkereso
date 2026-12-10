@@ -6,6 +6,7 @@ import Link from "next/link"
 import { CloudSun, Mail, Navigation2, Search, Users } from "lucide-react"
 import { AuthGateModal } from "@/components/auth-gate-modal"
 import { OpenListings } from "@/components/crew/open-listings"
+import type { OpenListing } from "@/lib/open-listings"
 
 // A kapitány útját a bemutató blokk mutatja meg; itt csak a matrózé, hogy ne ismételjük magunkat.
 const crewSteps = [
@@ -132,7 +133,8 @@ function ShowcaseEventCard() {
   )
 }
 
-export function GuestHome() {
+// listings: a szerver által betöltött szabad helyek, hogy JavaScript nélkül is látszódjanak.
+export function GuestHome({ listings }: { listings?: OpenListing[] }) {
   const [auth, setAuth] = useState<{ open: boolean; mode?: "skipper"; view: "login" | "register" }>({ open: false, view: "register" })
 
   const testModeDisabled = process.env.NEXT_PUBLIC_TEST_MODE === "false"
@@ -187,7 +189,7 @@ export function GuestHome() {
       </section>
 
       <div className="mx-auto flex max-w-6xl flex-col gap-14 px-4 py-12 sm:px-6 sm:py-14">
-        <OpenListings title="Most keresnek legénységet" subtitle="A jelentkezéshez kell egy ingyenes fiók." />
+        <OpenListings title="Most keresnek legénységet" subtitle="A jelentkezéshez kell egy ingyenes fiók." initialListings={listings} />
 
         <CaptainShowcase onStart={() => setAuth({ open: true, mode: "skipper", view: "register" })} />
 

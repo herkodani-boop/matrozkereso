@@ -29,9 +29,11 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
+import { reportTypeLabel } from "@/lib/listing-report"
+import { AdminStatistics } from "./admin-statistics"
 
-type AdminSection = "statistics" | "platform"
-type PlatformArea = "users" | "boats" | "listings" | "events" | "reports"
+export type AdminSection = "statistics" | "platform"
+export type PlatformArea = "users" | "boats" | "listings" | "events" | "reports"
 type ListStatus =
   | "all"
   | "active"
@@ -152,9 +154,10 @@ type Counts = {
   invalidReports?: number
 }
 
-export function AdminDashboard() {
-  const [activeSection, setActiveSection] = useState<AdminSection>("statistics")
-  const [activePlatformArea, setActivePlatformArea] = useState<PlatformArea>("users")
+// initialArea: a levelekből érkezve rögtön a Bejelentések nyílik meg.
+export function AdminDashboard({ initialArea }: { initialArea?: PlatformArea }) {
+  const [activeSection, setActiveSection] = useState<AdminSection>(initialArea ? "platform" : "statistics")
+  const [activePlatformArea, setActivePlatformArea] = useState<PlatformArea>(initialArea ?? "users")
   const activeSectionLabel = sections.find((section) => section.id === activeSection)?.label
 
   return (
@@ -192,7 +195,12 @@ export function AdminDashboard() {
             <h1 className="mt-1 text-3xl font-semibold tracking-tight text-foreground">{activeSectionLabel}</h1>
           </div>
           {activeSection === "statistics" ? (
-            <StatisticsPlaceholder />
+            <AdminStatistics
+              onOpenReports={() => {
+                setActivePlatformArea("reports")
+                setActiveSection("platform")
+              }}
+            />
           ) : (
             <PlatformManagement
               activeArea={activePlatformArea}
@@ -202,18 +210,6 @@ export function AdminDashboard() {
         </section>
       </div>
     </main>
-  )
-}
-
-function StatisticsPlaceholder() {
-  return (
-    <div className="rounded-2xl border border-dashed border-border bg-card p-8 text-center shadow-sm sm:p-12">
-      <BarChart3 className="mx-auto size-8 text-muted-foreground" aria-hidden="true" />
-      <h2 className="mt-4 text-lg font-semibold text-foreground">A statisztikák előkészítés alatt</h2>
-      <p className="mx-auto mt-2 max-w-xl text-sm leading-6 text-muted-foreground">
-        Itt jelennek majd meg az oldal felhasználóira, hajóira és hirdetéseire vonatkozó összesítések.
-      </p>
-    </div>
   )
 }
 
@@ -758,17 +754,7 @@ function formatValue(value: unknown): string {
 }
 
 function formatReportType(value: unknown): string {
-  if (typeof value !== "string") return "Egyéb"
-  const labels: Record<string, string> = {
-    boat_report: "Hajó jelentése",
-    user_report: "Felhasználó jelentése",
-    tragar: "Trágár vagy sértő tartalom",
-    spam: "Spam vagy reklám",
-    csalas: "Csalás vagy megtévesztő hirdetés",
-    valotlan: "Valótlan információ",
-    egyeb: "Egyéb",
-  }
-  return labels[value] ?? value
+  return reportTypeLabel(value)
 }
 
 function formatReportEvaluation(value: unknown): string {
