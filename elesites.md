@@ -108,8 +108,10 @@ Minden pont kész és kint van a teszten (december 10.). A látványterv: „Pr�
 
 ### 4.3 A nyílt induláshoz kell
 
-- [ ] **A hirdetés saját oldala és „Megosztás” gomb.** A Facebookra kitett link most minden hirdetésnél ugyanazt az általános képet mutatja.
-- [ ] **Hirdetés szerkesztése.** Most csak lezárni és törölni lehet.
+Az első kettő látványterve december 10-én elkészült („Hirdetés oldala és szerkesztése” vászon a claude.ai-on), jóváhagyásra vár.
+
+- [ ] **A hirdetés saját oldala és „Megosztás” gomb.** A Facebookra kitett link most minden hirdetésnél ugyanazt az általános képet mutatja. Jelentkezni belépés előtt is el lehet kezdeni, az üzenet a regisztráció alatt megmarad.
+- [ ] **Hirdetés szerkesztése.** Most csak lezárni és törölni lehet. Az eseményhez kötött hirdetés kövesse az eseményt: most a régi dátum marad rajta, ha a kapitány más napra teszi. Nap vagy helyszín változásakor a jelentkezők levelet kapnak.
 - [ ] **Google:** a kezdőlap és a szabad helyek szövege JavaScript nélkül is látszódjon, saját lapcímmel; a hirdetések kerüljenek a sitemapbe.
 - [ ] **Admin:** levél az új bejelentésekről, és statisztika a mostani üres oldal helyett (felhasználók, csapatok, válaszarány, hirdetések, jelentkezések).
 - [ ] **Telefonra tehető** ikonnal, mint egy alkalmazás.
