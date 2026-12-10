@@ -7,7 +7,7 @@ A projekt egyetlen teendőlistája. Elöl az ütemterv és a döntések, utána 
 - **Kód:** az új változat a `test` ágon van, és a test.matrozkereso.com-on fut. Az egységtesztek, a build és a GitHub ellenőrzése rendben.
 - **Adatbázis:** a sürgős javítás mindkét projekten lefutott. A teszten minden migráció megvan, a megerősítő és a jelszavas levél is jó.
 - **Próbaüzem funkciói:** a meghívó link, a csapatlevelek, a találkozó és a 4.2 többi pontja december 10-én elkészült, és a teszten kipróbálható.
-- **Nyílt indulás funkciói:** a 4.3-ból a kampányszövegeken kívül minden kint van a teszten (december 10.), így a januári kiadással mehet ki. Új adatbázis-módosítás nem kellett hozzájuk.
+- **Nyílt indulás:** a 4.3 minden pontja kész (december 10.). A funkciók kint vannak a teszten, és a januári kiadással mennek ki; új adatbázis-módosítás nem kellett hozzájuk. A szövegek a „Kampányszövegek” dokumentumban vannak a claude.ai-on, csak a te fiókodból nyílik meg.
 - **Következő lépés:** januárban a kiadás (6.), már ezekkel együtt.
 - **Éles oldal:** a www.matrozkereso.com még az október 11-i változat „Tesztüzem” sávval. A saját felirata szerint csak mintahirdetések vannak rajta (most négy).
 - **Határidő:** a szövetségi naptárban az első verseny 2027. április 17-én van, az első nagyhajós verseny május 1-jén, a Balatoni Évadnyitó május 8-án. A kapitányok a tavasz előtt szervezik a csapatot, ezért a próbaüzemnek februárban indulnia kell.
@@ -21,7 +21,7 @@ A projekt egyetlen teendőlistája. Elöl az ütemterv és a döntések, utána 
 | dec. 10. | **2. A próbaüzem funkciói** (4.2) | kész | kész |
 | jan. 4–15. | **3. Kiadás az élesre** (6.), a próbaüzem funkcióival együtt | előkészítés, kiadás, ellenőrzés | kb. 45 perc |
 | február | **4. Próbaüzem** 2–3 csapattal (7.) | figyelés, javítás, heti összefoglaló | kapitányok megkérése, heti 10 perc |
-| február–március | **5. A nyílt indulás funkciói** (4.3) | a funkciók készek (dec. 10.); hátravannak a kampányszövegek | kb. 15 perc |
+| február–március | **5. A nyílt indulás funkciói** (4.3) | kész (dec. 10.): a funkciók és a kampányszövegek | a szövegek átnézése, kb. 15 perc |
 | március közepe | **6. Nyílt indulás** (8.) | figyelés, gyors javítások | posztok, klubok megkeresése |
 | május– | **7. Szezon** (4.4) | fejlesztés a tapasztalatok alapján | ahogy belefér |
 
@@ -109,15 +109,15 @@ Minden pont kész és kint van a teszten (december 10.). A látványterv: „Pr�
 
 ### 4.3 A nyílt induláshoz kell
 
-A kampányszövegeken kívül minden elkészült december 10-én, és kint van a teszten. Az első kettő látványterve: „Hirdetés oldala és szerkesztése” vászon a claude.ai-on.
+Minden pont elkészült december 10-én, a funkciók kint vannak a teszten. Az első kettő látványterve: „Hirdetés oldala és szerkesztése” vászon a claude.ai-on.
 
 - [x] **A hirdetés saját oldala és „Megosztás” gomb.** Minden hirdetésnek saját linkje, címe és megosztási képe van. Jelentkezni belépés előtt is el lehet kezdeni; a szöveg akkor is elmegy, ha a megerősítő levelet másik eszközön nyitják meg. A Szabad helyek kártyái is ide visznek.
 - [x] **Hirdetés szerkesztése.** Az eseményhez tartozó hirdetés követi az eseményt: új napnál vagy helyszínnél átíródik, törölt eseménynél lezárul. A jelentkezők levelet kapnak, és onnan egy gombbal visszaléphetnek.
-- [x] **Google:** a vendég kezdőlapot és a Szabad helyek első lapját a szerver rajzolja ki, így JavaScript nélkül és a keresőknek is látszik a szöveg és a hirdetések. Mindkettőnek saját lapcíme van, a hirdetések óránként bekerülnek a sitemapbe. A Search Console beállítása a kampányszövegekkel jön (8.).
+- [x] **Google:** a vendég kezdőlapot és a Szabad helyek első lapját a szerver rajzolja ki, így JavaScript nélkül és a keresőknek is látszik a szöveg és a hirdetések. Mindkettőnek saját lapcíme van, a hirdetések óránként bekerülnek a sitemapbe. A Search Console beállítása a kiadás után jön (6.5).
 - [x] **Admin:** új bejelentésnél azonnal levél megy az üzemeltetőnek (alapból a matrozkereso@gmail.com címre, `OPERATOR_REPORT_TO` felülírja), a linkje egyből a Bejelentésekhez visz; az esti jelentés felsorolja az elbírálatlanokat. A Statisztikák oldalon a próbaüzem két mércéje (belépés a meghívó után, válasz az eseményre) a céllal, alatta a forgalom, az esti futás, a hibák és a legutóbbi visszajelzések.
 - [x] **Telefonra tehető** ikonnal, mint egy alkalmazás. A Súgó leírja, hogyan; iPhone-on az alkalmazásban egyszer újra be kell lépni.
 - [x] **Versenynaptár:** alapból csak a nagyhajós versenyek látszanak, a kishajós és ifjúsági versenyek egy kapcsolóval jönnek elő; a keresés mindet nézi. 2027-re ez 105 és 71 verseny.
-- [ ] **Kampányszövegek** (8.).
+- [x] **Kampányszövegek:** a „Kampányszövegek” dokumentum a claude.ai-on, csak a te fiókodból nyílik meg. Benne van, mikor melyik szöveg megy; a próbacsapatok kapitányainak szóló kérés, részletek, emlékeztető és záró kérdések; egy rövid útmutató kapitányoknak a csapatnak szóló üzenettel; öt Facebook-poszt; a levél a kluboknak és kikötőknek.
 
 ### 4.4 Később, a tapasztalatok alapján
 
@@ -136,8 +136,9 @@ A kampányszövegeken kívül minden elkészült december 10-én, és kint van a
 | kiadás | Resend API-kulcs beillesztése a Supabase SMTP-beállításába | 3 perc |
 | kiadás | Jóváhagyás: éles SQL és kiadás | 5 perc |
 | kiadás | Füstteszt telefonon, két valódi e-mail-címmel | 20 perc |
-| február | 2–3 kapitány megkérése (a szöveget megkapod) | – |
-| március | Posztok és levelek kiküldése (a szöveget megkapod) | – |
+| a kiadás hete | Google Search Console beállítása (6.5) | 10 perc |
+| január második fele | 2–3 kapitány megkérése (szöveg: Kampányszövegek) | 10 perc |
+| március közepe | Posztok és levelek kiküldése (szöveg: Kampányszövegek) | kb. 1 óra |
 
 ## 6. Kiadás az élesre
 
@@ -211,6 +212,14 @@ Géppel, amit lehet; telefonon, két valódi e-mail-címmel (**te**):
 - [ ] Másnap: lefutott-e az esti futás (a `job_runs` táblában a tegnapi sor kész), és van-e mentés a „mentesek” tárolóban (Claude).
 - [ ] 3 napig naponta hibaellenőrzés (Claude).
 - [ ] Facebook Sharing Debugger: „Scrape Again” a www.matrozkereso.com-ra, és egy hirdetés linkjének előnézete.
+- [ ] Google Search Console (**te**, kb. 10 perc, a kiadás hetén). A domain DNS-e a GoDaddy-nél van.
+  1. [search.google.com/search-console](https://search.google.com/search-console) → Tulajdon hozzáadása → **Domain** → `matrozkereso.com`.
+  2. A Google egy `google-site-verification=` kezdetű TXT rekordot ad. GoDaddy → Domain Portfolio → matrozkereso.com → DNS → Add New Record: típus `TXT`, név `@`, érték a kapott szöveg. Utána a Search Console-ban Ellenőrzés; ha még nem megy, egy óra múlva újra.
+  3. Webhelytérképek → `https://www.matrozkereso.com/sitemap.xml` → Küldés.
+  4. URL-vizsgálat a `https://www.matrozkereso.com/` és a `https://www.matrozkereso.com/bongeszes` címre, mindkettőnél Indexelés kérése.
+  5. Egy hét múlva az Oldalak jelentésben: a kezdőlap, a Szabad helyek és a hirdetések indexelve vannak, a test.matrozkereso.com nincs benne.
+
+  Nem kötelező: Bing Webmaster Tools → importálás a Search Console-ból, 2 perc.
 - [ ] Két hét múlva a mentés törlése: `drop schema mentes_elesites cascade;`. A törölt fiókok adatai nem maradhatnak meg benne.
 
 Minden későbbi kiadás: munka a `test` ágon, új migráció előbb az élesen, majd `test` → `main`.
@@ -219,7 +228,7 @@ Minden későbbi kiadás: munka a `test` ágon, új migráció előbb az élesen
 
 **Kik:** 2–3 kapitány a teljes csapatával, nagyjából 20–30 ember. Olyan csapat kell, amelyik 2027-ben versenyez, és most csoportban vagy telefonon szervez.
 
-**Mit kérünk tőlük:** a kapitány felveszi a hajót, meghívja a csapatot, és a versenynaptárból beteszi a tavaszi eseményeket. A tagok válaszolnak.
+**Mit kérünk tőlük:** a kapitány felveszi a hajót, meghívja a csapatot, és a versenynaptárból beteszi a tavaszi eseményeket. A tagok válaszolnak. A megkeresés, a részletek, a csapatnak szóló üzenet és a záró kérdések szövege a „Kampányszövegek” dokumentumban van.
 
 | Mit mérünk | Cél |
 |---|---|
@@ -239,7 +248,7 @@ Minden későbbi kiadás: munka a `test` ágon, új migráció előbb az élesen
    - vitorlás Facebook-csoportok, hirdetésenként a saját oldal linkjével;
    - vitorlás klubok és kikötők levélben;
    - a próbacsapatok saját köre.
-3. **Claude elkészíti:** a Facebook-posztokat, a klubokhoz szóló levelet, egy rövid útmutatót kapitányoknak, és a Google Search Console beállításának lépéseit.
+3. **Szövegek:** készen vannak (december 10.) a „Kampányszövegek” dokumentumban: Facebook-posztok, levél a kluboknak és kikötőknek, rövid útmutató kapitányoknak. A Google Search Console lépései a 6.5-ben.
 4. **Az első két hét:** naponta hibaellenőrzés, a bejelentések 24 órán belüli elbírálása.
 
 ## 9. Üzemeltetés és költség
