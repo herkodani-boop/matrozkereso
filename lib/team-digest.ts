@@ -59,7 +59,7 @@ export function isUpcoming(event: Pick<EventSnapshot, "startDate" | "endDate">, 
   return (event.endDate ?? event.startDate) >= todayKey
 }
 
-function isSoon(event: Pick<EventSnapshot, "startDate" | "endDate">, todayKey: string) {
+export function isSoon(event: Pick<EventSnapshot, "startDate" | "endDate">, todayKey: string) {
   return isUpcoming(event, todayKey) && daysBetween(todayKey, event.startDate) <= URGENT_DAYS
 }
 
@@ -187,6 +187,40 @@ export function buildDigests({
     })
   }
   return digests
+}
+
+// ----- Lemondások a kapitánynak -----
+
+// Egy sor az event_withdrawals táblából: valaki előbb megy volt, utána lemondta.
+export type Withdrawal = { id: number; eventId: string; userId: string; captainKnows: boolean }
+
+export type AttendanceNews = { event: MailEvent; out: Withdrawal[]; back: Withdrawal[] }
+
+export type AttendancePerson = { name: string; phone: string | null; email: string | null; left: boolean }
+
+// Ugyanez a levélhez, nevekkel és létszámmal. left: kilépett a csapatból, ezért nem jön.
+export type AttendanceItem = { event: MailEvent; out: AttendancePerson[]; back: AttendancePerson[]; going: number; declined: number; open: number }
+
+// Amiben a kapitány mást tud, mint ami a mostani válasz: ki mondta le, és ki jön mégis a lemondása után. Akinek a
+// lemondásáról a kapitány még nem tudott, és közben visszavonta, arról nem szólunk.
+export function findAttendanceNews(withdrawals: Withdrawal[], events: MailEvent[], answers: AnswersByEvent): AttendanceNews[] {
+  return events.flatMap((event) => {
+    const rows = withdrawals.filter((row) => row.eventId === event.id)
+    const isGoing = (row: Withdrawal) => answerOf(answers, event.id, row.userId) === "confirmed"
+    const out = rows.filter((row) => !row.captainKnows && !isGoing(row))
+    const back = rows.filter((row) => row.captainKnows && isGoing(row))
+    return out.length + back.length > 0 ? [{ event, out, back }] : []
+  })
+}
+
+// Hányan jönnek (a vendégekkel együtt), és a csapatból hányan nem jönnek vagy nem válaszoltak még.
+export function countAnswers(event: MailEvent, team: MailTeam, answers: AnswersByEvent) {
+  const crew = [team.captainId, ...team.members.map((member) => member.userId)].map((userId) => answerOf(answers, event.id, userId))
+  return {
+    going: goingCount(answers, event.id),
+    declined: crew.filter((answer) => answer === "declined").length,
+    open: crew.filter((answer) => answer === "open").length,
+  }
 }
 
 // A sürgős levél címzettjei egy bejegyzéshez, azzal a tartalommal, ami rájuk vonatkozik.

@@ -164,11 +164,13 @@ export function useTeams(userId: string | null) {
   return { ...state, setAnswer, reload }
 }
 
-// Kilépés a csapatból (team-leave-migration.sql): a válaszok törlődnek, a kapitány értesítést kap.
+// Kilépés a csapatból (team-leave-migration.sql): a válaszok törlődnek, a kapitány értesítést kap, közeli eseménynél
+// levélben is.
 export async function leaveTeam(boatId: string) {
   const { error } = await supabase.rpc("leave_boat_team", { target_boat_id: boatId })
   if (error) {
     console.error("Kilépési hiba:", error)
     throw new Error("A kilépés most nem sikerült. Próbáld újra.")
   }
+  authorizedFetch("/api/boat-team/left", { method: "POST", body: JSON.stringify({ boatId }) }).catch((letterError) => console.error("A kapitány levelének hibája kilépéskor:", letterError))
 }

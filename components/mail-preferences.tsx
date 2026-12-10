@@ -9,8 +9,8 @@ import { canActAutomatically } from "@/lib/automatic-action"
 type Preferences = { daily: boolean; urgent: boolean }
 
 const OPTIONS: { key: keyof Preferences; title: string; text: string }[] = [
-  { key: "daily", title: "Napi összefoglaló", text: "Új és módosult események, és ami még a válaszodra vár. Naponta legfeljebb egy levél." },
-  { key: "urgent", title: "Sürgős változás", text: "Azonnal írunk, ha egy 3 napon belüli esemény változik vagy elmarad." },
+  { key: "daily", title: "Napi összefoglaló", text: "Új és módosult események, ami még a válaszodra vár, és kapitányként a lemondások. Naponta legfeljebb egy levél." },
+  { key: "urgent", title: "Sürgős változás", text: "Azonnal írunk, ha egy 3 napon belüli esemény változik vagy elmarad, kapitányként akkor is, ha valaki lemondja." },
 ]
 
 // token: a levélből nyíló, belépés nélküli változat; nélküle a bejelentkezett felhasználó beállításai.

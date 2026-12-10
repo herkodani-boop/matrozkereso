@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { buildDigests, buildUrgentMails, isUrgent, type AnswersByEvent, type EventUpdate, type MailEvent, type MailPreferences, type MailTeam } from "./team-digest"
+import { buildDigests, buildUrgentMails, countAnswers, findAttendanceNews, isUrgent, type AnswersByEvent, type EventUpdate, type MailEvent, type MailPreferences, type MailTeam, type Withdrawal } from "./team-digest"
 
 const TODAY = "2027-04-20"
 const SINCE = "2027-04-19T16:00:00.000Z"
@@ -134,5 +134,31 @@ describe("urgent mails", () => {
     const now = event("edzes", "2027-04-22")
     const mails = buildUrgentMails({ update: update(now, "new"), current: now, team, answers: answers({ edzes: { gergo: "confirmed" } }), preferences: new Map() })
     expect(mails).toEqual([{ userId: "anna", item: { kind: "new", event: now } }])
+  })
+})
+
+describe("attendance news for the captain", () => {
+  const race = event("evadnyito", "2027-05-08")
+  const withdrawal = (userId: string, captainKnows = false): Withdrawal => ({ id: userId.length, eventId: "evadnyito", userId, captainKnows })
+  const names = (rows: Withdrawal[]) => rows.map((row) => row.userId)
+
+  it("tells who cancelled, unless the answer was restored in the meantime", () => {
+    const [news] = findAttendanceNews([withdrawal("anna"), withdrawal("gergo")], [race], answers({ evadnyito: { anna: "declined", gergo: "confirmed" } }))
+    expect([names(news.out), names(news.back)]).toEqual([["anna"], []])
+    expect(findAttendanceNews([withdrawal("gergo")], [race], answers({ evadnyito: { gergo: "confirmed" } }))).toEqual([])
+  })
+
+  it("counts a deleted or unset answer as cancelled", () => {
+    expect(names(findAttendanceNews([withdrawal("anna")], [race], new Map())[0].out)).toEqual(["anna"])
+    expect(names(findAttendanceNews([withdrawal("anna")], [race], answers({ evadnyito: { anna: "unset" } }))[0].out)).toEqual(["anna"])
+  })
+
+  it("tells when someone is coming after all, but never repeats what the captain knows", () => {
+    expect(names(findAttendanceNews([withdrawal("anna", true)], [race], answers({ evadnyito: { anna: "confirmed" } }))[0].back)).toEqual(["anna"])
+    expect(findAttendanceNews([withdrawal("anna", true)], [race], answers({ evadnyito: { anna: "declined" } }))).toEqual([])
+  })
+
+  it("counts guests among those coming, but only the crew among the rest", () => {
+    expect(countAnswers(race, team, answers({ evadnyito: { daniel: "confirmed", vendeg: "confirmed", anna: "declined", masik: "declined" } }))).toEqual({ going: 2, declined: 1, open: 1 })
   })
 })

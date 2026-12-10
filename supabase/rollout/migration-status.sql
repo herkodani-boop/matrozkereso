@@ -108,7 +108,10 @@ with checks (sorrend, migracio, ellenorzes, megvan) as (
       and exists (select 1 from pg_trigger where tgname = 'boat_events_log_deleted' and not tgisinternal)
       and exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'approve_boat_join_request')),
     (38, 'error-log-migration.sql', 'app_errors tábla (hibanapló)',
-      to_regclass('public.app_errors') is not null)
+      to_regclass('public.app_errors') is not null),
+    (39, 'event-withdrawals-migration.sql', 'event_withdrawals tábla és trigger (levél a kapitánynak a lemondásokról)',
+      to_regclass('public.event_withdrawals') is not null
+      and exists (select 1 from pg_trigger where tgname = 'boat_event_attendees_track_withdrawal' and not tgisinternal))
 )
 select sorrend, migracio, megvan, ellenorzes
 from checks

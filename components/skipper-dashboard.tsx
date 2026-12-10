@@ -4131,7 +4131,8 @@ export function SkipperDashboard() {
 
       <SiteFooter />
       {actionNotice || actionError ? (
-        <div className="pointer-events-none fixed inset-x-0 bottom-4 z-[60] flex justify-center px-4 sm:bottom-6">
+        // Nyitott ablaknál a sikeres művelet üzenete telefonon az ablak gombjait takarná, ezért olyankor nem látszik.
+        <div className={`pointer-events-none fixed inset-x-0 bottom-4 z-[60] flex justify-center px-4 sm:bottom-6 ${actionError ? "" : "[body:has([data-slot=dialog-content])_&]:hidden"}`}>
           <div
             role={actionError ? "alert" : "status"}
             aria-live={actionError ? "assertive" : "polite"}

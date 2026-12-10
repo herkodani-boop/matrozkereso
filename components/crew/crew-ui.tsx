@@ -8,6 +8,7 @@ import { supabase } from "@/lib/supabase"
 import { daysUntil } from "@/components/captain-home/use-captain-home-data"
 import { EventWeatherPanel } from "@/components/captain-home/event-extras"
 import { EventMeta } from "@/components/event-facts"
+import { joinWithAnd } from "@/lib/event-format"
 import { hungarianArticle } from "@/lib/notifications"
 import { authorizedFetch, loadCrewPeople, type CrewTeam, type OtherBoatEvent, type PendingJoin, type ProfileGaps, type TeamInvitation } from "./crew-data"
 
@@ -130,7 +131,7 @@ export function ProfileBanner({ gaps }: { gaps: ProfileGaps | null }) {
   if (!gaps) return null
   const missing = [gaps.name ? "a neved" : null, gaps.phone ? "a telefonszámod" : null, gaps.level ? "a tapasztalatod" : null].filter(Boolean) as string[]
   if (missing.length === 0) return null
-  const list = missing.length === 1 ? missing[0] : `${missing.slice(0, -1).join(", ")} és ${missing[missing.length - 1]}`
+  const list = joinWithAnd(missing)
 
   return (
     <section aria-labelledby="profile-banner" className="flex flex-wrap items-center gap-x-4 gap-y-3 rounded-2xl border border-brand-orange/40 bg-brand-orange/10 px-5 py-4">

@@ -1,17 +1,18 @@
 import { createHmac, timingSafeEqual } from "node:crypto"
 import type { SupabaseClient } from "@supabase/supabase-js"
 import { firstRow } from "@/lib/api-request"
+import { loadCaptainDigests, markDigestsTold, type CaptainDigest } from "@/lib/attendance-letters"
 import { saveBackup } from "@/lib/backup"
 import { sendOperatorReport } from "@/lib/error-log"
 import { budapestDateKey } from "@/lib/event-format"
 import { sendMails } from "@/lib/mailer"
-import { buildDigests, type Digest, type EventUpdate } from "@/lib/team-digest"
+import { buildDigests, DEFAULT_PREFERENCES, type Digest, type EventUpdate } from "@/lib/team-digest"
 import { notifyCaptainOfRequests } from "@/lib/team-letters"
 import { loadPeople, loadPreferences, loadTeams, loadUpcomingEvents, selectAll, toEventUpdate, UPDATE_COLUMNS } from "@/lib/team-mail-data"
 import { renderDigest } from "@/lib/team-mail"
 
-// A napi futás (app/api/cron/daily): összefoglaló levél a csapatoknak, a kapitányok értesítése a várakozó
-// kérésekről, mentés, jelentés az üzemeltetőnek (hibák, visszajelzések) és takarítás. Egy nap egyszer fut le; a lépések egymástól függetlenek.
+// A napi futás (app/api/cron/daily): összefoglaló levél a csapatoknak (a kapitánynak a lemondásokkal), a kapitányok
+// értesítése a várakozó kérésekről, mentés, jelentés az üzemeltetőnek (hibák, visszajelzések) és takarítás. Egy nap egyszer fut le; a lépések egymástól függetlenek.
 
 const JOB = "daily"
 const DAY_MS = 86_400_000
@@ -38,9 +39,12 @@ export function isManualRun(header: string | null) {
   return received.length === expected.length && timingSafeEqual(received, expected)
 }
 
+// attendance: ha a címzett kapitány, a saját csapata lemondásai.
+type Letter = Digest & { attendance?: CaptainDigest }
+
 // Ha nem fér bele mindenki a napi keretbe, előbb azok kapják, akiknek valami megváltozott.
-function priority(digest: Digest) {
-  if (digest.items.some((item) => item.kind === "cancelled" || item.kind === "changed")) return 0
+function priority(digest: Letter) {
+  if (digest.attendance || digest.items.some((item) => item.kind === "cancelled" || item.kind === "changed")) return 0
   return digest.items.some((item) => item.kind === "new") ? 1 : 2
 }
 
@@ -64,15 +68,27 @@ async function sendDigests(adminClient: SupabaseClient, now: Date, todayKey: str
   ])
   const updates: EventUpdate[] = updateRows.map((row) => toEventUpdate(row as unknown as Parameters<typeof toEventUpdate>[0]))
   const { events, teams, answers } = await loadTeams(adminClient, eventRows)
-  const digests = buildDigests({ todayKey, events, updates, teams, answers, preferences, sinceFor })
-  const people = await loadPeople(adminClient, [...digests.map((digest) => digest.userId), ...teams.map((team) => team.captainId)])
+  const letters: Letter[] = buildDigests({ todayKey, events, updates, teams, answers, preferences, sinceFor })
+  // A lemondások hibája ne tartsa vissza a csapatok leveleit.
+  const attendance = await loadCaptainDigests(adminClient, todayKey, { events, teams, answers }).catch((error: unknown) => {
+    console.error("A lemondások betöltési hibája:", error)
+    return []
+  })
+  for (const entry of attendance) {
+    if (!(preferences.get(entry.captainId) ?? DEFAULT_PREFERENCES).daily) continue
+    const own = letters.find((letter) => letter.userId === entry.captainId)
+    if (own) own.attendance = entry
+    else letters.push({ userId: entry.captainId, items: [], attendance: entry })
+  }
+  const people = await loadPeople(adminClient, [...letters.map((letter) => letter.userId), ...teams.map((team) => team.captainId)])
   // Ha a levél egyetlen csapatáról szól, a válasz a kapitányhoz megy; több csapatnál nem tudnánk, melyikhez.
-  const replyTo = (digest: Digest) => {
+  const replyTo = (digest: Letter) => {
+    if (digest.attendance) return undefined
     const boatIds = new Set(digest.items.map((item) => item.event.boatId))
     const team = boatIds.size === 1 ? teams.find((row) => boatIds.has(row.boatId)) : undefined
     return team?.members.some((member) => member.userId === digest.userId) ? people.get(team.captainId)?.email : undefined
   }
-  const queue = digests.filter((digest) => people.has(digest.userId)).sort((first, second) => priority(first) - priority(second))
+  const queue = letters.filter((letter) => people.has(letter.userId)).sort((first, second) => priority(first) - priority(second))
 
   const { data: log, error: logError } = await adminClient.from("email_log").select("recipients").gte("created_at", new Date(now.getTime() - DAY_MS).toISOString())
   if (logError) throw logError
@@ -80,10 +96,13 @@ async function sendDigests(adminClient: SupabaseClient, now: Date, todayKey: str
   const batch = queue.slice(0, room)
   if (batch.length < queue.length) console.error(`Napi levélkeret: ${queue.length - batch.length} összefoglaló holnapra maradt.`)
 
-  const sent = await sendMails(batch.map((digest) => {
-    const person = people.get(digest.userId)!
-    return { to: person.email, replyTo: replyTo(digest), ...renderDigest(person, digest.items) }
+  const sent = await sendMails(batch.map((letter) => {
+    const person = people.get(letter.userId)!
+    return { to: person.email, replyTo: replyTo(letter), ...renderDigest(person, letter.items, letter.attendance?.items) }
   }))
+  await markDigestsTold(adminClient, batch.flatMap((letter, index) => (sent[index] && letter.attendance ? [letter.attendance] : []))).catch((error: unknown) => {
+    console.error("A lemondások jelölési hibája:", error)
+  })
   const unsent: Record<string, string> = {}
   queue.forEach((digest, index) => {
     if (!sent[index]) unsent[digest.userId] = sinceFor(digest.userId)

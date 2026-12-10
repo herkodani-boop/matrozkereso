@@ -152,7 +152,7 @@ export function TeamsPage() {
     setRespondingId(event.id)
     setActionError(null)
     try {
-      await respondToEvent(event.id, status)
+      const told = await respondToEvent(event.id, status)
       data.setAnswer(event.id, status)
       notifyCrewDataChanged()
       const team = teams.find((row) => row.events.some((item) => item.id === event.id))
@@ -162,6 +162,7 @@ export function TeamsPage() {
         status,
         previous: myAnswer(event, userId),
         captainName: team?.members.find((member) => member.isCaptain)?.name ?? null,
+        told,
       })
     } catch (error) {
       console.error("Esemény-visszajelzés mentési hiba:", error)

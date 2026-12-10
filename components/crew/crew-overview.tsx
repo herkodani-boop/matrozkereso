@@ -100,10 +100,10 @@ export function CrewOverview({ data, userId, mode }: { data: CrewOverviewData; u
     setRespondingId(event.id)
     setActionError(null)
     try {
-      await respondToEvent(event.id, status)
+      const told = await respondToEvent(event.id, status)
       crew.setAnswer(event.id, status)
       notifyCrewDataChanged()
-      setNotice({ eventId: event.id, title: event.title, status, previous: event.answer, captainName: teamFor(event.boatId)?.captainName ?? null })
+      setNotice({ eventId: event.id, title: event.title, status, previous: event.answer, captainName: teamFor(event.boatId)?.captainName ?? null, told })
       if (status === "declined") setDetails(null)
     } catch (error) {
       console.error("Esemény-visszajelzés mentési hiba:", error)

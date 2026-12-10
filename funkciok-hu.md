@@ -169,6 +169,11 @@ A kezdőlap három változatban jelenik meg:
 
 - Esti összefoglaló (a Vercel naponta 16 és 17 óra között indítja, UTC): új, változott és elmaradó események, és ami még válaszra vár. Csak akkor megy, ha van újdonság, vagy ha egy megválaszolatlan esemény 7, illetve 2 nap múlva lesz.
 - Sürgős levél mentés után azonnal, ha az esemény 3 napon belül van, és új, változott vagy elmarad.
+- Lemondás a kapitánynak (`event-withdrawals-migration.sql`, `lib/attendance-letters.ts`):
+  - akkor megy levél, ha valaki előbb igent mondott, utána lemondta, kilépett a csapatból vagy törölte a fiókját; és akkor is, ha a lemondása után mégis jön;
+  - 3 napon belüli eseménynél fél perccel a válasz után (a véletlen koppintás addig visszavonható), egyébként az esti összefoglalóban, a többi hírrel egy levélben;
+  - benne van, hányan jönnek most, a lemondó elérhetősége és a hirdetés feladása;
+  - amit a kapitány maga állít át, arról nem kap levelet; azonnali levélből naponta legfeljebb 10 mehet egy kapitánynak.
 - A „Megyek / Nem megyek” gomb személyre szóló, aláírt link (`/valasz/…`), belépés nélkül működik, és az esemény után lejár.
 - Leiratkozás a levél aljáról (`/levelek/…`), a levelező saját gombjával vagy a profilban.
 - A változásokat az `event_updates` tábla gyűjti adatbázis-triggerrel, ezért az admin felületen végzett módosítás is bekerül.

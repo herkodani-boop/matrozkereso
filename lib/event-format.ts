@@ -90,6 +90,11 @@ export function mapUrl(location: string) {
   return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(location.trim())}`
 }
 
+// "Anna", "Anna és Máté", "Anna, Máté és Réka"
+export function joinWithAnd(parts: string[]) {
+  return parts.length > 1 ? `${parts.slice(0, -1).join(", ")} és ${parts.at(-1)}` : (parts[0] ?? "")
+}
+
 // Magyar sorrendben a keresztnév áll a végén; így a "Kissné Nagy Éva" is "Éva".
 export function givenName(fullName: string | null | undefined) {
   return fullName?.trim().split(/\s+/).at(-1) || ""

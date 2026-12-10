@@ -17,6 +17,7 @@ const TABLES: Record<string, string> = {
   applications: "id",
   boat_events: "id",
   boat_event_attendees: "id",
+  event_withdrawals: "id",
   boat_team_members: "id",
   boat_team_invitations: "id",
   boat_invite_links: "id",

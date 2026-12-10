@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect } from "react"
+import type { CaptainTold } from "@/lib/attendance-letters"
 import { givenName } from "@/lib/event-format"
 
 export type AnswerNotice = {
@@ -10,6 +11,14 @@ export type AnswerNotice = {
   // Ide áll vissza, ha meggondolja magát.
   previous: "confirmed" | "declined" | "open"
   captainName: string | null
+  told: CaptainTold
+}
+
+// Honnan tudja meg a kapitány. A lemondásról levelet kap, a többi választ az oldalon látja.
+export const captainToldText: Record<CaptainTold, string> = {
+  urgent: "levelet kap róla.",
+  digest: "az esti levélből tudja meg.",
+  site: "már látja.",
 }
 
 const VISIBLE_MS = 8000
@@ -29,7 +38,7 @@ export function AnswerToast({ notice, busy, onUndo, onClose }: { notice: AnswerN
       {notice ? (
         <div className="pointer-events-auto flex max-w-full items-center gap-2 rounded-xl bg-[#0c2536] py-1.5 pl-4 pr-2 text-[15px] text-white shadow-lg">
           <span className="min-w-0 py-1.5">
-            {notice.status === "confirmed" ? "Mész" : "Nem mész"}: {notice.title}. {captain || "A kapitány"} már látja.
+            {notice.status === "confirmed" ? "Mész" : "Nem mész"}: {notice.title}. {captain || "A kapitány"} {captainToldText[notice.told]}
           </span>
           <button type="button" disabled={busy} onClick={onUndo} className="inline-flex h-11 shrink-0 items-center rounded-lg px-3 font-semibold text-[#a9d4e6] transition-colors hover:bg-white/10 disabled:opacity-60">
             {busy ? "Mentés..." : "Visszavonom"}

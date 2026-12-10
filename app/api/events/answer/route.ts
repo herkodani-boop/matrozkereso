@@ -1,11 +1,15 @@
 import { NextResponse, type NextRequest } from "next/server"
 import { createClient } from "@supabase/supabase-js"
 import { apiError, readJsonBody } from "@/lib/api-request"
+import type { CaptainTold } from "@/lib/attendance-letters"
 import { saveEventAnswer } from "@/lib/event-answer"
 import { budapestDateKey, givenName } from "@/lib/event-format"
 import { createAnswerToken, readAnswerToken } from "@/lib/mail-links"
 import type { MailEvent } from "@/lib/team-digest"
 import { loadTeams, loadUpcomingEvents } from "@/lib/team-mail-data"
+
+// Lemondásnál a kapitány levele fél perccel a válasz után megy ki.
+export const maxDuration = 60
 
 const OTHERS_SHOWN = 2
 const GOING_SHOWN = 6
@@ -36,9 +40,11 @@ export async function POST(request: NextRequest) {
     if (personError) throw personError
     if (!person) return apiError("Ehhez a linkhez már nem tartozik fiók.", 404)
 
+    let told: CaptainTold = "site"
     if (answer) {
       const result = await saveEventAnswer(adminClient, token.userId, token.eventId, answer)
       if (!result.ok) return apiError(result.error, result.status)
+      told = result.told
     }
 
     const { data: memberships, error: membershipsError } = await adminClient
@@ -67,6 +73,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({
       ok: true,
       answer: statusOf(event.id),
+      told,
       event: facts(event),
       captainName: givenName(byId.get(captainId)?.full_name) || "A kapitány",
       goingCount: goingIds.length,

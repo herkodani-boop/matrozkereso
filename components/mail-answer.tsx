@@ -5,16 +5,19 @@ import Image from "next/image"
 import Link from "next/link"
 import { useSearchParams } from "next/navigation"
 import { Check, X } from "lucide-react"
+import { captainToldText } from "@/components/crew/answer-toast"
 import { EventFacts } from "@/components/event-facts"
 import { primaryButton, secondaryButton } from "@/components/crew/crew-ui"
 import { Skeleton } from "@/components/ui/skeleton"
-import { capitalizeFirst, eventTypeLabel, formatEventDays, formatMeetingTime } from "@/lib/event-format"
+import { capitalizeFirst, eventTypeLabel, formatEventDays, formatMeetingTime, joinWithAnd } from "@/lib/event-format"
+import type { CaptainTold } from "@/lib/attendance-letters"
 import { canActAutomatically } from "@/lib/automatic-action"
 
 type Answer = "confirmed" | "declined"
 type EventData = { title: string; type: string; startDate: string; endDate: string | null; meetingTime: string | null; location: string; boatName: string }
 type AnswerData = {
   answer: Answer | "open"
+  told: CaptainTold
   event: EventData
   captainName: string
   goingCount: number
@@ -29,12 +32,12 @@ async function send(token: string, answer: Answer | null): Promise<AnswerData> {
   return result as AnswerData
 }
 
-// "Dániel, Gergő és Réka is megy." / "Dániel, Gergő, Réka és még 3 fő megy."
-function goingText(people: { name: string }[], count: number) {
+// "Dániel, Gergő és Réka is megy." / "Dániel, Gergő, Réka és még 3 fő megy." Aki nem megy, annak az "is" nem illik ide.
+function goingText(people: { name: string }[], count: number, declined: boolean) {
   const names = people.slice(0, 3).map((person) => person.name)
   const rest = count - names.length
   if (rest > 0) return `${names.join(", ")} és még ${rest} fő megy.`
-  return `${names.length > 1 ? `${names.slice(0, -1).join(", ")} és ${names.at(-1)}` : names[0]} is megy.`
+  return `${joinWithAnd(names)}${declined ? "" : " is"} megy.`
 }
 
 export function MailAnswer({ token }: { token: string }) {
@@ -99,7 +102,7 @@ export function MailAnswer({ token }: { token: string }) {
           </span>
         )}
         <h1 className="text-2xl font-bold tracking-tight">{answer === "confirmed" ? "Elmentettük, mész" : answer === "declined" ? "Elmentettük, nem mész" : "Ott leszel?"}</h1>
-        {answer === "open" ? null : <p className="text-muted-foreground">{captainName} már látja a válaszodat.</p>}
+        {answer === "open" ? null : <p className="text-muted-foreground">{captainName} {captainToldText[data.told]}</p>}
       </div>
 
       <section aria-label={event.title} className="rounded-2xl border border-border bg-card px-4 py-1">
@@ -119,7 +122,7 @@ export function MailAnswer({ token }: { token: string }) {
               </span>
             ))}
           </span>
-          <p className="text-[15px] text-foreground/85">{goingText(data.going, data.goingCount)}</p>
+          <p className="text-[15px] text-foreground/85">{goingText(data.going, data.goingCount, answer === "declined")}</p>
         </div>
       ) : null}
 

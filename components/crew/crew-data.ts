@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react"
 import { supabase } from "@/lib/supabase"
 import { getTodayKey } from "@/components/captain-home/use-captain-home-data"
+import type { CaptainTold } from "@/lib/attendance-letters"
 import { eventNote } from "@/lib/event-format"
 
 // A legénység-oldal adatai: események a nem saját hajókon, a csapatok, a meghívók és a profil állapota.
@@ -199,11 +200,13 @@ export async function authorizedFetch(url: string, init: RequestInit = {}) {
   })
 }
 
-// Részvételi válasz egy eseményre ("unset": visszavonás); a hibaüzenetet a hívó jeleníti meg.
-export async function respondToEvent(eventId: string, status: "confirmed" | "declined" | "unset") {
+// Részvételi válasz egy eseményre ("unset": visszavonás); a hibaüzenetet a hívó jeleníti meg. Visszaadja, honnan
+// tudja meg a kapitány.
+export async function respondToEvent(eventId: string, status: "confirmed" | "declined" | "unset"): Promise<CaptainTold> {
   const response = await authorizedFetch("/api/events/respond", { method: "POST", body: JSON.stringify({ eventId, status }) })
-  const result = (await response.json().catch(() => ({}))) as { ok?: boolean; error?: string }
+  const result = (await response.json().catch(() => ({}))) as { ok?: boolean; error?: string; told?: CaptainTold }
   if (!response.ok || !result.ok) throw new Error(result.error || "A válaszod mentése nem sikerült.")
+  return result.told ?? "site"
 }
 
 export type TeamInvitation = {

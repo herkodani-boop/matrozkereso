@@ -6,7 +6,7 @@ export const DAILY_EMAIL_LIMIT = 80
 
 export const EMAIL_LIMIT_MESSAGE = "Ma már nem indíthatsz több levelet az oldalról. Próbáld újra holnap."
 
-export type EmailKind = "team-invitation" | "event-message" | "application-update" | "event-urgent"
+export type EmailKind = "team-invitation" | "event-message" | "application-update" | "event-urgent" | "captain-news"
 
 export function fitsDailyLimit(sentRecipients: number[], recipients: number) {
   return sentRecipients.reduce((sum, count) => sum + count, 0) + recipients <= DAILY_EMAIL_LIMIT

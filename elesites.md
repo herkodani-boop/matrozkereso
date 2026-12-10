@@ -6,7 +6,7 @@ A projekt egyetlen teendőlistája. Elöl az ütemterv és a döntések, utána 
 
 - **Kód:** az új változat a `test` ágon van, és a test.matrozkereso.com-on fut. Az egységtesztek, a build és a GitHub ellenőrzése rendben.
 - **Adatbázis:** a sürgős javítás mindkét projekten lefutott. A teszten minden migráció megvan, a teljes próba mind a 78 pontja rendben, a megerősítő és a jelszavas levél is jó.
-- **Próbaüzem funkciói:** a meghívó link, a csapatlevelek, a találkozó és a 4.2 többi pontja december 10-én elkészült, és a teszten kipróbálható. Egy hiány maradt: a kapitány levele a lemondásokról (4.2).
+- **Próbaüzem funkciói:** a meghívó link, a csapatlevelek, a találkozó és a 4.2 többi pontja december 10-én elkészült, és a teszten kipróbálható.
 - **Következő lépés:** januárban a kiadás (6.), már ezekkel együtt.
 - **Éles oldal:** a www.matrozkereso.com még az október 11-i változat „Tesztüzem” sávval. A saját felirata szerint csak mintahirdetések vannak rajta (most négy).
 - **Határidő:** a szövetségi naptárban az első verseny 2027. április 17-én van, az első nagyhajós verseny május 1-jén, a Balatoni Évadnyitó május 8-án. A kapitányok a tavasz előtt szervezik a csapatot, ezért a próbaüzemnek februárban indulnia kell.
@@ -101,11 +101,8 @@ Minden pont kész és kint van a teszten (december 10.). A látványterv: „Pr�
 - [x] **Napi jelentés az üzemeltetőnek:** ha volt hiba vagy visszajelzés, este egy levél megy róla a matrozkereso@gmail.com címre.
 - [x] **Napi mentés** a Supabase zárt „mentesek” tárolójába, 14 napig. Visszaállítás: `node scripts/restore-backup.mjs`. Véletlen törlés ellen véd, a teljes projekt elvesztése ellen nem.
 - [x] **Visszajelzés** a felhasználói menüben, az élesen is, bejelentkezett felhasználóknak.
-
-**Még hiányzik (a december 10-i átnézésen derült ki):**
-
-- [ ] **Levél a kapitánynak a lemondásokról.** Ha egy csapattag lemondja a részvételt, a kapitány most csak az oldalt megnyitva, a csengőben látja. 3 napon belüli eseménynél azonnal kapjon levelet, a többit az esti levél foglalja össze.
-- [ ] **Apróságok:** mentés után az értesítő sáv telefonon 6 másodpercig eltakarja a következő ablak gombjait; a nyitóoldal szerint a regisztrációhoz „csak egy e-mail-cím kell”, pedig név, telefonszám és születési dátum is.
+- [x] **Levél a kapitánynak a lemondásokról.** 3 napon belüli eseménynél azonnal, a többi az esti levélben. Akkor is megy, ha valaki a lemondása után mégis jön.
+- [x] **Apróságok:** mentés után az értesítő sáv telefonon nem takarja a következő ablak gombjait; a nyitóoldal pontosan írja, mi kell a regisztrációhoz.
 
 **A teszten nincs időzített futás** (a Vercel csak az élesen indítja). Az esti levelet ott így lehet kipróbálni: `node scripts/run-daily-job.mjs https://test.matrozkereso.com`. Valódi leveleket küld a tesztcsapatoknak.
 
@@ -172,7 +169,7 @@ A két levélsablon ([confirmation.html](supabase/templates/confirmation.html), 
 Hétköznap délelőtt, egyben, nagyjából 1 óra.
 
 1. [ ] „Hatályos” dátum a kiadás napjára: [app/aszf/page.tsx:25](app/aszf/page.tsx#L25) és [app/adatkezelesi-tajekoztato/page.tsx:25](app/adatkezelesi-tajekoztato/page.tsx#L25).
-2. [ ] Az éles projekten a [migration-status.sql](supabase/rollout/migration-status.sql). November 29-én ezek hiányoztak: 1, 20–24, 26, 27; azóta újak a 35–38.
+2. [ ] Az éles projekten a [migration-status.sql](supabase/rollout/migration-status.sql). November 29-én ezek hiányoztak: 1, 20–24, 26, 27; azóta újak a 35–39.
 3. [ ] `node scripts/build-rollout-sql.mjs eles`, majd a `supabase/rollout/eles-csomag.sql` teljes tartalma az éles SQL Editorba (**a te jóváhagyásoddal**). Először mentést készít, utána sorban lefuttatja a hiányzó migrációkat. Egyetlen tranzakció: ha bármelyik lépés hibázik, semmi nem változik.
 4. [ ] Az eredmény a migrációk listája: minden sor `true` vagy `null`.
 5. [ ] Admin jog: `insert into public.admin_users (user_id) values ('<felhasználói azonosító>');`. Az azonosító az Authentication → Users listában van.
@@ -192,6 +189,7 @@ Géppel, amit lehet; telefonon, két valódi e-mail-címmel (**te**):
 - [ ] Meghívó link: a másik telefonon megnyitva regisztráció és csatlakozás, a kapitánynál jóváhagyás, a tag levelet kap.
 - [ ] Csapattag: válasz egy eseményre a levélből és a Csapataim oldalon.
 - [ ] Egy holnapi próbaesemény módosítása: a tag pár percen belül levelet kap.
+- [ ] A tag igent mond a holnapi eseményre, majd lemondja: a kapitány egy percen belül levelet kap.
 - [ ] Jelentkezés: a kapitány levelet kap; elfogadás, elutasítás és lemondás is működik.
 - [ ] Üzenet a résztvevőknek: megérkezik, és a válasz a kapitányhoz megy.
 - [ ] Admin oldal, fióktörlés egy próbafiókkal.

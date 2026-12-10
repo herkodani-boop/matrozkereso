@@ -219,7 +219,7 @@ export function GuestHome() {
         <section aria-labelledby="guest-cta" className="flex flex-wrap items-center justify-between gap-5 rounded-2xl bg-brand p-6 text-white sm:p-8">
           <div>
             <h2 id="guest-cta" className="text-2xl font-bold">Ingyenes, és két perc a regisztráció.</h2>
-            <p className="mt-1 text-white/85">Csak egy e-mail-cím kell hozzá.</p>
+            <p className="mt-1 text-white/85">Név, e-mail-cím, telefonszám és születési dátum kell hozzá.</p>
           </div>
           <button
             type="button"

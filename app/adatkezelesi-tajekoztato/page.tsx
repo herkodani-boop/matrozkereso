@@ -64,7 +64,7 @@ export default function PrivacyNoticePage() {
               <li>
                 Csapatok és részvétel: a meghívó adatai (a meghívott e-mail-címe és neve), a csapat meghívó linkjéről
                 küldött felvételi kérés és a kapitány döntése, a csapattagság (poszt, csatlakozás ideje), az eseményekre
-                adott válaszok (megyek, nem megyek), a kilépés és az eltávolítás ténye.
+                adott válaszok (megyek, nem megyek), a lemondás, a kilépés és az eltávolítás ténye.
               </li>
               <li>
                 Levelek a csapataidról: kéred-e a napi összefoglalót és a sürgős változásokról szóló levelet, valamint az
@@ -106,7 +106,10 @@ export default function PrivacyNoticePage() {
                 e-mail-címét, valamint azt, ki jön a csapat eseményeire. A meghívó elfogadásakor erről a Platform is
                 tájékoztat.
               </li>
-              <li>A kapitány a saját csapatában: a tagok és a függő meghívók adatait, és az eseményekre adott válaszokat.</li>
+              <li>
+                A kapitány a saját csapatában: a tagok és a függő meghívók adatait, és az eseményekre adott válaszokat. Ha
+                lemondasz egy eseményt, amire már igent mondtál, erről a neveddel és az elérhetőségeddel levelet is kap.
+              </li>
               <li>
                 Akinél megvan egy csapat meghívó linkje, bejelentkezés nélkül is: a hajó nevét, típusát, kikötőjét és képét, a
                 kapitány keresztnevét, a csapat létszámát és a két következő eseményt. Ha ezen a linken kéred a

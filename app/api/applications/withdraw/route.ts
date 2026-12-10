@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server"
 import type { SupabaseClient } from "@supabase/supabase-js"
 import { apiError, firstRow, readJsonBody, readUuid, requireUser } from "@/lib/api-request"
 import { loadApplicationEmailContext, sendApplicationWithdrawnEmail } from "@/lib/application-emails"
+import { markWithdrawalKnown } from "@/lib/attendance-letters"
 import { claimEmailQuota } from "@/lib/email-quota"
 import { normalizeMatchText } from "@/components/skipper-dashboard/format-utils"
 
@@ -35,10 +36,10 @@ async function findListingEventId(adminClient: SupabaseClient, listing: ListingR
   return match ? String(match.id) : null
 }
 
-// A csapattag "nem jön" választ kap, a hirdetésen át felvett vendég lekerül az eseményről.
+// A csapattag "nem jön" választ kap, a hirdetésen át felvett vendég lekerül az eseményről. Visszaadja az eseményt.
 async function clearAttendance(adminClient: SupabaseClient, listing: ListingRow, userId: string) {
   const eventId = await findListingEventId(adminClient, listing)
-  if (!eventId) return
+  if (!eventId) return null
   const { data: membership } = await adminClient
     .from("boat_team_members")
     .select("id")
@@ -51,6 +52,7 @@ async function clearAttendance(adminClient: SupabaseClient, listing: ListingRow,
     ? await attendance.update({ status: "declined" }).eq("event_id", eventId).eq("user_id", userId)
     : await attendance.delete().eq("event_id", eventId).eq("user_id", userId)
   if (error) console.error("Esemény-részvétel törlési hiba lemondáskor:", error)
+  return eventId
 }
 
 // A jelentkező visszavonja a jelentkezését, vagy az elfogadása után lemondja a részvételt.
@@ -97,7 +99,7 @@ export async function POST(request: NextRequest) {
   let captainNotified = false
   if (accepted) {
     const listing = firstRow(application.ad as ListingRow | ListingRow[] | null)
-    if (listing) await clearAttendance(adminClient, listing, user.id)
+    const eventId = listing ? await clearAttendance(adminClient, listing, user.id) : null
     if (context?.captain.email && (await claimEmailQuota(adminClient, user.id, "application-update"))) {
       captainNotified = await sendApplicationWithdrawnEmail({
         email: context.captain.email,
@@ -106,6 +108,7 @@ export async function POST(request: NextRequest) {
         listingTitle: context.listingTitle,
       })
     }
+    if (eventId && captainNotified) await markWithdrawalKnown(adminClient, eventId, user.id)
   }
 
   return NextResponse.json({ ok: true, captainNotified })

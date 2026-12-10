@@ -73,7 +73,11 @@ const GROUPS: { id: string; title: string; questions: Question[] }[] = [
       },
       {
         question: "Hogyan jelzem, hogy megyek-e?",
-        answer: "A levél Megyek vagy Nem megyek gombjával, belépés nélkül, vagy a Csapataim oldalon. A válaszodat bármikor módosíthatod, a kapitány rögtön látja. A levél gombjai csak neked szólnak, ezért ne küldd tovább a levelet.",
+        answer: "A levél Megyek vagy Nem megyek gombjával, belépés nélkül, vagy a Csapataim oldalon. A válaszodat bármikor módosíthatod. Ha lemondod, amire már igent mondtál, a kapitány levelet is kap róla. A levél gombjai csak neked szólnak, ezért ne küldd tovább a levelet.",
+      },
+      {
+        question: "Kapitányként honnan tudom meg, ha valaki mégsem jön?",
+        answer: "Ha valaki lemond egy eseményt, amire már igent mondott, levelet kapsz: 3 napon belüli eseménynél azonnal, a többit az esti összefoglalóban. Akkor is írunk, ha a lemondása után mégis jön. Hogy éppen ki jön, azt a Hajóm oldal Események fülén látod.",
       },
       {
         question: "Hogyan írok egyszerre mindenkinek, aki jön?",
@@ -117,7 +121,7 @@ const GROUPS: { id: string; title: string; questions: Question[] }[] = [
     questions: [
       {
         question: "Milyen leveleket kapok, és hogyan kapcsolom ki?",
-        answer: <>A csapataidról naponta legfeljebb egy összefoglalót küldünk, csak ha van újdonság, és külön levelet a 3 napon belüli változásokról. Mindkettőt kikapcsolhatod a <Link href="/profil#levelek" className={link}>Profilom oldalon</Link> vagy a levelek alján.</>,
+        answer: <>A csapataidról naponta legfeljebb egy összefoglalót küldünk, csak ha van újdonság, és külön levelet a 3 napon belüli változásokról. Kapitányként a lemondások is ezekben jönnek. Mindkettőt kikapcsolhatod a <Link href="/profil#levelek" className={link}>Profilom oldalon</Link> vagy a levelek alján.</>,
       },
       {
         question: "Nem érkezett meg a levél. Mit tegyek?",
