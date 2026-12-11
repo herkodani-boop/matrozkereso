@@ -35,11 +35,13 @@ describe("hirdetés szerkesztése", () => {
     fireEvent.click(screen.getByRole("button", { name: "Kormányos" }))
     fireEvent.click(screen.getByRole("button", { name: "Eggyel több" }))
     fireEvent.click(screen.getByRole("checkbox", { name: "Kezdőket is szívesen látok" }))
-    fireEvent.click(screen.getByRole("radio", { name: "Korlátlan" }))
+    // A jelentkezői korlát már nem választható, és a mentés sem küldi.
+    expect(screen.queryByText("Legfeljebb ennyi jelentkezőt fogadsz")).toBeNull()
     fireEvent.change(screen.getByLabelText("Üzenet a jelentkezőknek"), { target: { value: "Indulás pénteken." } })
     fireEvent.click(screen.getByRole("button", { name: "Mentés" }))
     await waitFor(() => expect(handlers.onSaved).toHaveBeenCalledWith(ad, 0))
-    expect(sent()).toMatchObject({ listingId: "h1", positions: ["mancsaft", "kormanyos"], crewNeeded: 3, beginner: false, maxApplicants: null, note: "Indulás pénteken." })
+    expect(sent()).toMatchObject({ listingId: "h1", positions: ["mancsaft", "kormanyos"], crewNeeded: 3, beginner: false, note: "Indulás pénteken." })
+    expect(sent()).not.toHaveProperty("maxApplicants")
   })
 
   it("poszt nélkül nem ment, és megmondja, miért", () => {

@@ -26,7 +26,7 @@ import { DatePicker } from "@/components/ui/date-picker"
 
 import { BoatCard, type ListingRow } from "@/components/browse-boats"
 import { readPendingApplication, type PendingApplication } from "@/components/listing/application"
-import { CrewCountStepper, MaxApplicantsPicker, RolePicker } from "@/components/listing/form-fields"
+import { CrewCountStepper, RolePicker } from "@/components/listing/form-fields"
 import { ShareContent, type SharedListing } from "@/components/listing/share"
 import { ListingImageFocusPicker } from "@/components/listing-image-focus-picker"
 import { birthdateError } from "@/lib/age"
@@ -182,7 +182,6 @@ export function AuthGateModal({
   const [listingBeginnerFriendly, setListingBeginnerFriendly] = useState(true)
   const [listingFocus, setListingFocus] = useState({ x: 50, y: 50 })
   const [listingNote, setListingNote] = useState("")
-  const [listingMaxApplicants, setListingMaxApplicants] = useState<number | null>(25)
   const [listingTitle, setListingTitle] = useState("")
   const [listingLocation, setListingLocation] = useState("")
   const [listingStartDate, setListingStartDate] = useState("")
@@ -261,7 +260,6 @@ export function AuthGateModal({
     setListingBeginnerFriendly(true)
     setListingFocus({ x: 50, y: 50 })
     setListingNote("")
-    setListingMaxApplicants(25)
     setListingErrors({})
     setIsListingSaving(false)
   }
@@ -585,7 +583,8 @@ export function AuthGateModal({
         experience_level: listingLevel,
         crew_needed: listingCrewNeeded,
         captain_note: listingNote.trim() || null,
-        max_applicants: listingMaxApplicants,
+        // Nincs jelentkezői korlát; az oszlop alapértéke (25) csak a régi hirdetéseké.
+        max_applicants: null,
         image_focus_x: Math.round(listingFocus.x),
         image_focus_y: Math.round(listingFocus.y),
         created_at: new Date().toISOString(),
@@ -1531,14 +1530,6 @@ export function AuthGateModal({
                     className="min-h-[68px] w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-xs transition-[color,box-shadow] outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
                   />
                   <p className="text-right text-xs text-muted-foreground">{listingNote.length} / {MAX_NOTE_LENGTH}</p>
-                </div>
-
-                <div className="flex flex-col gap-1.5">
-                  <span id="listing-max-applicants" className="text-sm font-medium text-foreground">
-                    Legfeljebb ennyi jelentkezőt fogadsz
-                  </span>
-                  <MaxApplicantsPicker columns="grid-cols-2 sm:grid-cols-4" value={listingMaxApplicants} onChange={setListingMaxApplicants} labelledBy="listing-max-applicants" />
-                  <p className="text-xs text-muted-foreground">Az elutasítottak nem számítanak bele.</p>
                 </div>
               </section>
               {listingErrors.submit ? <p className="text-sm text-destructive" role="alert">{listingErrors.submit}</p> : null}

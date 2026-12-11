@@ -98,7 +98,7 @@ A kezdőlap három változatban jelenik meg:
 - Megosztva saját kép és cím jelenik meg („2 főt keresünk: Balatoni Évadnyitó, május 8.”). A képet a `/hirdetes/…/kep` rajzolja (`lib/listing-image.tsx`); a címében a tartalom lenyomata áll, ezért szerkesztés után a közösségi oldalak is újat kérnek.
 - Jelentkezés: belépés nélkül is elkezdhető. A szöveget a böngésző őrzi, regisztrációnál a fiók is, így akkor is elmegy, ha valaki a megerősítő levelet másik eszközön nyitja meg (`components/listing/application.ts`).
 - Aki már jelentkezett, az állapotát látja, és visszavonhatja; a csapattagot a Csapataim oldalra, a kapitányt a kezeléshez viszi.
-- Lezárt, lejárt, elmaradt és törölt hirdetésnél megmondja, miért nem lehet jelentkezni, és más szabad helyeket ajánl. Ha elérte a jelentkezők korlátját, „már elég jelentkező van”.
+- Lezárt, lejárt, elmaradt és törölt hirdetésnél megmondja, miért nem lehet jelentkezni, és más szabad helyeket ajánl. Ha elérte a jelentkezők korlátját, „már elég jelentkező van” (korlátja már csak a 2026. december 12. előtt feladott hirdetéseknek lehet; az újak korlátlanok, az adatbázis szabálya megmaradt).
 - A szabálytalan hirdetés innen jelenthető (belépve).
 
 ## Jelentkezések állapota
@@ -124,7 +124,7 @@ A kezdőlap három változatban jelenik meg:
 - Csak kapitány felhasználóknak érhető el.
 - Megmutatja az elsődleges hajót és annak alapadatait.
 - Hirdetések fül: a nyitott sorban Megosztás, Szerkesztés, Lezárás; a törlés a szerkesztő ablakban van, a korábbi hirdetéseknél a sorban.
-- Szerkesztés: posztok, létszám, kezdőbarát jelölés, üzenet, a jelentkezők korlátja. Az eseményhez tartozó hirdetés neve, napja és helyszíne az eseményből jön; az önállóé itt írható át.
+- Szerkesztés: posztok, létszám, kezdőbarát jelölés, üzenet. Az eseményhez tartozó hirdetés neve, napja és helyszíne az eseményből jön; az önállóé itt írható át.
 - A hirdetés követi az eseményét (`listing-follows-event-migration.sql`): új névnél, napnál vagy helyszínnél átíródik, törölt eseménynél lezárul.
 - Hirdetésekhez érkező jelentkezők megtekintése.
 - Jelentkezők elfogadása vagy elutasítása; az elutasítás visszavonható.

@@ -44,7 +44,7 @@ export async function POST(request: NextRequest) {
       // A régi „profi” szint megmarad, amíg a kapitány nem teszi kezdőbaráttá.
       experience_level: form.beginner ? "kezdo" : ad.experience_level === "profi" ? "profi" : "halado",
       captain_note: form.note || null,
-      max_applicants: form.maxApplicants,
+      // A jelentkezői korlátot (max_applicants) nem írjuk: az új hirdetés korlátlan, a régiek korlátja marad.
       ...(ad.event_id
         ? {}
         : { title: form.title, location: form.location, start_date: form.startDate, end_date: endDate, date_text: listingDateText(form.startDate, endDate) }),

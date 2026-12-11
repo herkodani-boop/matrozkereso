@@ -73,6 +73,12 @@ describe("hirdetésfeladás: a napok", () => {
   const openListingForm = () => render(<AuthGateModal open onOpenChange={vi.fn()} mode="skipper" initialView="listing" />)
   const submit = () => fireEvent.click(screen.getByRole("button", { name: "Tovább az előnézethez" }))
 
+  it("nem kér jelentkezői korlátot", () => {
+    openListingForm()
+    expect(screen.queryByText("Legfeljebb ennyi jelentkezőt fogadsz")).toBeNull()
+    expect(screen.queryByRole("radio", { name: "Korlátlan" })).toBeNull()
+  })
+
   it("egy eseményre alapból egynapos: üresen sem kéri az utolsó napot", () => {
     openListingForm()
     expect(screen.getByLabelText("Többnapos esemény")).not.toBeChecked()

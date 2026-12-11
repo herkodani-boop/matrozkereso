@@ -1,7 +1,7 @@
 "use client"
 
 import { useState, type FormEvent, type ReactNode } from "react"
-import { CrewCountStepper, MaxApplicantsPicker, RolePicker } from "@/components/listing/form-fields"
+import { CrewCountStepper, RolePicker } from "@/components/listing/form-fields"
 import { SheetHeader } from "@/components/listing/sheet"
 import { DateBlock } from "@/components/crew/crew-ui"
 import { listingWhenAndWhere, saveListing, ListingFormError, type AdRow } from "@/components/skipper-dashboard/listings"
@@ -21,7 +21,6 @@ function toForm(listing: Listing): ListingForm {
     crewNeeded: listing.crewNeeded ?? MIN_CREW_NEEDED,
     beginner: listing.level === "kezdo",
     note: listing.note,
-    maxApplicants: listing.maxApplicants,
     title: listing.event,
     location: listing.location,
     startDate: listing.startDate ?? "",
@@ -163,11 +162,6 @@ export function ListingEditDialog({
                 placeholder="Pl. összeszokott csapat vagyunk, indulás péntek este."
                 className="w-full resize-y rounded-xl border border-input bg-transparent px-3.5 py-3 text-base leading-normal outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
               />
-            </div>
-
-            <div className="flex flex-col gap-2.5">
-              <span id="edit-listing-limit" className={heading}>Legfeljebb ennyi jelentkezőt fogadsz</span>
-              <MaxApplicantsPicker value={form.maxApplicants} onChange={(maxApplicants) => change({ maxApplicants })} labelledBy="edit-listing-limit" />
             </div>
 
             {hasApplicants ? (

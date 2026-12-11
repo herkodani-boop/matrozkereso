@@ -111,7 +111,7 @@ describe("application message", () => {
 })
 
 describe("editing a listing", () => {
-  const form: ListingForm = { positions: ["mancsaft"], crewNeeded: 2, beginner: true, note: "", maxApplicants: 25, title: "Edzés", location: "Füred", startDate: "2027-05-08", endDate: "" }
+  const form: ListingForm = { positions: ["mancsaft"], crewNeeded: 2, beginner: true, note: "", title: "Edzés", location: "Füred", startDate: "2027-05-08", endDate: "" }
   const single = { event_id: null, commitment: "egy-verseny", start_date: "2027-05-08", end_date: null }
   const today = "2027-05-01"
 
@@ -135,9 +135,13 @@ describe("editing a listing", () => {
   })
 
   it("accepts only known values from the browser", () => {
-    expect(readListingForm({ positions: ["Kormányos", "", "fotós", "kormanyos"], crewNeeded: 99, beginner: "igen", note: "x".repeat(400), maxApplicants: 7, startDate: "2027-13-40", endDate: "holnap" })).toEqual({
-      positions: ["kormanyos", "fotós"], crewNeeded: 30, beginner: false, note: "x".repeat(300), maxApplicants: 25, title: "", location: "", startDate: "", endDate: "",
+    expect(readListingForm({ positions: ["Kormányos", "", "fotós", "kormanyos"], crewNeeded: 99, beginner: "igen", note: "x".repeat(400), startDate: "2027-13-40", endDate: "holnap" })).toEqual({
+      positions: ["kormanyos", "fotós"], crewNeeded: 30, beginner: false, note: "x".repeat(300), title: "", location: "", startDate: "", endDate: "",
     })
-    expect(readListingForm({ maxApplicants: null, crewNeeded: "abc" })).toMatchObject({ maxApplicants: null, crewNeeded: 1, positions: [] })
+    expect(readListingForm({ crewNeeded: "abc" })).toMatchObject({ crewNeeded: 1, positions: [] })
+  })
+
+  it("ignores an applicant limit sent by an old page: it is no longer editable", () => {
+    expect(readListingForm({ maxApplicants: 10 })).not.toHaveProperty("maxApplicants")
   })
 })

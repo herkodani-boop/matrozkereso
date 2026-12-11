@@ -4,7 +4,7 @@ import { useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { CREW_ROLES, MAX_CUSTOM_ROLE_LENGTH, crewRoleLabel } from "@/lib/crew-roles"
-import { MAX_APPLICANT_OPTIONS, MAX_CREW_NEEDED, MIN_CREW_NEEDED } from "@/lib/listing"
+import { MAX_CREW_NEEDED, MIN_CREW_NEEDED } from "@/lib/listing"
 
 // A hirdetés feladásának és szerkesztésének közös mezői.
 
@@ -68,32 +68,6 @@ export function CrewCountStepper({ value, onChange, labelledBy }: { value: numbe
       <Button type="button" variant="outline" className="h-11 w-11 text-lg" aria-label="Eggyel kevesebb" disabled={value <= MIN_CREW_NEEDED} onClick={() => step(-1)}>−</Button>
       <span className="w-8 text-center text-lg font-bold text-foreground" aria-live="polite">{value}</span>
       <Button type="button" variant="outline" className="h-11 w-11 text-lg" aria-label="Eggyel több" disabled={value >= MAX_CREW_NEEDED} onClick={() => step(1)}>+</Button>
-    </div>
-  )
-}
-
-// A jelentkezők korlátja; az elutasítottak nem számítanak bele. columns: a rács oszlopai (a hirdetésfeladás
-// keskenyebb ablakában telefonon kettő, hogy a „Korlátlan” kiférjen).
-export function MaxApplicantsPicker({ value, onChange, labelledBy, columns = "grid-cols-4" }: { value: number | null; onChange: (next: number | null) => void; labelledBy: string; columns?: string }) {
-  return (
-    <div role="radiogroup" aria-labelledby={labelledBy} className={`grid gap-2 ${columns}`}>
-      {MAX_APPLICANT_OPTIONS.map((option) => {
-        const active = value === option.value
-        return (
-          <button
-            key={option.label}
-            type="button"
-            role="radio"
-            aria-checked={active}
-            onClick={() => onChange(option.value)}
-            className={`flex h-11 min-w-0 items-center justify-center gap-1.5 rounded-lg border text-sm font-semibold transition-colors ${
-              active ? "border-brand-ink bg-brand-soft text-brand-ink ring-1 ring-brand-ink" : "border-border bg-card text-foreground hover:border-brand/50"
-            }`}
-          >
-            {option.label}
-          </button>
-        )
-      })}
     </div>
   )
 }

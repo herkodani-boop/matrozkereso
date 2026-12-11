@@ -144,20 +144,12 @@ export const MAX_CREW_NEEDED = 30
 export const MAX_NOTE_LENGTH = 300
 const MAX_ROLES = 12
 
-// null: korlátlan.
-export const MAX_APPLICANT_OPTIONS: { value: number | null; label: string }[] = [
-  { value: 10, label: "10" },
-  { value: 25, label: "25" },
-  { value: 50, label: "50" },
-  { value: null, label: "Korlátlan" },
-]
-
+// A jelentkezői korlát (ads.max_applicants) nem választható: az új hirdetés korlátlan, a régiek korlátja marad.
 export type ListingForm = {
   positions: string[]
   crewNeeded: number
   beginner: boolean
   note: string
-  maxApplicants: number | null
   // Csak az önálló hirdetésnél: az eseményhez tartozó az eseményéből kapja.
   title: string
   location: string
@@ -196,13 +188,11 @@ function readDateKey(value: unknown) {
 export function readListingForm(body: Record<string, unknown>): ListingForm {
   const text = (value: unknown, length: number) => (typeof value === "string" ? value.trim().slice(0, length) : "")
   const crewNeeded = Math.round(Number(body.crewNeeded))
-  const limit = MAX_APPLICANT_OPTIONS.find((option) => option.value === body.maxApplicants)
   return {
     positions: normalizeCrewRoles(body.positions).map((role) => role.slice(0, MAX_CUSTOM_ROLE_LENGTH)).slice(0, MAX_ROLES),
     crewNeeded: Number.isFinite(crewNeeded) ? Math.min(MAX_CREW_NEEDED, Math.max(MIN_CREW_NEEDED, crewNeeded)) : MIN_CREW_NEEDED,
     beginner: body.beginner === true,
     note: text(body.note, MAX_NOTE_LENGTH),
-    maxApplicants: limit ? limit.value : 25,
     title: text(body.title, 120),
     location: text(body.location, 120),
     startDate: readDateKey(body.startDate),
