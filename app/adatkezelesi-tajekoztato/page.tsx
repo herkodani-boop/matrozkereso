@@ -22,7 +22,7 @@ export default function PrivacyNoticePage() {
       <main className="mx-auto w-full max-w-4xl flex-1 px-4 py-10 sm:px-6 sm:py-14">
         <article className="rounded-2xl border border-border bg-card p-6 shadow-sm sm:p-8">
           <h1 className="text-3xl font-bold tracking-tight text-foreground">Adatkezelési Tájékoztató</h1>
-          <p className="mt-2 text-sm text-muted-foreground">Hatályos: 2026.12.10.</p>
+          <p className="mt-2 text-sm text-muted-foreground">Hatályos: 2026.12.11.</p>
           <p className="mt-6 text-sm leading-6 text-foreground">
             Ez a tájékoztató leírja, milyen személyes adatokat kezelünk a Matrózkereső (www.matrozkereso.com, a
             továbbiakban: Platform) használata során, mire használjuk őket, ki láthatja őket, meddig őrizzük őket, és
