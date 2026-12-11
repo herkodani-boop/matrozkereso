@@ -198,6 +198,8 @@ export function BrowseBoats({ initial }: { initial?: { key: string; results: Bro
   }, [listingsData, totalCount, hasMore, nextPage, loadingAds, loadingMore, loadError])
 
   const filterTriggerClass = "h-8 w-full sm:w-56"
+  // A rendezés nem szűr: üres találatnál csak akkor kérjük a szűrők lazítását, ha valóban van beállított szűrő.
+  const filtersActive = commitment !== ALL || posts.length > 0 || level !== ALL || search.trim() !== ""
 
   return (
     <section className="mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-16">
@@ -322,8 +324,17 @@ export function BrowseBoats({ initial }: { initial?: { key: string; results: Bro
       ) : (
         <div className="mt-8 flex flex-col items-center justify-center rounded-2xl border border-dashed border-border bg-card px-6 py-16 text-center">
           <Sailboat className="h-10 w-10 text-muted-foreground" aria-hidden="true" />
-          <p className="mt-4 font-medium text-foreground">Nincs a szűrőknek megfelelő szabad hely</p>
-          <p className="mt-1 text-sm text-muted-foreground">Próbálj lazítani a szűrési feltételeken.</p>
+          {filtersActive ? (
+            <>
+              <p className="mt-4 font-medium text-foreground">Nincs a szűrőknek megfelelő szabad hely</p>
+              <p className="mt-1 text-sm text-muted-foreground">Próbálj lazítani a szűrési feltételeken.</p>
+            </>
+          ) : (
+            <>
+              <p className="mt-4 font-medium text-foreground">Most épp nincs meghirdetett szabad hely</p>
+              <p className="mt-1 text-sm text-muted-foreground">Amint egy kapitány szabad helyet hirdet, itt megtalálod.</p>
+            </>
+          )}
         </div>
       )}
 

@@ -4,11 +4,12 @@ A projekt egyetlen teendőlistája. Elöl az ütemterv és a döntések, utána 
 
 ## 1. Hol tartunk
 
-- **Kiadás:** december 11-én kiment az élesre (6.2), a próbaüzem és a nyílt indulás funkcióival együtt. A www.matrozkereso.com az új változatot futtatja, a `main` és a `test` ág azonos.
+- **Kiadás:** december 11-én kiment az élesre (6.2), a próbaüzem és a nyílt indulás funkcióival együtt. A www.matrozkereso.com az új változatot futtatja. A `test` ágon a `main`-hez képest csak ez a terv és az üres Szabad helyek szövege újabb.
 - **Adatbázis:** az éles projekten is minden migráció megvan (a 40-esig), előtte mentés készült a `mentes_elesites` sémába. A saját levélküldő, a Site URL és a két magyar levélsablon beállítva.
 - **Próbaüzem funkciói:** a meghívó link, a csapatlevelek, a találkozó és a 4.2 többi pontja kint van az élesen.
 - **Nyílt indulás:** a 4.3 minden pontja kint van az élesen. A szövegek a „Kampányszövegek” dokumentumban vannak a claude.ai-on, csak a te fiókodból nyílik meg.
-- **Következő lépés:** a füstteszt telefonon (6.3), utána a mintahirdetések és a próbafiókok törlése, majd a Search Console (6.5).
+- **Éles adatok:** december 11-én a mintaadatok törölve. Az éles adatbázisban csak a te fiókod (admin) és a visszajelzések maradtak, a tárolókban csak a profilképed. Az üres Szabad helyek oldal szűrő nélkül már nem a szűrők lazítását kéri (a `test` ágon, a következő kiadással megy ki).
+- **Következő lépés:** a füstteszt telefonon (6.3), a végén a próbafiókok törlése a fióktörléssel, majd a Search Console (6.5).
 - **Teszt oldal:** a test.matrozkereso.com marad a fejlesztés helye, „Tesztüzem” sávval.
 - **Határidő:** a szövetségi naptárban az első verseny 2027. április 17-én van, az első nagyhajós verseny május 1-jén, a Balatoni Évadnyitó május 8-án. A kapitányok a tavasz előtt szervezik a csapatot, ezért a próbaüzemnek februárban indulnia kell.
 
@@ -182,7 +183,7 @@ A két levélsablon ([confirmation.html](supabase/templates/confirmation.html), 
 
 ### 6.2 A kiadás napja
 
-Hétköznap délelőtt, egyben, nagyjából 1 óra. Az első kiadás december 11-én, 13 óra körül volt; a 9–10. pont van hátra.
+Hétköznap délelőtt, egyben, nagyjából 1 óra. Az első kiadás december 11-én, 13 óra körül volt; a 9. pont van hátra.
 
 1. [x] „Hatályos” dátum a kiadás napjára: [app/aszf/page.tsx:25](app/aszf/page.tsx#L25) és [app/adatkezelesi-tajekoztato/page.tsx:25](app/adatkezelesi-tajekoztato/page.tsx#L25).
 2. [x] Az éles projekten a [migration-status.sql](supabase/rollout/migration-status.sql). December 11-én ezek hiányoztak: 1, 20–24, 26, 27, 35–40.
@@ -193,7 +194,7 @@ Hétköznap délelőtt, egyben, nagyjából 1 óra. Az első kiadás december 11
 7. [x] A két levélsablon beállítása az élesen, ugyanúgy, mint a teszten (6.1). Előbb nem szabad, mert az `/auth/confirm` oldal a régi változatban nincs meg.
 8. [x] Gyors ellenőrzés: nincs „Tesztüzem” sáv, a robots.txt és a sitemap.xml az éles címeket adja.
 9. [ ] Füstteszt (6.3).
-10. [ ] A mintahirdetések és a próbafiókok törlése.
+10. [x] A mintahirdetések és a próbafiókok törlése (december 11.): az adatbázisban a te fiókodon és a visszajelzéseken kívül minden, a tárolókban a hajóképek és a régi profilképek. A füstteszt próbafiókjait a végén a fióktörlés viszi el, az adataikkal együtt.
 
 ### 6.3 Füstteszt az élesen
 
