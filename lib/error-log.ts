@@ -78,11 +78,11 @@ export function getOperatorEmail() {
   return process.env.OPERATOR_REPORT_TO?.trim() || getReplyToEmail()
 }
 
-export type OperatorReport = { errors: number; feedback: number; reports: number }
+export type OperatorReport = { errors: number; feedback: number; reports: number; warnings: number }
 
-// Egy levél az üzemeltetőnek, ha az adott időpont óta volt hiba vagy visszajelzés, vagy bejelentés vár elbírálásra.
-// Visszaadja a darabszámukat.
-export async function sendOperatorReport(adminClient: SupabaseClient, since: string): Promise<OperatorReport> {
+// Egy levél az üzemeltetőnek, ha az adott időpont óta volt hiba vagy visszajelzés, bejelentés vár elbírálásra, vagy a
+// napi futásnak figyelmeztetése van (warnings, például a versenynaptár letöltése). Visszaadja a darabszámukat.
+export async function sendOperatorReport(adminClient: SupabaseClient, since: string, warnings: string[] = []): Promise<OperatorReport> {
   const [errorsResult, feedbackResult, reportsResult] = await Promise.all([
     adminClient
       .from("app_errors")
@@ -101,7 +101,7 @@ export async function sendOperatorReport(adminClient: SupabaseClient, since: str
     title: String(row.message),
     meta: [row.user_email ?? "névtelen", row.page_path, reportTime.format(new Date(row.created_at))].filter(Boolean).join(" · "),
   }))
-  if (total === 0 && feedback.length === 0 && pendingReports === 0) return { errors: 0, feedback: 0, reports: 0 }
+  if (total === 0 && feedback.length === 0 && pendingReports === 0 && warnings.length === 0) return { errors: 0, feedback: 0, reports: 0, warnings: 0 }
 
   const lines = groupErrors((errorsResult.data ?? []) as ErrorRow[])
     .slice(0, REPORT_GROUPS)
@@ -113,17 +113,18 @@ export async function sendOperatorReport(adminClient: SupabaseClient, since: str
     ? [{ title: `A legrégebbi ${reportTime.format(new Date(oldestReport))} óta vár.`, meta: `Elbírálás: ${getAppBaseUrl()}${ADMIN_REPORTS_PATH}` }]
     : []
   const sections = [
+    { title: `Figyelmeztetések (${warnings.length})`, color: "#8a5a00", rows: warnings.map((text) => ({ title: text, meta: "" })), note: "" },
     { title: `Elbírálatlan bejelentések (${pendingReports})`, color: "#8a3f12", rows: reports, note: "" },
     { title: `Visszajelzések (${feedback.length})`, color: "#0e3f57", rows: feedback, note: "" },
     { title: `Hibák (${total})`, color: "#a3211b", rows: lines, note: "A részletek az adatbázis app_errors táblájában vannak, 30 napig." },
   ].filter((section) => section.rows.length > 0)
   await sendMails([{
     to: getOperatorEmail(),
-    subject: `Matrózkereső napi jelentés: ${[pendingReports > 0 ? `${pendingReports} bejelentés` : null, feedback.length > 0 ? `${feedback.length} visszajelzés` : null, total > 0 ? `${total} hiba` : null].filter(Boolean).join(", ")}`,
+    subject: `Matrózkereső napi jelentés: ${[warnings.length > 0 ? `${warnings.length} figyelmeztetés` : null, pendingReports > 0 ? `${pendingReports} bejelentés` : null, feedback.length > 0 ? `${feedback.length} visszajelzés` : null, total > 0 ? `${total} hiba` : null].filter(Boolean).join(", ")}`,
     html: `<div style="font-family:Arial,sans-serif;max-width:640px;margin:0 auto;padding:20px;color:#0c192a">${sections
-      .map((section) => `<h2 style="margin:20px 0 10px;font-size:18px">${section.title}</h2>${section.rows.map((row) => `<p style="margin:0 0 12px;padding:10px 14px;border-left:3px solid ${section.color};background:#f8fafc;white-space:pre-line"><strong>${escapeHtml(row.title)}</strong><br><span style="font-size:13px;color:#525c69">${escapeHtml(row.meta)}</span></p>`).join("")}${section.note ? `<p style="font-size:13px;color:#525c69">${section.note}</p>` : ""}`)
+      .map((section) => `<h2 style="margin:20px 0 10px;font-size:18px">${section.title}</h2>${section.rows.map((row) => `<p style="margin:0 0 12px;padding:10px 14px;border-left:3px solid ${section.color};background:#f8fafc;white-space:pre-line"><strong>${escapeHtml(row.title)}</strong>${row.meta ? `<br><span style="font-size:13px;color:#525c69">${escapeHtml(row.meta)}</span>` : ""}</p>`).join("")}${section.note ? `<p style="font-size:13px;color:#525c69">${section.note}</p>` : ""}`)
       .join("")}</div>`,
-    text: sections.flatMap((section) => [section.title, ...section.rows.map((row) => `${row.title}\n${row.meta}`), section.note]).filter(Boolean).join("\n\n"),
+    text: sections.flatMap((section) => [section.title, ...section.rows.map((row) => [row.title, row.meta].filter(Boolean).join("\n")), section.note]).filter(Boolean).join("\n\n"),
   }])
-  return { errors: total, feedback: feedback.length, reports: pendingReports }
+  return { errors: total, feedback: feedback.length, reports: pendingReports, warnings: warnings.length }
 }

@@ -1,11 +1,6 @@
 import { NextRequest, NextResponse } from "next/server"
-import { parseRaceCalendarHtml, RACE_CALENDAR_SOURCE_URL, type RaceCalendarEntry } from "@/lib/race-calendar"
-import snapshot2027 from "@/lib/race-calendar-2027.json"
-
-// Ha a hunsail.hu nem érhető el vagy megváltozik az oldal szerkezete, ebből szolgálunk ki.
-const SNAPSHOTS: Record<number, { fetchedAt: string; races: RaceCalendarEntry[] }> = {
-  2027: snapshot2027,
-}
+import { createAdminClient } from "@/lib/api-request"
+import { BUNDLED_RACE_CALENDARS, fetchRaceCalendar, isPlausible, loadSavedRaceCalendar } from "@/lib/race-calendar-store"
 
 // A szövetség oldalát évenként legfeljebb naponta egyszer kérjük le.
 const REVALIDATE_SECONDS = 60 * 60 * 24
@@ -18,24 +13,24 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: "Csak az idei és a jövő évi versenynaptár kérhető le." }, { status: 400 })
   }
 
-  try {
-    const response = await fetch(`${RACE_CALENDAR_SOURCE_URL}?ev=${year}`, {
-      headers: { "User-Agent": "Matrozkereso/1.0 (+https://www.matrozkereso.com)" },
-      next: { revalidate: REVALIDATE_SECONDS },
-      signal: AbortSignal.timeout(10_000),
-    })
-    if (!response.ok) throw new Error(`HTTP ${response.status}`)
+  // Az élő naptárt és a napi futás mentett példányát egyszerre kérjük (lib/race-calendar-store.ts). Ha a hunsail.hu nem
+  // érhető el, vagy gyanúsan kevés versenyt hoz, a mentettet adjuk, ha az sincs, a beépítettet.
+  const adminClient = createAdminClient()
+  const [live, saved] = await Promise.all([
+    fetchRaceCalendar(year, { next: { revalidate: REVALIDATE_SECONDS } }).catch((error: unknown) => {
+      console.error(`Versenynaptár lekérése nem sikerült (${year}):`, error)
+      return null
+    }),
+    adminClient
+      ? loadSavedRaceCalendar(adminClient, year).catch((error: unknown) => {
+          console.error(`A mentett versenynaptár nem olvasható (${year}):`, error)
+          return null
+        })
+      : null,
+  ])
+  const fallback = saved ?? BUNDLED_RACE_CALENDARS[year] ?? null
 
-    const races = parseRaceCalendarHtml(await response.text())
-    return NextResponse.json({ year, source: "live", races })
-  } catch (error) {
-    console.error(`Versenynaptár lekérése nem sikerült (${year}):`, error)
-
-    const snapshot = SNAPSHOTS[year]
-    if (snapshot) {
-      return NextResponse.json({ year, source: "snapshot", fetchedAt: snapshot.fetchedAt, races: snapshot.races })
-    }
-
-    return NextResponse.json({ error: "A versenynaptár most nem érhető el." }, { status: 502 })
-  }
+  if (live && isPlausible(live, fallback)) return NextResponse.json({ year, source: "live", races: live })
+  if (fallback) return NextResponse.json({ year, source: "snapshot", fetchedAt: fallback.fetchedAt, races: fallback.races })
+  return NextResponse.json({ error: "A versenynaptár most nem érhető el." }, { status: 502 })
 }

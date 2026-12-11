@@ -1,5 +1,17 @@
-import { describe, expect, it } from "vitest"
-import { describeConsoleError, groupErrors, maskPersonalData, toErrorRow } from "./error-log"
+import type { SupabaseClient } from "@supabase/supabase-js"
+import { describe, expect, it, vi } from "vitest"
+import { describeConsoleError, groupErrors, maskPersonalData, sendOperatorReport, toErrorRow } from "./error-log"
+
+const mailer = vi.hoisted(() => ({ sendMails: vi.fn(async (messages: unknown[]) => messages.map(() => true)) }))
+vi.mock("@/lib/mailer", () => mailer)
+
+// Üres hibanapló, visszajelzések és bejelentések nélkül.
+function quietClient() {
+  const query: Record<string, unknown> = {}
+  for (const method of ["select", "gte", "order", "limit", "eq"]) query[method] = () => query
+  query.then = (resolve: (value: unknown) => void) => resolve({ data: [], count: 0, error: null })
+  return { from: () => query } as unknown as SupabaseClient
+}
 
 describe("error log", () => {
   it("hides addresses, phone numbers, tokens and personal links", () => {
@@ -21,5 +33,25 @@ describe("error log", () => {
   it("groups the same error, most frequent first", () => {
     const row = (message: string, created_at: string) => ({ source: "server", message, page_path: "/a", created_at })
     expect(groupErrors([row("A", "2"), row("B", "1"), row("B", "3")]).map((group) => [group.message, group.count, group.lastAt])).toEqual([["B", 2, "3"], ["A", 1, "2"]])
+  })
+})
+
+describe("sendOperatorReport", () => {
+  it("csendes napon nem ír", async () => {
+    mailer.sendMails.mockClear()
+    expect(await sendOperatorReport(quietClient(), "2026-12-10T16:00:00.000Z")).toEqual({ errors: 0, feedback: 0, reports: 0, warnings: 0 })
+    expect(mailer.sendMails).not.toHaveBeenCalled()
+  })
+
+  it("a napi futás figyelmeztetéséről akkor is ír, ha más nincs", async () => {
+    mailer.sendMails.mockClear()
+    const warning = "A 2027. évi versenynaptár letöltése nem sikerült (HTTP 503). A kapitányok addig a mentett példányt látják (december 10., 176 verseny)."
+
+    expect(await sendOperatorReport(quietClient(), "2026-12-10T16:00:00.000Z", [warning])).toEqual({ errors: 0, feedback: 0, reports: 0, warnings: 1 })
+    const [message] = mailer.sendMails.mock.calls[0][0] as { subject: string; html: string; text: string }[]
+    expect(message.subject).toBe("Matrózkereső napi jelentés: 1 figyelmeztetés")
+    expect(message.text).toBe(`Figyelmeztetések (1)\n\n${warning}`)
+    expect(message.html).toContain("<strong>A 2027. évi versenynaptár letöltése nem sikerült")
+    expect(message.html).not.toContain("<br><span")
   })
 })

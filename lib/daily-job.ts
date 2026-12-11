@@ -7,13 +7,15 @@ import { sendOperatorReport, type OperatorReport } from "@/lib/error-log"
 import { budapestDateKey } from "@/lib/event-format"
 import { sendListingLetters } from "@/lib/listing-letters"
 import { sendMails } from "@/lib/mailer"
+import { syncRaceCalendars, type RaceCalendarSync } from "@/lib/race-calendar-store"
 import { buildDigests, DEFAULT_PREFERENCES, type Digest, type EventUpdate } from "@/lib/team-digest"
 import { notifyCaptainOfRequests } from "@/lib/team-letters"
 import { loadPeople, loadPreferences, loadTeams, loadUpcomingEvents, selectAll, toEventUpdate, UPDATE_COLUMNS } from "@/lib/team-mail-data"
 import { renderDigest } from "@/lib/team-mail"
 
 // A napi futás (app/api/cron/daily): összefoglaló levél a csapatoknak (a kapitánynak a lemondásokkal), a kapitányok
-// értesítése a várakozó kérésekről, a jelentkezők elmaradt levelei, mentés, jelentés az üzemeltetőnek (hibák, visszajelzések) és takarítás. Egy nap egyszer fut le; a lépések egymástól függetlenek.
+// értesítése a várakozó kérésekről, a jelentkezők elmaradt levelei, a versenynaptár mentése, mentés, takarítás és jelentés az
+// üzemeltetőnek (hibák, visszajelzések, a mai futás gondjai). Egy nap egyszer fut le; a lépések egymástól függetlenek.
 
 const JOB = "daily"
 const DAY_MS = 86_400_000
@@ -24,7 +26,7 @@ const DEFAULT_MAIL_CAP = 80
 const KEEP_DAYS = { event_updates: 30, app_errors: 30, email_log: 90 }
 
 type DigestResult = { ok: true; sent: number; unsent: Record<string, string> }
-export type DailyResult = { skipped: "already-ran" } | { digest: DigestResult | { ok: false }; captains: number; applicants: number; savedRows: number | null; report: OperatorReport; failedSteps: string[] }
+export type DailyResult = { skipped: "already-ran" } | { digest: DigestResult | { ok: false }; captains: number; applicants: number; calendar: RaceCalendarSync["counts"] | null; savedRows: number | null; report: OperatorReport; failedSteps: string[] }
 
 function mailCap() {
   const configured = Number(process.env.EMAIL_DAILY_CAP)
@@ -167,12 +169,20 @@ export async function runDailyJob(adminClient: SupabaseClient, { now = new Date(
   const digest = await step<DigestResult | { ok: false }>("összefoglaló levelek", () => sendDigests(adminClient, now, todayKey, (runs ?? []) as PreviousRun[]), { ok: false })
   const captains = await step("csatlakozási kérések", () => notifyCaptains(adminClient), 0)
   const applicants = await step("jelentkezők levelei", () => sendListingLetters(adminClient), 0)
+  const calendar = await step<RaceCalendarSync | null>("versenynaptár", () => syncRaceCalendars(adminClient, Number(todayKey.slice(0, 4)), now), null)
   const savedRows = await step<number | null>("mentés", () => saveBackup(adminClient, todayKey), null)
   await step("takarítás", () => cleanUp(adminClient, now), undefined)
+  // A lépések hibái csak a futás után kerülnek a hibanaplóba, ezért a jelentés külön megírja őket.
+  const warnings = [
+    ...(failedSteps.length > 0 ? [`A mai futásban hibára futott: ${failedSteps.join(", ")}. A részletek a hibanaplóban (app_errors).`] : []),
+    ...(calendar?.warnings ?? []),
+  ]
+  // Az admin Statisztikák oldalának „Esti futás” csempéje is mutassa.
+  if (calendar && calendar.warnings.length > 0) failedSteps.push("versenynaptár")
   const since = runs?.[0]?.started_at ?? new Date(now.getTime() - DAY_MS).toISOString()
-  const report = await step("jelentés", () => sendOperatorReport(adminClient, since), { errors: 0, feedback: 0, reports: 0 })
+  const report = await step("jelentés", () => sendOperatorReport(adminClient, since, warnings), { errors: 0, feedback: 0, reports: 0, warnings: 0 })
 
-  const result = { digest, captains, applicants, savedRows, report, failedSteps }
+  const result = { digest, captains, applicants, calendar: calendar?.counts ?? null, savedRows, report, failedSteps }
   const { error: finishError } = await adminClient.from("job_runs").update({ finished_at: new Date().toISOString(), result }).eq("job", JOB).eq("run_on", todayKey)
   if (finishError) console.error("A napi futás lezárási hibája:", finishError)
   return result
