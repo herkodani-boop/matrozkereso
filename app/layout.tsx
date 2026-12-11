@@ -6,6 +6,7 @@ import { ErrorReporter } from '@/components/error-reporter'
 import { ProfileCompletionGate } from '@/components/profile-completion-gate'
 import { SiteAnalytics } from '@/components/site-analytics'
 import { SiteNavbar } from '@/components/site-navbar'
+import { TranslateGuard } from '@/components/translate-guard'
 import { getAppBaseUrl } from '@/lib/email-html'
 
 const geistSans = Geist({ variable: '--font-geist-sans', subsets: ['latin'] })
@@ -78,6 +79,7 @@ export default function RootLayout({
   return (
     <html lang="hu" className={`${geistSans.variable} ${geistMono.variable} bg-background`}>
       <body className="font-sans antialiased">
+        <TranslateGuard />
         <AuthProvider>
           <SiteNavbar />
           <ProfileCompletionGate />
