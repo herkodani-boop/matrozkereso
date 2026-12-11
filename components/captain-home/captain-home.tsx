@@ -92,9 +92,9 @@ export function CaptainHome() {
   const onboarding = data ? !isOnboardingDone(data.onboarding) : false
 
   return (
-    <div className="bg-secondary/60">
+    <div className="flex-1 bg-secondary/60">
       <main className="mx-auto flex max-w-6xl flex-col gap-7 px-4 py-6 sm:gap-8 sm:px-6 sm:py-8">
-        <ProfileBanner gaps={gaps} />
+        <ProfileBanner gaps={gaps} captain />
         <Greeting firstName={firstName} data={data} otherBoats={otherBoats} />
 
         <section aria-labelledby="captain-zone-boat" className="flex flex-col gap-3.5">
@@ -251,7 +251,7 @@ function GettingStarted({ onboarding }: { onboarding: CaptainHomeData["onboardin
   return (
     <section aria-labelledby="captain-getting-started" className="overflow-hidden rounded-2xl border border-border bg-card">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border/70 px-5 py-4">
-        <h2 id="captain-getting-started" className="text-base font-semibold">Kezdő lépések</h2>
+        <h2 id="captain-getting-started" className="text-base font-semibold">Első lépések</h2>
         <span className="text-sm text-muted-foreground">{doneCount} / {steps.length} kész</span>
       </div>
       <ol>
@@ -644,7 +644,7 @@ function BoatCard({ data, onboarding }: { data: CaptainHomeData; onboarding: boo
         <p className="text-sm text-muted-foreground">{[data.boat.type, data.boat.harbor].filter(Boolean).join(" · ")}</p>
         {data.crewCount === 0 ? (
           onboarding ? (
-            <p className="mt-3 text-sm text-muted-foreground">Még nincs csapattagod. A kezdő lépések végigvisznek rajta.</p>
+            <p className="mt-3 text-sm text-muted-foreground">Még nincs csapattagod. Az első lépések végigvisznek rajta.</p>
           ) : (
             <p className="mt-3 text-sm text-muted-foreground">
               Még nincs csapattagod.{" "}

@@ -33,7 +33,8 @@ export function HomeContent({ guest }: { guest?: { listings: OpenListing[] } }) 
   if (!user) return <GuestHome />
 
   return (
-    <div className="flex-1">
+    // Oszlopként, hogy a kezdőlap szürke háttere rövid tartalomnál is a láblécig érjen.
+    <div className="flex flex-1 flex-col">
       {boats.length > 0 ? <CaptainHome /> : <CrewHome />}
     </div>
   )

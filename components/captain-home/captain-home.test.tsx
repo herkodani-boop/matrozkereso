@@ -8,6 +8,7 @@ const mockState = vi.hoisted(() => ({
   data: null as CaptainHomeData | null,
   going: [] as { id: string; title: string; boatName: string; startDate: string }[],
   awaiting: [] as { id: string }[],
+  gaps: null as { name: boolean; phone: boolean; level: boolean; experience: null } | null,
 }))
 
 vi.mock("@/lib/supabase", () => ({ supabase: {} }))
@@ -18,7 +19,7 @@ vi.mock("@/components/captain-boats-provider", () => ({
   useCaptainBoats: () => ({ status: "ready", firstName: "Dani", boats: [{ id: "boat-1", name: "Sirocco", imageUrl: "https://example.com/sirocco.jpg" }], ownerId: "captain" }),
 }))
 vi.mock("@/components/crew/open-listings", () => ({ OpenListings: () => null }))
-vi.mock("@/components/crew/crew-data", () => ({ useProfileGaps: () => null }))
+vi.mock("@/components/crew/crew-data", () => ({ useProfileGaps: () => mockState.gaps }))
 vi.mock("@/components/crew/crew-overview", () => ({
   CrewOverview: () => null,
   useCrewOverviewData: () => ({ going: mockState.going, awaiting: mockState.awaiting, loading: false, empty: true }),
@@ -97,6 +98,18 @@ describe("CaptainHome", () => {
     mockState.data = busyBoat()
     mockState.going = []
     mockState.awaiting = []
+    mockState.gaps = null
+  })
+
+  it("does not ask the captain for a sailing level, only for what the crew needs to reach them", () => {
+    mockState.gaps = { name: false, phone: false, level: true, experience: null }
+    const { unmount } = render(<CaptainHome />)
+    expect(screen.queryByText("Egészítsd ki a profilodat")).not.toBeInTheDocument()
+    unmount()
+
+    mockState.gaps = { name: false, phone: true, level: true, experience: null }
+    render(<CaptainHome />)
+    expect(screen.getByText("Hiányzik a telefonszámod. Ezek nélkül a csapatod és a jelentkezők nem tudnak elérni.")).toBeInTheDocument()
   })
 
   it("greets the captain and summarizes todos and the next event", () => {
@@ -207,7 +220,7 @@ describe("CaptainHome", () => {
     }
     render(<CaptainHome />)
 
-    expect(screen.getByRole("heading", { name: "Kezdő lépések" })).toBeInTheDocument()
+    expect(screen.getByRole("heading", { name: "Első lépések" })).toBeInTheDocument()
     expect(screen.getByText("1 / 3 kész")).toBeInTheDocument()
     expect(screen.getByRole("link", { name: "Meghívás" })).toHaveAttribute("href", "/kapitany-dashboard?meghivas=uj")
     expect(screen.queryByRole("heading", { name: /Teendők/ })).not.toBeInTheDocument()
@@ -216,7 +229,7 @@ describe("CaptainHome", () => {
   it("treats the listing as optional: crew and a first event finish the getting-started steps", () => {
     mockState.data = { ...busyBoat(), onboarding: { invitedCrew: true, createdEvent: true, createdListing: false } }
     render(<CaptainHome />)
-    expect(screen.queryByRole("heading", { name: "Kezdő lépések" })).not.toBeInTheDocument()
+    expect(screen.queryByRole("heading", { name: "Első lépések" })).not.toBeInTheDocument()
   })
 
   it("offers each action once while the getting-started steps are open", () => {
@@ -234,7 +247,7 @@ describe("CaptainHome", () => {
     expect(screen.getAllByRole("link", { name: /Hirdetés feladása/ })).toHaveLength(1)
     expect(screen.queryByText("Még nincs közelgő eseményed")).not.toBeInTheDocument()
     expect(screen.queryByRole("heading", { name: "Hirdetéseid" })).not.toBeInTheDocument()
-    expect(screen.getByText("Még nincs csapattagod. A kezdő lépések végigvisznek rajta.")).toBeInTheDocument()
+    expect(screen.getByText("Még nincs csapattagod. Az első lépések végigvisznek rajta.")).toBeInTheDocument()
     expect(
       screen.getByText("A hajód kész, már csak a csapat hiányzik. Holnap: Hajószerelés (Nemere). 3 esemény vár a válaszodra."),
     ).toBeInTheDocument()

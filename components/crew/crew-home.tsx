@@ -8,10 +8,25 @@ import { useAuth } from "@/components/auth-provider"
 import { useCaptainBoats } from "@/components/captain-boats-provider"
 import { Skeleton } from "@/components/ui/skeleton"
 import { getTodayKey, formatLongDate } from "@/components/captain-home/use-captain-home-data"
-import { useInvitations, useProfileGaps } from "./crew-data"
+import type { Level } from "@/lib/profile-completion"
+import { useInvitations, useProfile } from "./crew-data"
 import { CrewOverview, crewSummary, useCrewOverviewData } from "./crew-overview"
 import { InvitationCard, PendingJoins, ProfileBanner, capitalize, primaryButton, secondaryButton, weekday } from "./crew-ui"
 import { OpenListings } from "./open-listings"
+
+// Az új matróz köszöntése és az ajánlott helyek a profilban megadott szintje szerint: kezdőnek a kezdőbarát helyek,
+// haladónak és profinak elöl a tapasztaltaknak szólók (lib/open-listings).
+function newcomerSummary(level: Level | null) {
+  return level === "kezdo"
+    ? "Még nem vagy egy hajón sem. Nézz körül a szabad helyek között, sok kapitány kezdőket is szívesen visz."
+    : "Még nem vagy egy hajón sem. Nézz körül a szabad helyek között, és jelentkezz egy rövid üzenettel."
+}
+
+function newcomerListings(level: Level | null) {
+  if (level === "kezdo") return { title: "Kezdőknek ajánlott szabad helyek", subtitle: "Ahol a kapitány jelezte, hogy kezdőt is szívesen visz." }
+  if (level) return { title: "Neked való szabad helyek", subtitle: "Elöl a tapasztalt vitorlázóknak szóló hirdetések, utánuk a kezdőbarátok." }
+  return { title: "Friss szabad helyek", subtitle: "A legújabb hirdetések." }
+}
 
 // A hajó nélküli bejelentkezett felhasználó kezdőlapja: ez egyben a "Vitorlázásaim" nézet.
 export function CrewHome() {
@@ -22,14 +37,16 @@ export function CrewHome() {
   const [refreshKey, setRefreshKey] = useState(0)
   const data = useCrewOverviewData(userId, refreshKey)
   const invitations = useInvitations(userId)
-  const gaps = useProfileGaps(userId)
+  const profile = useProfile(userId)
+  const gaps = profile.gaps
+  const level = gaps?.experience ?? null
   const invitation = invitations.invitations[0] ?? null
   const ready = !data.loading
   const waitingForCaptain = invitations.requests.length > 0
   const isNew = ready && data.empty && !invitation && !waitingForCaptain
 
   return (
-    <div className="bg-secondary/60">
+    <div className="flex-1 bg-secondary/60">
       <main className="mx-auto flex max-w-6xl flex-col gap-7 px-4 py-6 sm:gap-8 sm:px-6 sm:py-8">
         <ProfileBanner gaps={gaps} />
 
@@ -46,7 +63,7 @@ export function CrewHome() {
         ) : (
           <CrewGreeting
             firstName={firstName}
-            summary={!ready ? null : isNew ? "Még nem vagy egy hajón sem. Nézz körül a szabad helyek között, sok kapitány kezdőket is szívesen visz." : crewSummary(data) || (waitingForCaptain ? "A kérésed a kapitánynál van. Amint jóváhagyja, levelet kapsz." : data.failed ? "Most nem sikerült mindent betölteni, próbáld újra egy kicsit később." : "Most nincs teendőd.")}
+            summary={!ready || !profile.loaded ? null : isNew ? newcomerSummary(level) : crewSummary(data) || (waitingForCaptain ? "A kérésed a kapitánynál van. Amint jóváhagyja, levelet kapsz." : data.failed ? "Most nem sikerült mindent betölteni, próbáld újra egy kicsit később." : "Most nincs teendőd.")}
           />
         )}
 
@@ -57,7 +74,8 @@ export function CrewHome() {
         ) : isNew ? (
           <>
             <CrewGettingStarted profileDone={gaps !== null && !gaps.name && !gaps.phone && !gaps.level} />
-            <OpenListings title="Kezdőknek ajánlott szabad helyek" subtitle="Ahol a kapitány jelezte, hogy kezdőt is szívesen visz." beginnerOnly withRoleFilter />
+            {/* A szint ismeretében töltünk, hogy ne villanjon fel előbb az összes hirdetés. */}
+            {profile.loaded ? <OpenListings {...newcomerListings(level)} level={level} withRoleFilter /> : null}
           </>
         ) : (
           <>
@@ -70,10 +88,13 @@ export function CrewHome() {
                 <CrewOverview data={data} userId={userId} mode="full" />
               </section>
             )}
-            <OpenListings
-              title={data.crew.teams.length > 0 ? "Más hajók keresnek legénységet" : "Még több szabad hely"}
-              subtitle="Olyan hirdetések, amelyekre még nem jelentkeztél."
-            />
+            {profile.loaded ? (
+              <OpenListings
+                title={data.crew.teams.length > 0 ? "Más hajók keresnek legénységet" : "Még több szabad hely"}
+                subtitle={level ? "A tapasztalatodhoz illő hirdetések, amelyekre még nem jelentkeztél." : "Olyan hirdetések, amelyekre még nem jelentkeztél."}
+                level={level}
+              />
+            ) : null}
           </>
         )}
       </main>
@@ -114,7 +135,7 @@ function CrewGettingStarted({ profileDone }: { profileDone: boolean }) {
     <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
       <section aria-labelledby="crew-steps" className="overflow-hidden rounded-2xl border border-border bg-card">
         <div className="flex items-center justify-between gap-3 border-b border-border/70 px-5 py-4">
-          <h2 id="crew-steps" className="text-base font-semibold">Kezdő lépések</h2>
+          <h2 id="crew-steps" className="text-base font-semibold">Első lépések</h2>
           <span className="text-sm text-muted-foreground">{steps.filter((step) => step.done).length} / {steps.length} kész</span>
         </div>
         <ol>

@@ -126,10 +126,11 @@ export function GoingChip() {
   )
 }
 
-// Hiányos profil: bármelyik kezdőlap tetejére kerülhet, és eltűnik, ha a profil teljes.
-export function ProfileBanner({ gaps }: { gaps: ProfileGaps | null }) {
+// Hiányos profil: bármelyik kezdőlap tetejére kerülhet, és eltűnik, ha a profil teljes. A kapitánytól a regisztráció
+// nem kérdezi a tapasztalati szintet, ezért neki azt nem hiányoljuk.
+export function ProfileBanner({ gaps, captain = false }: { gaps: ProfileGaps | null; captain?: boolean }) {
   if (!gaps) return null
-  const missing = [gaps.name ? "a neved" : null, gaps.phone ? "a telefonszámod" : null, gaps.level ? "a tapasztalatod" : null].filter(Boolean) as string[]
+  const missing = [gaps.name ? "a neved" : null, gaps.phone ? "a telefonszámod" : null, gaps.level && !captain ? "a tapasztalatod" : null].filter(Boolean) as string[]
   if (missing.length === 0) return null
   const list = joinWithAnd(missing)
 
@@ -141,7 +142,7 @@ export function ProfileBanner({ gaps }: { gaps: ProfileGaps | null }) {
       <div className="min-w-0 flex-[999_1_260px]">
         <p id="profile-banner" className="font-semibold">Egészítsd ki a profilodat</p>
         <p className="mt-0.5 text-sm text-foreground/80">
-          Hiányzik {list}. Ezek nélkül a kapitány nehezen dönt, és nem tud elérni.
+          Hiányzik {list}. {captain ? "Ezek nélkül a csapatod és a jelentkezők nem tudnak elérni." : "Ezek nélkül a kapitány nehezen dönt, és nem tud elérni."}
         </p>
       </div>
       <Link href="/profil" className={primaryButton}>Profil kiegészítése</Link>

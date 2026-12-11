@@ -9,6 +9,7 @@ import { supabase } from "@/lib/supabase"
 import { CREW_ROLES } from "@/lib/crew-roles"
 import { listingPath } from "@/lib/listing"
 import { loadOpenListings, type OpenListing } from "@/lib/open-listings"
+import type { Level } from "@/lib/profile-completion"
 
 export { formatListingDate } from "@/lib/open-listings"
 
@@ -22,18 +23,18 @@ function capitalizeFirst(value: string) {
 const FILTER_ROLES = CREW_ROLES.filter((item) => ["kormanyos", "main-trim", "mast", "fordeck"].includes(item.value))
 
 // Más hajók friss hirdetései. Kihagyjuk a saját, a már megpályázott és a csapataink hajóinak hirdetéseit.
-// beginnerOnly: csak a kezdőbarát helyek (új matróznak); withRoleFilter: "Mit vállalnál?" szűrő; initialListings: a
-// szerver által vendégként betöltött lista, hogy az oldal JavaScript nélkül is mutassa.
+// level: a matróz szintje, ehhez illő helyek jönnek (lib/open-listings); withRoleFilter: "Mit vállalnál?" szűrő;
+// initialListings: a szerver által vendégként betöltött lista, hogy az oldal JavaScript nélkül is mutassa.
 export function OpenListings({
   title,
   subtitle,
-  beginnerOnly = false,
+  level = null,
   withRoleFilter = false,
   initialListings,
 }: {
   title: string
   subtitle: string
-  beginnerOnly?: boolean
+  level?: Level | null
   withRoleFilter?: boolean
   initialListings?: OpenListing[]
 }) {
@@ -47,7 +48,7 @@ export function OpenListings({
     let active = true
 
     const load = async () => {
-      const next = await loadOpenListings(supabase, { userId, beginnerOnly })
+      const next = await loadOpenListings(supabase, { userId, level })
       if (active && next) setListings(next)
     }
 
@@ -55,7 +56,7 @@ export function OpenListings({
     return () => {
       active = false
     }
-  }, [authStatus, userId, beginnerOnly])
+  }, [authStatus, userId, level])
 
   // Szerep nélküli és segítő legénységet kereső hirdetés minden szerepre illik.
   const filtered = role
@@ -71,7 +72,7 @@ export function OpenListings({
           <h2 id="open-listings" className="text-xl font-bold tracking-tight">{title}</h2>
           <p className="text-sm text-muted-foreground">{subtitle}</p>
         </div>
-        <Link href={beginnerOnly ? "/bongeszes?level=kezdo" : "/bongeszes"} className="text-sm font-semibold text-brand-ink underline-offset-4 hover:underline">
+        <Link href={level === "kezdo" ? "/bongeszes?level=kezdo" : "/bongeszes"} className="text-sm font-semibold text-brand-ink underline-offset-4 hover:underline">
           Összes szabad hely
         </Link>
       </div>

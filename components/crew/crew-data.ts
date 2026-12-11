@@ -5,6 +5,7 @@ import { supabase } from "@/lib/supabase"
 import { getTodayKey } from "@/components/captain-home/use-captain-home-data"
 import type { CaptainTold } from "@/lib/attendance-letters"
 import { eventNote } from "@/lib/event-format"
+import { LEVELS, type Level } from "@/lib/profile-completion"
 
 // A legénység-oldal adatai: események a nem saját hajókon, a csapatok, a meghívók és a profil állapota.
 // A kapitányi kezdőlap "Más hajókon" kivonata és a matróz kezdőlap ugyanezekből dolgozik.
@@ -250,11 +251,13 @@ export function useInvitations(userId: string | null) {
   return { ...state, remove }
 }
 
-export type ProfileGaps = { name: boolean; phone: boolean; level: boolean }
+// name, phone, level: mi hiányzik a profilból; experience: a megadott szint (kezdő, haladó, profi).
+export type ProfileGaps = { name: boolean; phone: boolean; level: boolean; experience: Level | null }
 
-// Ami a jelentkezéshez és a kapitánnyal való kapcsolathoz hiányzik a profilból.
-export function useProfileGaps(userId: string | null) {
-  const [gaps, setGaps] = useState<ProfileGaps | null>(null)
+// Ami a jelentkezéshez és a kapitánnyal való kapcsolathoz hiányzik a profilból, és a matróz szintje: a kezdőlap ehhez
+// választja a hirdetéseket. loaded: lefutott a lekérdezés (hibánál is), addig a szint még nem ismert.
+export function useProfile(userId: string | null) {
+  const [state, setState] = useState<{ gaps: ProfileGaps | null; loaded: boolean }>({ gaps: null, loaded: false })
 
   useEffect(() => {
     if (!userId) return
@@ -268,13 +271,17 @@ export function useProfileGaps(userId: string | null) {
         if (!active) return
         if (error || !data) {
           if (error) console.error("Profil lekérdezési hiba:", error)
-          setGaps(null)
+          setState({ gaps: null, loaded: true })
           return
         }
-        setGaps({
-          name: !String(data.full_name ?? "").trim(),
-          phone: !String(data.phone ?? "").trim(),
-          level: !String(data.level ?? "").trim(),
+        setState({
+          gaps: {
+            name: !String(data.full_name ?? "").trim(),
+            phone: !String(data.phone ?? "").trim(),
+            level: !String(data.level ?? "").trim(),
+            experience: (LEVELS as readonly unknown[]).includes(data.level) ? (data.level as Level) : null,
+          },
+          loaded: true,
         })
       })
     return () => {
@@ -282,5 +289,9 @@ export function useProfileGaps(userId: string | null) {
     }
   }, [userId])
 
-  return gaps
+  return state
+}
+
+export function useProfileGaps(userId: string | null) {
+  return useProfile(userId).gaps
 }

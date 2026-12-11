@@ -21,7 +21,7 @@ async function loadGuestView() {
   const hasSession = (await cookies()).getAll().some((cookie) => SESSION_COOKIE.test(cookie.name))
   if (hasSession) return undefined
   const client = createPublicClient()
-  const listings = client ? await loadOpenListings(client, { userId: null, beginnerOnly: false }).catch(() => null) : null
+  const listings = client ? await loadOpenListings(client, { userId: null }).catch(() => null) : null
   return { listings: listings ?? [] }
 }
 
