@@ -4,7 +4,7 @@ A projekt egyetlen teendőlistája. Elöl az ütemterv és a döntések, utána 
 
 ## 1. Hol tartunk
 
-- **Kiadás:** december 11-én kiment az élesre (6.2), a próbaüzem és a nyílt indulás funkcióival együtt. A www.matrozkereso.com az új változatot futtatja (utolsó kiadás: december 11., 23 óra, a szint szerinti kezdőlappal). A `test` ág újabb változásai a következő kiadással mennek ki; hogy mi vár kiadásra: `git log origin/main..origin/test`.
+- **Kiadás:** december 11-én kiment az élesre (6.2), a próbaüzem és a nyílt indulás funkcióival együtt. A www.matrozkereso.com az új változatot futtatja (utolsó kiadás: december 11., 23:35, a versenynaptár mentett példányával és az új eseményablakkal). A `test` ág újabb változásai a következő kiadással mennek ki; hogy mi vár kiadásra: `git log origin/main..origin/test`.
 - **Adatbázis:** az éles projekten is minden migráció megvan (a 40-esig), előtte mentés készült a `mentes_elesites` sémába. A saját levélküldő, a Site URL és a két magyar levélsablon beállítva.
 - **Próbaüzem funkciói:** a meghívó link, a csapatlevelek, a találkozó és a 4.2 többi pontja kint van az élesen.
 - **Nyílt indulás:** a 4.3 minden pontja kint van az élesen. A szövegek a „Kampányszövegek” dokumentumban vannak a claude.ai-on, csak a te fiókodból nyílik meg.
