@@ -7,6 +7,7 @@ import { CloudSun, Mail, Navigation2, Search, Users } from "lucide-react"
 import { AuthGateModal } from "@/components/auth-gate-modal"
 import { OpenListings } from "@/components/crew/open-listings"
 import type { OpenListing } from "@/lib/open-listings"
+import { isTestMode } from "@/lib/test-mode"
 
 // A kapitány útját a bemutató blokk mutatja meg; itt csak a matrózé, hogy ne ismételjük magunkat.
 const crewSteps = [
@@ -136,10 +137,6 @@ function ShowcaseEventCard() {
 // listings: a szerver által betöltött szabad helyek, hogy JavaScript nélkül is látszódjanak.
 export function GuestHome({ listings }: { listings?: OpenListing[] }) {
   const [auth, setAuth] = useState<{ open: boolean; mode?: "skipper"; view: "login" | "register" }>({ open: false, view: "register" })
-
-  const testModeDisabled = process.env.NEXT_PUBLIC_TEST_MODE === "false"
-  const isPreview = process.env.NEXT_PUBLIC_VERCEL_ENV !== "production"
-  const isTestMode = !testModeDisabled && (isPreview || process.env.NEXT_PUBLIC_TEST_MODE === "true")
 
   return (
     <main className="flex-1 bg-secondary/60">

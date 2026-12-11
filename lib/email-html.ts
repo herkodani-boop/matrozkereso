@@ -24,10 +24,17 @@ export function getSafeImageUrl(value: string | null | undefined) {
   }
 }
 
+const PRODUCTION_URL = "https://www.matrozkereso.com"
+
+// Az oldal nyilvános címe a levelek linkjeihez, a sitemaphez és a megosztási képekhez. Élesben mindig a www-s cím:
+// a matrozkereso.com erre irányít át, és a megosztási kép linkje ne átirányításon menjen át, mert azt nem minden
+// előnézet követi. A NEXT_PUBLIC_APP_URL a teszten és helyben számít.
 export function getAppBaseUrl() {
+  if ((process.env.NEXT_PUBLIC_VERCEL_ENV ?? process.env.VERCEL_ENV) === "production") return PRODUCTION_URL
+
   const configuredUrl = process.env.NEXT_PUBLIC_APP_URL?.trim()
   if (!configuredUrl || /localhost|127\.0\.0\.1/i.test(configuredUrl)) {
-    return "https://www.matrozkereso.com"
+    return PRODUCTION_URL
   }
 
   try {
@@ -35,9 +42,9 @@ export function getAppBaseUrl() {
     if (url.protocol === "https:" || url.protocol === "http:") {
       return url.toString().replace(/\/$/, "")
     }
-    return "https://www.matrozkereso.com"
+    return PRODUCTION_URL
   } catch {
-    return "https://www.matrozkereso.com"
+    return PRODUCTION_URL
   }
 }
 

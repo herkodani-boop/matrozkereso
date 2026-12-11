@@ -1,6 +1,11 @@
 // Tesztüzem: a fejlécben "Teszt visszajelzés" gomb van, és bejelentkezés nélkül is lehet visszajelzést küldeni.
-// NEXT_PUBLIC_TEST_MODE: "true" mindenhol bekapcsolja, "false" mindenhol kikapcsolja; üresen a Vercel
-// Preview környezetében (test.matrozkereso.com) látszik, élesben nem.
+// A Vercel Preview környezetében (test.matrozkereso.com) alapból bekapcsol, élesben soha, a beállítástól függetlenül:
+// az éles Vercel-beállításban a korábbi tesztüzemből még "true" maradhatott.
+// NEXT_PUBLIC_TEST_MODE: "false" a teszten is kikapcsolja, "true" helyben (npm run dev) is bekapcsolja.
+// A böngészőben a NEXT_PUBLIC_VERCEL_ENV látszik, a szerveren a VERCEL_ENV is.
+const environment = process.env.NEXT_PUBLIC_VERCEL_ENV ?? process.env.VERCEL_ENV
+
 export const isTestMode =
+  environment !== "production" &&
   process.env.NEXT_PUBLIC_TEST_MODE !== "false" &&
-  (process.env.NEXT_PUBLIC_VERCEL_ENV === "preview" || process.env.NEXT_PUBLIC_TEST_MODE === "true")
+  (environment === "preview" || process.env.NEXT_PUBLIC_TEST_MODE === "true")

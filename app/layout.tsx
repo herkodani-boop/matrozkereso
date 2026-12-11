@@ -5,6 +5,7 @@ import { AuthProvider } from '@/components/auth-provider'
 import { ErrorReporter } from '@/components/error-reporter'
 import { SiteAnalytics } from '@/components/site-analytics'
 import { SiteNavbar } from '@/components/site-navbar'
+import { getAppBaseUrl } from '@/lib/email-html'
 
 const geistSans = Geist({ variable: '--font-geist-sans', subsets: ['latin'] })
 const geistMono = Geist_Mono({
@@ -17,8 +18,8 @@ const siteDescription =
   'Nagyhajós vitorlázás: szervezd a csapatodat, kövesd, ki jön a következő versenyre, vagy találj szabad helyet egy hajón. Kezdőként is.'
 
 export const metadata: Metadata = {
-  // A megosztási kép abszolút címéhez kell; a getAppBaseUrl-lel azonos alapértelmezéssel.
-  metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL && !/localhost|127\.0\.0\.1/i.test(process.env.NEXT_PUBLIC_APP_URL) ? process.env.NEXT_PUBLIC_APP_URL : 'https://www.matrozkereso.com'),
+  // A megosztási kép abszolút címéhez kell; élesben mindig a www-s cím.
+  metadataBase: new URL(getAppBaseUrl()),
   title: 'Matrózkereső – Találd meg a csapatod',
   description: siteDescription,
   // A teszt (Vercel Preview) és a helyi változat ne kerüljön a keresőkbe, csak az éles oldal.
