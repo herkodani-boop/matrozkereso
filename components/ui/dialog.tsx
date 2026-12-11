@@ -5,6 +5,7 @@ import { Dialog as DialogPrimitive } from "@base-ui/react/dialog"
 
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
+import { useSwipeToClose } from "@/components/use-swipe-to-close"
 import { XIcon } from "lucide-react"
 
 function Dialog({ ...props }: DialogPrimitive.Root.Props) {
@@ -39,17 +40,24 @@ function DialogOverlay({
   )
 }
 
-// sheet: telefonon alulról nyíló lap, nagyobb képernyőn ugyanaz a középső ablak.
+// sheet: telefonon alulról nyíló lap, nagyobb képernyőn ugyanaz a középső ablak. A lap telefonon lefelé húzva is
+// bezárul; swipeToClose={false}, ha a tartalma (például egy félkész űrlap) nem veszhet el egy véletlen húzással.
 function DialogContent({
   className,
   children,
   showCloseButton = true,
   sheet = false,
+  swipeToClose = true,
   ...props
 }: DialogPrimitive.Popup.Props & {
   showCloseButton?: boolean
   sheet?: boolean
+  swipeToClose?: boolean
 }) {
+  const canSwipe = sheet && swipeToClose
+  // A húzás a rejtett bezárás gombon át zár, így a hívó onOpenChange-e ugyanúgy dönt, mint az X-nél.
+  const swipeCloseRef = React.useRef<HTMLButtonElement | null>(null)
+  const swipeRef = useSwipeToClose(() => swipeCloseRef.current?.click(), canSwipe)
   return (
     <DialogPortal>
       <DialogOverlay />
@@ -61,6 +69,7 @@ function DialogContent({
         )}
       >
         <DialogPrimitive.Popup
+          ref={canSwipe ? swipeRef : undefined}
           data-slot="dialog-content"
           className={cn(
             "relative grid w-full max-w-full grid-cols-1 gap-4 rounded-xl bg-popover p-4 text-sm text-popover-foreground ring-1 ring-foreground/10 duration-100 outline-none sm:my-auto sm:max-w-sm data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95",
@@ -70,6 +79,7 @@ function DialogContent({
           {...props}
         >
           {children}
+          {canSwipe ? <DialogPrimitive.Close ref={swipeCloseRef} hidden tabIndex={-1} aria-hidden="true" /> : null}
           {showCloseButton && (
             <DialogPrimitive.Close
               data-slot="dialog-close"

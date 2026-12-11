@@ -92,7 +92,7 @@ export function ListingEditDialog({
 
   return (
     <Dialog open disablePointerDismissal onOpenChange={(open) => (open || busy ? undefined : onClose())}>
-      <DialogContent sheet showCloseButton={false} className="flex max-h-[calc(100dvh-0.75rem)] flex-col gap-0 overflow-hidden p-0 sm:max-h-[calc(100dvh-3rem)] sm:max-w-lg">
+      <DialogContent sheet swipeToClose={false} showCloseButton={false} className="flex max-h-[calc(100dvh-0.75rem)] flex-col gap-0 overflow-hidden p-0 sm:max-h-[calc(100dvh-3rem)] sm:max-w-lg">
         <form noValidate onSubmit={save} className="flex min-h-0 flex-1 flex-col">
           <SheetHeader className="h-16 border-b border-border">Hirdetés szerkesztése</SheetHeader>
           <DialogDescription className="sr-only">{listing.event}</DialogDescription>

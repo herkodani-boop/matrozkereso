@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { AuthGateModal } from "@/components/auth-gate-modal"
 import { NotificationsMenu } from "@/components/notifications-menu"
+import { useSwipeToClose } from "@/components/use-swipe-to-close"
 import { useCrewData } from "@/components/crew/crew-data"
 import { supabase } from "@/lib/supabase"
 import { isTestMode } from "@/lib/test-mode"
@@ -83,6 +84,7 @@ export function SiteNavbar() {
   const boat = boatState?.userId === userId ? boatState : null
   const [menuOpen, setMenuOpen] = useState(false)
   const menuRef = useRef<HTMLDivElement | null>(null)
+  const menuSheetRef = useSwipeToClose(() => setMenuOpen(false))
   const [feedbackOpen, setFeedbackOpen] = useState(false)
   const [feedbackText, setFeedbackText] = useState("")
   const [feedbackSubmitting, setFeedbackSubmitting] = useState(false)
@@ -327,11 +329,14 @@ export function SiteNavbar() {
 
                   {menuOpen && (
                     <>
-                      <div className="fixed inset-0 z-40 bg-black/40 sm:hidden" aria-hidden="true" />
+                      {/* Telefonon alulról nyíló lap: a sötét háttérre koppintva vagy lefelé húzva bezárul. A háttér a
+                          menü dobozán belül van, ezért a kinti kattintást figyelő kód nem zárná be; saját kattintása kell. */}
+                      <div className="fixed inset-0 z-40 touch-none bg-black/40 sm:hidden" aria-hidden="true" onClick={() => setMenuOpen(false)} />
                       <div
+                        ref={menuSheetRef}
                         role="menu"
                         aria-label="Profil menü"
-                        className="fixed inset-x-0 bottom-0 z-50 rounded-t-2xl border border-border bg-popover p-3 pb-6 shadow-xl sm:absolute sm:inset-x-auto sm:right-0 sm:bottom-auto sm:top-full sm:mt-2 sm:w-72 sm:rounded-2xl sm:p-2"
+                        className="fixed inset-x-0 bottom-0 z-50 rounded-t-2xl border border-border bg-popover p-3 pb-6 shadow-xl max-sm:touch-none sm:absolute sm:inset-x-auto sm:right-0 sm:bottom-auto sm:top-full sm:mt-2 sm:w-72 sm:rounded-2xl sm:p-2"
                       >
                         <div className="mx-auto mb-2 h-1 w-10 rounded-full bg-border sm:hidden" aria-hidden="true" />
                         <div className="flex items-center gap-3 px-3 pt-1 pb-3">

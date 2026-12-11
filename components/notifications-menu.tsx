@@ -14,6 +14,7 @@ import {
   type RawNotificationData,
 } from "@/lib/notifications"
 import { authorizedFetch } from "@/components/crew/crew-data"
+import { useSwipeToClose } from "@/components/use-swipe-to-close"
 import { loadJoinRequests } from "@/components/skipper-dashboard/join-requests-data"
 
 // Ha az "utoljára megnézve" mező még nincs az adatbázisban, a böngészőben tartjuk nyilván.
@@ -209,6 +210,7 @@ export function NotificationsMenu({ userId, boatId, crewHref }: { userId: string
   // A megnyitáskor újnak számító tételek: a számláló azonnal nullázódik, de amíg nyitva van a lista, ezek kiemelve maradnak.
   const [highlighted, setHighlighted] = useState<Set<string>>(new Set())
   const containerRef = useRef<HTMLDivElement | null>(null)
+  const sheetRef = useSwipeToClose(() => setOpen(false))
   const unreadCount = (items ?? []).filter((item) => item.unread).length
 
   const refresh = useCallback(() => {
@@ -291,13 +293,18 @@ export function NotificationsMenu({ userId, boatId, crewHref }: { userId: string
 
       {open && (
         <>
-          <div className="fixed inset-0 z-40 bg-black/40 sm:hidden" aria-hidden="true" />
+          {/* Telefonon alulról nyíló lap: a sötét háttérre koppintva vagy lefelé húzva bezárul. A háttér a doboz
+              belsejében van, ezért a kinti kattintást figyelő kód nem zárná be; saját kattintása kell. */}
+          <div className="fixed inset-0 z-40 touch-none bg-black/40 sm:hidden" aria-hidden="true" onClick={() => setOpen(false)} />
           <div
+            ref={sheetRef}
             role="dialog"
             aria-label="Értesítések"
-            className="fixed inset-x-0 bottom-0 z-50 max-h-[80dvh] overflow-y-auto rounded-t-2xl border border-border bg-popover pb-4 shadow-xl sm:absolute sm:inset-x-auto sm:right-0 sm:bottom-auto sm:top-full sm:mt-2 sm:max-h-[70vh] sm:w-[380px] sm:rounded-2xl sm:pb-1.5"
+            className="fixed inset-x-0 bottom-0 z-50 max-h-[80dvh] overflow-y-auto overscroll-contain rounded-t-2xl border border-border bg-popover pb-4 shadow-xl sm:absolute sm:inset-x-auto sm:right-0 sm:bottom-auto sm:top-full sm:mt-2 sm:max-h-[70vh] sm:w-[380px] sm:rounded-2xl sm:pb-1.5"
           >
-            <div className="sticky top-0 bg-popover px-4 pt-3 pb-2">
+            {/* A fejlécnél fogva akkor is lehúzható, ha a lista le van görgetve. */}
+            <div data-sheet-handle className="sticky top-0 bg-popover px-4 pt-3 pb-2">
+              <div className="mx-auto mb-2 h-1 w-10 rounded-full bg-border sm:hidden" aria-hidden="true" />
               <span className="text-base font-bold text-foreground">Értesítések</span>
             </div>
 
