@@ -63,10 +63,10 @@ describe("melyik gomb látszik", () => {
     vi.resetModules()
   })
 
-  it("élesen addig egyik sem, amíg a beállításuk nincs kész; a teszten mindkettő", async () => {
+  it("élesen csak a Google, amíg a Facebook beállítása nincs kész; a teszten mindkettő", async () => {
     vi.resetModules()
     vi.stubEnv("NEXT_PUBLIC_VERCEL_ENV", "production")
-    expect((await import("@/lib/social-login")).SOCIAL_PROVIDERS).toEqual([])
+    expect((await import("@/lib/social-login")).SOCIAL_PROVIDERS).toEqual(["google"])
     vi.resetModules()
     vi.stubEnv("NEXT_PUBLIC_VERCEL_ENV", "preview")
     expect((await import("@/lib/social-login")).SOCIAL_PROVIDERS).toEqual(["google", "facebook"])

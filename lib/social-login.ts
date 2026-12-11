@@ -6,9 +6,9 @@ export type SocialProvider = "google" | "facebook"
 export const PROVIDER_NAMES: Record<SocialProvider, string> = { google: "Google", facebook: "Facebook" }
 
 // Melyik közösségi belépés látszik. A teszten mindkettő. Élesen csak az, amelyiknek a beállítása már kész a
-// Supabase-ben és a szolgáltatónál (Google Cloud, Meta for Developers); addig a gombja nem jelenik meg.
+// Supabase-ben és a szolgáltatónál: a Google 2026. december 11. óta; a Facebook a Meta-alkalmazás élesítése után jön.
 const environment = process.env.NEXT_PUBLIC_VERCEL_ENV ?? process.env.VERCEL_ENV
-export const SOCIAL_PROVIDERS: SocialProvider[] = environment === "production" ? [] : ["google", "facebook"]
+export const SOCIAL_PROVIDERS: SocialProvider[] = environment === "production" ? ["google"] : ["google", "facebook"]
 
 export function isSocialProvider(value: unknown): value is SocialProvider {
   return value === "google" || value === "facebook"
