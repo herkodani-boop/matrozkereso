@@ -143,8 +143,7 @@ A kezdőlap három változatban jelenik meg:
 - Megadható:
   - cím
   - helyszín
-  - kezdő dátum
-  - végdátum vagy egynapos esemény
+  - kezdő nap; egy eseményre alapból egynapos, a „Többnapos esemény” jelölő hozza elő az utolsó napot (szezonnál a szezon vége mindig kötelező)
   - elköteleződés típusa
   - kit keres: „Segítő kezeket” (bárki jöhet) vagy „Konkrét posztokra”
     - posztok: Segítő legénység, Kormányos, Taktikus/navigátor, Nagyvitorla-kezelő, Orrvitorla-kezelő, Árbocnál, Orrban, plusz szabadon beírt egyéb poszt

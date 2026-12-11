@@ -187,7 +187,8 @@ export function AuthGateModal({
   const [listingLocation, setListingLocation] = useState("")
   const [listingStartDate, setListingStartDate] = useState("")
   const [listingEndDate, setListingEndDate] = useState("")
-  const [listingOneDay, setListingOneDay] = useState(false)
+  // Egy eseményre alapból egynapos; a „Többnapos esemény” jelölő hozza elő az utolsó napot (mint az eseményablakban).
+  const [listingOneDay, setListingOneDay] = useState(true)
   const [published, setPublished] = useState<SharedListing | null>(null)
   const [loading, setLoading] = useState(false)
   const [resetEmailSent, setResetEmailSent] = useState(false)
@@ -252,7 +253,7 @@ export function AuthGateModal({
     setListingLocation("")
     setListingStartDate("")
     setListingEndDate("")
-    setListingOneDay(false)
+    setListingOneDay(true)
     setListingCommitment("egy-verseny")
     setListingMode("segito")
     setListingPosts([])
@@ -523,25 +524,22 @@ export function AuthGateModal({
       newErrors.location = "Helyszín megadása kötelező."
     }
 
+    const season = listingCommitment === "szezon"
     if (!listingStartDate) {
-      newErrors.startDate = listingCommitment === "szezon" ? "Szezon kezdő dátuma kötelező." : "Kezdő dátum megadása kötelező."
+      newErrors.startDate = season ? "Szezon kezdő dátuma kötelező." : "Kezdő nap megadása kötelező."
     } else if (listingStartDate < getTomorrowDateInputValue()) {
-      newErrors.startDate = "A kezdő dátum nem lehet mai vagy múltbeli."
+      newErrors.startDate = season ? "A szezon kezdete nem lehet mai vagy múltbeli." : "A kezdő nap nem lehet mai vagy múltbeli."
     }
 
-    if (!listingOneDay && !listingEndDate) {
-      newErrors.endDate =
-        listingCommitment === "szezon"
-          ? "Szezon záró dátuma megadása kötelező."
-          : "Végdátum megadása kötelező, vagy jelöld be az 1 napos eseményt."
-    }
-
-    if (listingEndDate && listingStartDate && listingEndDate < listingStartDate) {
-      newErrors.endDate = "A végdátumnak nem lehet korábbi a kezdő dátumnál."
-    }
-
-    if (listingEndDate && listingEndDate < getTomorrowDateInputValue()) {
-      newErrors.endDate = "A végdátum nem lehet mai vagy múltbeli."
+    // Egynapos eseménynél nincs utolsó nap, a rejtett mezőt nem ellenőrizzük.
+    if (!listingOneDay) {
+      if (!listingEndDate) {
+        newErrors.endDate = season ? "Szezon záró dátuma megadása kötelező." : "Többnapos eseménynél az utolsó nap is kötelező."
+      } else if (listingEndDate < getTomorrowDateInputValue()) {
+        newErrors.endDate = season ? "A szezon vége nem lehet mai vagy múltbeli." : "Az utolsó nap nem lehet mai vagy múltbeli."
+      } else if (listingStartDate && listingEndDate < listingStartDate) {
+        newErrors.endDate = season ? "A szezon vége nem lehet korábbi a kezdeténél." : "Az utolsó nap nem lehet korábbi a kezdő napnál."
+      }
     }
 
     if (listingPositions.length === 0) {
@@ -1340,7 +1338,9 @@ export function AuthGateModal({
                             disabled={disabled}
                             onClick={() => {
                               setListingCommitment(option.value)
+                              // A szezonnak mindig van vége; visszaváltva, ha nincs megadott utolsó nap, újra egynapos.
                               if (option.value === "szezon") setListingOneDay(false)
+                              else if (!listingEndDate) setListingOneDay(true)
                             }}
                             className={`h-10 min-w-0 flex-1 rounded-lg text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50 sm:text-[15px] ${
                               active ? "bg-card text-brand-ink shadow-sm" : "text-muted-foreground hover:text-foreground"
@@ -1388,7 +1388,7 @@ export function AuthGateModal({
 
                     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                       <div className="flex flex-col gap-1.5">
-                        <Label htmlFor="listing-start-date">{listingCommitment === "szezon" ? "Szezon kezdete" : "Kezdete"}</Label>
+                        <Label htmlFor="listing-start-date">{listingCommitment === "szezon" ? "Szezon kezdete" : "Kezdő nap"}</Label>
                         <DatePicker
                           id="listing-start-date"
                           min={getTomorrowDateInputValue()}
@@ -1400,11 +1400,30 @@ export function AuthGateModal({
                           aria-invalid={!!listingErrors.startDate}
                         />
                         {listingErrors.startDate ? <p className="text-sm text-destructive" role="alert">{listingErrors.startDate}</p> : null}
+                        {listingCommitment === "egy-verseny" ? (
+                          <label htmlFor="listing-multi-day" className="flex min-h-11 w-fit cursor-pointer items-center gap-2.5 text-sm font-medium text-foreground">
+                            <input
+                              id="listing-multi-day"
+                              type="checkbox"
+                              checked={!listingOneDay}
+                              onChange={(e) => {
+                                setListingOneDay(!e.target.checked)
+                                if (!e.target.checked) {
+                                  setListingEndDate("")
+                                  setListingErrors((prev) => ({ ...prev, endDate: undefined }))
+                                }
+                              }}
+                              className="h-4 w-4 rounded border-border accent-accent"
+                            />
+                            Többnapos esemény
+                          </label>
+                        ) : null}
                       </div>
 
+                      {/* Telefonon a kezdő nap és a jelölő alatt, gépen a kezdő nap mellett. */}
                       {listingOneDay ? null : (
                         <div className="flex flex-col gap-1.5">
-                          <Label htmlFor="listing-end-date">{listingCommitment === "szezon" ? "Szezon vége" : "Vége"}</Label>
+                          <Label htmlFor="listing-end-date">{listingCommitment === "szezon" ? "Szezon vége" : "Utolsó nap"}</Label>
                           <DatePicker
                             id="listing-end-date"
                             min={listingStartDate > getTomorrowDateInputValue() ? listingStartDate : getTomorrowDateInputValue()}
@@ -1419,19 +1438,6 @@ export function AuthGateModal({
                         </div>
                       )}
                     </div>
-
-                    {listingCommitment === "egy-verseny" ? (
-                      <label htmlFor="listing-one-day" className="flex min-h-11 w-fit cursor-pointer items-center gap-2.5 text-sm font-medium text-foreground">
-                        <input
-                          id="listing-one-day"
-                          type="checkbox"
-                          checked={listingOneDay}
-                          onChange={(e) => setListingOneDay(e.target.checked)}
-                          className="h-4 w-4 rounded border-border accent-accent"
-                        />
-                        Egynapos esemény
-                      </label>
-                    ) : null}
                   </>
                 )}
               </section>

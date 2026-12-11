@@ -69,6 +69,53 @@ describe("regisztráció", () => {
   })
 })
 
+describe("hirdetésfeladás: a napok", () => {
+  const openListingForm = () => render(<AuthGateModal open onOpenChange={vi.fn()} mode="skipper" initialView="listing" />)
+  const submit = () => fireEvent.click(screen.getByRole("button", { name: "Tovább az előnézethez" }))
+
+  it("egy eseményre alapból egynapos: üresen sem kéri az utolsó napot", () => {
+    openListingForm()
+    expect(screen.getByLabelText("Többnapos esemény")).not.toBeChecked()
+    expect(screen.queryByLabelText("Utolsó nap")).toBeNull()
+
+    submit()
+    expect(screen.getByText("Kezdő nap megadása kötelező.")).toBeInTheDocument()
+    expect(screen.queryByText(/utolsó nap/i)).toBeNull()
+  })
+
+  it("a „Többnapos esemény” hozza elő az utolsó napot, és akkor kötelező", () => {
+    openListingForm()
+    fireEvent.click(screen.getByLabelText("Többnapos esemény"))
+    expect(screen.getByLabelText("Utolsó nap")).toBeInTheDocument()
+
+    submit()
+    expect(screen.getByText("Többnapos eseménynél az utolsó nap is kötelező.")).toBeInTheDocument()
+  })
+
+  it("visszakapcsolva törli az utolsó napot, a rejtett mezőt nem ellenőrzi", () => {
+    openListingForm()
+    fireEvent.click(screen.getByLabelText("Többnapos esemény"))
+    fireEvent.change(screen.getByLabelText("Utolsó nap"), { target: { value: "2020-01-01" } })
+    fireEvent.click(screen.getByLabelText("Többnapos esemény"))
+
+    submit()
+    expect(screen.queryByText(/utolsó nap/i)).toBeNull()
+    fireEvent.click(screen.getByLabelText("Többnapos esemény"))
+    expect(screen.getByLabelText("Utolsó nap")).toHaveValue("")
+  })
+
+  it("szezonra mindig kell vége, jelölő nélkül; visszaváltva újra egynapos", () => {
+    openListingForm()
+    fireEvent.click(screen.getByRole("radio", { name: "Egész szezonra" }))
+    expect(screen.queryByLabelText("Többnapos esemény")).toBeNull()
+    expect(screen.getByLabelText("Szezon vége")).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole("radio", { name: "Egy eseményre" }))
+    expect(screen.getByLabelText("Többnapos esemény")).not.toBeChecked()
+    expect(screen.queryByLabelText("Utolsó nap")).toBeNull()
+  })
+})
+
 describe("bejelentkezés", () => {
   it("létrehozza a hiányzó profilt, de a meglévőt nem írja felül", async () => {
     signInWithPassword.mockResolvedValue({
