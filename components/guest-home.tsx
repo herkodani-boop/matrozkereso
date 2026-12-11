@@ -29,7 +29,7 @@ function CaptainShowcase({ onStart }: { onStart: () => void }) {
     <section id="csapat" aria-labelledby="guest-showcase" className="flex scroll-mt-24 flex-wrap items-center gap-10 rounded-3xl border border-border bg-card p-6 sm:p-10 lg:gap-12 lg:p-12">
       <div className="flex min-w-0 flex-[1_1_380px] flex-col gap-6">
         <div>
-          <p className="text-[13px] font-bold uppercase tracking-wider text-[#2b7189] dark:text-brand-teal">Kapitányoknak</p>
+          <p className="text-[13px] font-bold uppercase tracking-wider text-brand-teal-strong dark:text-brand-teal">Kapitányoknak</p>
           <h2 id="guest-showcase" className="mt-2 text-[28px] font-bold leading-tight tracking-tight sm:text-[34px]">Így látod a csapatodat</h2>
           <p className="mt-2.5 text-[17px] text-muted-foreground">Nem csak toborzásra való. A meglévő legénységeddel is itt szervezitek az alkalmakat.</p>
         </div>
@@ -192,7 +192,7 @@ export function GuestHome({ listings }: { listings?: OpenListing[] }) {
 
         <section id="hogyan-mukodik" aria-labelledby="guest-how" className="flex flex-col gap-4">
           <div>
-            <p className="text-[13px] font-bold uppercase tracking-wider text-[#2b7189] dark:text-brand-teal">Vitorlázóknak</p>
+            <p className="text-[13px] font-bold uppercase tracking-wider text-brand-teal-strong dark:text-brand-teal">Vitorlázóknak</p>
             <h2 id="guest-how" className="mt-1 text-2xl font-bold tracking-tight">Így jutsz fel egy hajóra</h2>
           </div>
           {/* Egy kártyán belüli lépéssor: a számokat vonal köti össze, asztalon vízszintesen, mobilon függőlegesen. */}

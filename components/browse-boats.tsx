@@ -392,7 +392,7 @@ export function BoatCard({ listing, onOpen }: { listing: ListingRow; onOpen?: (p
           <Badge
             className={
               listing.commitment === "szezon"
-                ? "border-0 bg-brand-teal text-white shadow-sm"
+                ? "border-0 bg-brand-teal-strong text-white shadow-sm"
                 : "border-0 bg-brand text-white shadow-sm"
             }
           >
