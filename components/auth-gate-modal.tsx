@@ -31,6 +31,7 @@ import { ShareContent, type SharedListing } from "@/components/listing/share"
 import { ListingImageFocusPicker } from "@/components/listing-image-focus-picker"
 import { birthdateError } from "@/lib/age"
 import { isValidPhoneNumber } from "@/lib/phone"
+import { TERMS_ERROR } from "@/lib/profile-completion"
 import { SOCIAL_PROVIDERS } from "@/lib/social-login"
 import { SocialLoginButtons } from "@/components/social-login-buttons"
 import { authErrorMessage, isExistingAccount } from "@/lib/auth-messages"
@@ -429,7 +430,7 @@ export function AuthGateModal({
     else if (!isValidPhoneNumber(phone)) errors.phone = "Adj meg egy érvényes telefonszámot (7–15 számjegy)."
     const birthdateProblem = birthdateError(birthdate)
     if (birthdateProblem) errors.birthdate = birthdateProblem
-    if (!termsAccepted) errors.terms = "A regisztrációhoz meg kell erősítened, hogy elmúltál 18 éves, és el kell fogadnod az ÁSZF-et."
+    if (!termsAccepted) errors.terms = TERMS_ERROR
     if (Object.keys(errors).length > 0) {
       setAuthErrors(errors)
       return
@@ -1047,13 +1048,13 @@ export function AuthGateModal({
                     setTermsAccepted(e.target.checked)
                     clearAuthError("terms")
                   }}
-                  aria-label="Kijelentem, hogy elmúltam 18 éves, az Általános Szerződési Feltételeket elolvastam és elfogadom, és az Adatkezelési Tájékoztatót megismertem."
+                  aria-label="Az Általános Szerződési Feltételeket elolvastam és elfogadom, és az Adatkezelési Tájékoztatót megismertem."
                   aria-invalid={!!authErrors.terms}
                   className={`mt-1 h-4 w-4 shrink-0 accent-accent ${authErrors.terms ? "outline outline-2 outline-destructive" : ""}`}
                 />
                 <p className="leading-relaxed">
                   <label htmlFor="reg-terms" className="inline cursor-pointer font-normal">
-                    Kijelentem, hogy elmúltam 18 éves, az{" "}
+                    Az{" "}
                   </label>
                   <a
                     href="/aszf"

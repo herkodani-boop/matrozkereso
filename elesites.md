@@ -51,7 +51,7 @@ Ha valamelyik szakasz csúszik, a nyílt indulás (6.) tolódik, a próbaüzem n
 | Hogyan működjön a meghívó link? | A kapitány bemásolja a csapat csoportjába, és a belépőket egy koppintással jóváhagyja. |
 | Legyen „Találkozó” időpont? | Igen, nem kötelező mezőként. |
 | Legyen „Talán” válasz? | Nem. A kapitánynak az igen vagy nem segít; ha a próbaüzemben hiányzik, pótoljuk. |
-| 18 év alatti születési dátum? | A regisztráció nem engedi tovább, mert a dátumot úgyis bekérjük. |
+| 18 év alatti születési dátum? | December 11-én a döntésed: nincs korhatár, és az űrlapok nem is említik. Az ÁSZF és az adatkezelési tájékoztató szerint 18 év alatt a szülő vagy más törvényes képviselő beleegyezésével (a jogász még nem nézte). |
 | Fizetős csomagok? | A próbaüzem végéig ingyenes marad minden (9.). |
 
 ## 4. Feladatok
@@ -66,7 +66,7 @@ Minden pont Claude feladata, ha nincs más jelölve.
 - [x] **Lemondás:** az elfogadott jelentkező a „Mégsem tudok menni” gombbal lemondhatja. Lekerül az eseményről, és a kapitány levelet kap.
 - [x] **Csapatba vétel beleegyezéssel:** az elfogadott jelentkező és a korábbi tag is meghívót kap.
 - [x] **Megerősítő és jelszó-visszaállító levél:** a link bármelyik eszközön működik. Korábban hibát adott annak, aki gépen regisztrált, de telefonon nyitotta meg a levelet.
-- [x] **Regisztráció:** foglalt e-mail-cím jelzése, magyar hibaüzenetek, 18 év alatti születési dátum elutasítása, profilkép nélkül.
+- [x] **Regisztráció:** foglalt e-mail-cím jelzése, magyar hibaüzenetek, profilkép nélkül. (A 18 éves korhatár december 11-én kikerült.)
 - [x] **Fióktörlés:** a korábbi képek, a visszajelzések és a függő meghívók is törlődnek.
 - [x] **Levelek:** napi keret fiókonként; új meghívó levél, szövegként is linkkel; a vendég nem látja a csapat címeit.
 - [x] **Next.js 16.5.1** és a többi csomag, biztonsági fejlécek.

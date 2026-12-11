@@ -41,8 +41,8 @@ export default function PrivacyNoticePage() {
 
           <Section title="2. Kik használhatják a Platformot">
             <p>
-              A Platformot csak 18. életévüket betöltött személyek használhatják. Ha kiderül, hogy egy fiókot kiskorú
-              hozott létre, a fiókot és az adatait töröljük.
+              A Platformnak nincs korhatára. 18 év alatti felhasználó a szülője vagy más törvényes képviselője
+              beleegyezésével regisztrálhat és használhatja a Platformot.
             </p>
           </Section>
 

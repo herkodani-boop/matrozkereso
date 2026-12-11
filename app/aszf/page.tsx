@@ -66,8 +66,8 @@ export default function AszfPage() {
 
           <Section title="4. Regisztráció és fiók">
             <p>
-              A Platformot csak 18. életévét betöltött személy használhatja. A regisztrációval a Felhasználó kijelenti, hogy
-              elmúlt 18 éves.
+              A Platformnak nincs korhatára. A 18. életévét be nem töltött Felhasználó a Platformot a szülője vagy más
+              törvényes képviselője beleegyezésével használhatja.
             </p>
             <p>A Felhasználó köteles valós adatokat megadni és azokat naprakészen tartani. Egy személy egy fiókot használhat.</p>
             <p>A fiókhoz tartozó hozzáférési adatok titokban tartásáért a Felhasználó felel.</p>

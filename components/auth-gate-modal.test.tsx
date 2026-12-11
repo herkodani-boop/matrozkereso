@@ -47,10 +47,11 @@ beforeEach(() => {
 })
 
 describe("regisztráció", () => {
-  it("18 év alatt nem enged regisztrálni", () => {
-    fillRegistration(`${new Date().getFullYear() - 10}-01-01`)
-    expect(screen.getByText(/csak 18 év felettiek/)).toBeInTheDocument()
-    expect(signUp).not.toHaveBeenCalled()
+  it("korhatár nincs: 18 év alatt is enged regisztrálni, és az űrlap nem is említi", async () => {
+    signUp.mockResolvedValue({ data: { user: { id: "u1", identities: [{ id: "i1" }], email_confirmed_at: null }, session: null }, error: null })
+    fillRegistration(`${new Date().getFullYear() - 15}-01-01`)
+    await waitFor(() => expect(signUp).toHaveBeenCalledTimes(1))
+    expect(screen.queryByText(/18 év/)).not.toBeInTheDocument()
   })
 
   it("foglalt e-mail-címnél szól, és nem ígér levelet", async () => {

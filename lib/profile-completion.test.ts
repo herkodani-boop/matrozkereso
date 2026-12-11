@@ -22,9 +22,9 @@ describe("validateCompletion", () => {
     expect(errors.terms).toBe(TERMS_ERROR)
   })
 
-  it("18 év alatt nem enged tovább, és a hibás telefonszámot is jelzi", () => {
+  it("korhatár nincs, a hibás telefonszámot viszont jelzi", () => {
     const errors = validateCompletion({ fullName: "Szabó Anna", phone: "12", birthdate: child, level: "kezdo", skipper: false, terms: true })
-    expect(errors.birthdate).toBe("A Matrózkeresőt csak 18 év felettiek használhatják.")
+    expect(errors.birthdate).toBeUndefined()
     expect(errors.phone).toBe("Adj meg egy érvényes telefonszámot (7–15 számjegy).")
   })
 

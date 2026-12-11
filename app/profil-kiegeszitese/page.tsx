@@ -195,11 +195,7 @@ function CompleteProfile() {
                 }}
                 aria-invalid={!!errors.birthdate}
               />
-              {errors.birthdate ? (
-                <p className="text-sm text-destructive" role="alert">{errors.birthdate}</p>
-              ) : (
-                <p className="text-sm text-muted-foreground">Csak 18 év felett lehet regisztrálni.</p>
-              )}
+              {errors.birthdate ? <p className="text-sm text-destructive" role="alert">{errors.birthdate}</p> : null}
             </div>
 
             {skipper ? null : (
@@ -248,7 +244,7 @@ function CompleteProfile() {
                 className={`mt-0.5 h-5 w-5 shrink-0 accent-brand-ink ${errors.terms ? "outline outline-2 outline-destructive" : ""}`}
               />
               <label htmlFor="complete-terms">
-                Kijelentem, hogy elmúltam 18 éves, az{" "}
+                Az{" "}
                 <Link href="/aszf" target="_blank" rel="noopener" className="font-medium text-brand-ink underline underline-offset-2">
                   Általános Szerződési Feltételeket
                 </Link>{" "}

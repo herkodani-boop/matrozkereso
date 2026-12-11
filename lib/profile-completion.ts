@@ -2,13 +2,13 @@ import { birthdateError } from "@/lib/age"
 import { isValidPhoneNumber, PHONE_ERROR } from "@/lib/phone"
 
 // A Google- vagy Facebook-belépés után bekért adatok. Ugyanazok, mint az e-mail-címes regisztrációnál; a böngésző
-// és a szerver is ezzel ellenőriz, hogy a 18 éves korhatárt ne lehessen megkerülni.
+// és a szerver is ezzel ellenőriz, hogy a kötelező adatok és az ÁSZF elfogadása ne maradhasson ki.
 export const LEVELS = ["kezdo", "halado", "profi"] as const
 export type Level = (typeof LEVELS)[number]
 
 export const LEVEL_LABELS: Record<Level, string> = { kezdo: "Kezdő", halado: "Haladó", profi: "Profi - Versenyző" }
 
-export const TERMS_ERROR = "A regisztrációhoz meg kell erősítened, hogy elmúltál 18 éves, és el kell fogadnod az ÁSZF-et."
+export const TERMS_ERROR = "A regisztrációhoz el kell fogadnod az ÁSZF-et."
 
 const MAX_NAME_LENGTH = 120
 

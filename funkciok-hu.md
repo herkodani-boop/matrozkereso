@@ -61,7 +61,7 @@ A kezdőlap három változatban jelenik meg:
 ## Bejelentkezés és regisztráció
 
 - Email és jelszavas bejelentkezés.
-- Regisztráció új felhasználóknak; csak 18 év felett. A jelölőnégyzettel a felhasználó kijelenti, hogy elmúlt 18 éves, elfogadja az ÁSZF-et, és megismerte az adatkezelési tájékoztatót. 18 év alatti születési dátummal nem lehet továbblépni.
+- Regisztráció új felhasználóknak, korhatár nélkül (18 év alatt az ÁSZF szerint a szülő beleegyezésével). A jelölőnégyzettel a felhasználó elfogadja az ÁSZF-et, és kijelenti, hogy megismerte az adatkezelési tájékoztatót. Google- vagy Facebook-fiókkal is lehet regisztrálni; ilyenkor a hiányzó adatokat a Profil kiegészítése oldal kéri be.
 - Megerősítő levél: a benne lévő link bármelyik eszközön működik. A profil a megerősítéskor vagy az első belépéskor jön létre a regisztrációs adatokból; a meglévőt nem írja felül.
 - Foglalt e-mail-címnél külön üzenet; a hibaüzenetek magyarul jelennek meg (`lib/auth-messages.ts`).
 - A megerősítő és a jelszó-visszaállító levél sablonja a `supabase/templates` mappában van; mindkét Supabase projektben ezeket kell beállítani.
@@ -226,7 +226,7 @@ A kezdőlap három változatban jelenik meg:
 
 ## Jogi és tájékoztató oldalak
 
-- Külön ÁSZF oldal (18 éves korhatár, csapatok szabályai, biztonság a vízen és felelősség, bejelentés és moderálás, panaszkezelés).
+- Külön ÁSZF oldal (18 év alatt szülői beleegyezés, csapatok szabályai, biztonság a vízen és felelősség, bejelentés és moderálás, panaszkezelés).
 - Külön Adatkezelési Tájékoztató oldal (milyen adatot kezelünk, ki mit lát, jogalapok, megőrzés, adatfeldolgozók, sütik, jogok).
 - Külön Súgó oldal: kezdő lépések kapitánynak és matróznak, utána kérdések témák szerint (csapat, események, hirdetés, levelek és fiók).
 
