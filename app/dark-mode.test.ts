@@ -18,7 +18,8 @@ function problemIn(classes: string) {
   if (ALLOWED.some((allowed) => classes.includes(allowed))) return null
   // Fehér gombon vagy címkén (bg-white, bg-white/90) a kék szöveg sötétben is jó.
   if (BRAND_TEXT.test(classes) && !classes.includes("bg-white")) return "text-brand sötét alapon"
-  if (WHITE_SURFACE.test(classes) && !BRAND_TEXT.test(classes)) return "fehér felület"
+  // Fehér felület csak saját sötét párral maradhat (például a Google-gomb, amelynek színét a Google írja elő).
+  if (WHITE_SURFACE.test(classes) && !BRAND_TEXT.test(classes) && !/(?<![\w-])dark:bg-/.test(classes)) return "fehér felület"
   if ((LIGHT_SURFACE.test(classes) || DARK_TEXT.test(classes)) && !classes.includes("dark:")) return "világos szín dark: pár nélkül"
   return null
 }

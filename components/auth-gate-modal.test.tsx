@@ -1,16 +1,17 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
-const { signUp, signInWithPassword, upsert, push } = vi.hoisted(() => ({
+const { signUp, signInWithPassword, signInWithOAuth, upsert, push } = vi.hoisted(() => ({
   signUp: vi.fn(),
   signInWithPassword: vi.fn(),
+  signInWithOAuth: vi.fn(),
   upsert: vi.fn(),
   push: vi.fn(),
 }))
 
 vi.mock("@/lib/supabase", () => ({
   supabase: {
-    auth: { signUp, signInWithPassword, signOut: vi.fn(), getSession: vi.fn().mockResolvedValue({ data: { session: null } }) },
+    auth: { signUp, signInWithPassword, signInWithOAuth, signOut: vi.fn(), getSession: vi.fn().mockResolvedValue({ data: { session: null } }) },
     from: () => ({ upsert }),
   },
 }))
@@ -89,5 +90,50 @@ describe("bejelentkezés", () => {
     fireEvent.change(screen.getByLabelText("Jelszó"), { target: { value: "rossz" } })
     fireEvent.click(screen.getByRole("button", { name: "Bejelentkezés" }))
     expect(await screen.findByText("Hibás e-mail-cím vagy jelszó.")).toBeInTheDocument()
+  })
+})
+
+describe("belépés Google-lel és Facebookkal", () => {
+  beforeEach(() => {
+    window.localStorage.clear()
+    signInWithOAuth.mockResolvedValue({ data: {}, error: null })
+  })
+
+  it("a jelentkezés közben megnyitott ablakból a hirdetéshez tér vissza, és a megírt jelentkezést megőrzi", async () => {
+    render(<AuthGateModal open onOpenChange={vi.fn()} initialView="login" application={{ listingId: "hirdetes-1", message: "Szia!" }} />)
+    fireEvent.click(screen.getByRole("button", { name: "Folytatás Google-fiókkal" }))
+    await waitFor(() => expect(signInWithOAuth).toHaveBeenCalledTimes(1))
+    const [{ provider, options }] = signInWithOAuth.mock.calls[0]
+    expect(provider).toBe("google")
+    expect(options.queryParams).toEqual({ prompt: "select_account" })
+    const redirect = new URL(options.redirectTo)
+    expect(redirect.pathname).toBe("/auth/callback")
+    expect(redirect.searchParams.get("next")).toBe("/hirdetes/hirdetes-1")
+    expect(JSON.parse(window.localStorage.getItem("matrozkereso:kozossegi-belepes") ?? "{}")).toMatchObject({
+      provider: "google",
+      application: { listingId: "hirdetes-1", message: "Szia!" },
+      skipper: false,
+    })
+  })
+
+  it("a regisztrációnál is ott van mindkét gomb, a Facebook nem kér fiókválasztást", async () => {
+    render(<AuthGateModal open onOpenChange={vi.fn()} initialView="register" />)
+    fireEvent.click(screen.getByRole("button", { name: "Folytatás Facebookkal" }))
+    await waitFor(() => expect(signInWithOAuth).toHaveBeenCalledTimes(1))
+    expect(signInWithOAuth.mock.calls[0][0].provider).toBe("facebook")
+    expect(signInWithOAuth.mock.calls[0][0].options.queryParams).toBeUndefined()
+  })
+
+  it("e-mailes csapatmeghívónál nincs ilyen gomb: a meghívó a meghívott címre szól", () => {
+    render(<AuthGateModal open onOpenChange={vi.fn()} initialView="login" teamInvite inviteEmail="tag@example.hu" />)
+    expect(screen.queryByRole("button", { name: "Folytatás Google-fiókkal" })).not.toBeInTheDocument()
+  })
+
+  it("ha nem indul el, szól, és újra lehet próbálni", async () => {
+    signInWithOAuth.mockResolvedValue({ data: {}, error: new Error("provider is not enabled") })
+    render(<AuthGateModal open onOpenChange={vi.fn()} initialView="login" />)
+    fireEvent.click(screen.getByRole("button", { name: "Folytatás Google-fiókkal" }))
+    expect(await screen.findByText(/nem sikerült elindítani/)).toBeInTheDocument()
+    expect(screen.getByRole("button", { name: "Folytatás Google-fiókkal" })).toBeEnabled()
   })
 })

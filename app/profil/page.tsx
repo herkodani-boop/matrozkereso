@@ -18,6 +18,8 @@ import { MailPreferences } from "@/components/mail-preferences"
 import { birthdateError } from "@/lib/age"
 import { authErrorMessage } from "@/lib/auth-messages"
 import { optimizeAvatarImage } from "@/lib/avatar-image-optimization"
+import { isSocialProvider, PROVIDER_NAMES } from "@/lib/social-login"
+import { FacebookLogo, GoogleLogo } from "@/components/social-login-buttons"
 
 type ProfileRow = {
   full_name: string
@@ -63,6 +65,10 @@ function avatarStoragePath(publicUrl: string | null | undefined) {
 export default function ProfilPage() {
   const router = useRouter()
   const { status: authStatus, user: authUser } = useAuth()
+  // Akinek csak Google- vagy Facebook-belépése van (jelszava még nincs), annak itt állítható be jelszó.
+  const accountProvider = authUser?.app_metadata?.provider
+  const socialProvider =
+    isSocialProvider(accountProvider) && !authUser?.identities?.some((identity) => identity.provider === "email") ? accountProvider : null
 
   const [userId, setUserId] = useState<string | null>(null)
   const [email, setEmail] = useState("")
@@ -566,8 +572,24 @@ export default function ProfilPage() {
 
       <section className="mt-6 rounded-2xl border border-border bg-card p-6 shadow-sm sm:p-8">
         <header className="mb-4">
-          <h2 className="text-lg font-semibold text-foreground">Jelszó módosítása</h2>
-          <p className="mt-1 text-sm text-muted-foreground">Állíts be új jelszót a fiókodhoz.</p>
+          {socialProvider ? (
+            <>
+              <h2 className="text-lg font-semibold text-foreground">Belépés és jelszó</h2>
+              <p className="mt-3 flex items-center gap-2.5 text-sm">
+                {socialProvider === "facebook" ? <FacebookLogo className="h-5 w-5 text-[#0866ff]" /> : <GoogleLogo className="h-5 w-5" />}
+                <span>
+                  <span className="font-semibold">{PROVIDER_NAMES[socialProvider]}-fiókkal lépsz be</span>
+                  {authUser?.email ? <span className="text-muted-foreground"> · {authUser.email}</span> : null}
+                </span>
+              </p>
+              <p className="mt-2 text-sm text-muted-foreground">Jelszót is beállíthatsz, ha e-mail-címmel és jelszóval is be szeretnél lépni.</p>
+            </>
+          ) : (
+            <>
+              <h2 className="text-lg font-semibold text-foreground">Jelszó módosítása</h2>
+              <p className="mt-1 text-sm text-muted-foreground">Állíts be új jelszót a fiókodhoz.</p>
+            </>
+          )}
         </header>
 
         <form noValidate onSubmit={handlePasswordUpdate} className="flex flex-col gap-4">
@@ -622,7 +644,7 @@ export default function ProfilPage() {
             className="h-11 w-full bg-accent! text-accent-foreground! hover:bg-accent/90! sm:w-fit"
           >
             <KeyRound className="h-4 w-4" aria-hidden="true" />
-            {passwordSaving ? "Jelszó mentése..." : "Jelszó frissítése"}
+            {passwordSaving ? "Jelszó mentése..." : socialProvider ? "Jelszó beállítása" : "Jelszó frissítése"}
           </Button>
           {passwordErrors.submit ? <p className="text-sm text-destructive" role="alert">{passwordErrors.submit}</p> : null}
         </form>

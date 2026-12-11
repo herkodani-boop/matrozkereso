@@ -1,5 +1,30 @@
+import type { SupabaseClient, User } from "@supabase/supabase-js"
 import { Resend } from "resend"
 import { escapeHtml, getAppBaseUrl, getReplyToEmail } from "@/lib/email-html"
+
+// Üdvözlő levél a regisztráció után, fiókonként egyszer: a küldés idejét a fiók app_metadata mezője őrzi,
+// amelyet csak a szerver írhat. Az e-mail-címes regisztráció a megerősítés után, a Google- vagy Facebook-belépés
+// a profil kiegészítése után kéri.
+export async function sendWelcomeOnce(
+  adminClient: SupabaseClient,
+  user: Pick<User, "id" | "email" | "app_metadata" | "user_metadata">,
+  fullName?: string,
+): Promise<{ ok: boolean; emailSent: boolean }> {
+  if (!user.email) return { ok: false, emailSent: false }
+  if (user.app_metadata?.welcome_sent_at) return { ok: true, emailSent: false }
+
+  const { error } = await adminClient.auth.admin.updateUserById(user.id, {
+    app_metadata: { welcome_sent_at: new Date().toISOString() },
+  })
+  if (error) {
+    console.error("Üdvözlő levél megjelölési hiba:", error)
+    return { ok: false, emailSent: false }
+  }
+
+  const name = (fullName ?? (typeof user.user_metadata?.full_name === "string" ? user.user_metadata.full_name : "")).trim()
+  const emailSent = await sendWelcomeEmail({ email: user.email, fullName: name || user.email.split("@")[0] })
+  return { ok: true, emailSent }
+}
 
 export async function sendWelcomeEmail({
   email,

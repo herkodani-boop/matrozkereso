@@ -3,6 +3,7 @@ import { Geist, Geist_Mono } from 'next/font/google'
 import './globals.css'
 import { AuthProvider } from '@/components/auth-provider'
 import { ErrorReporter } from '@/components/error-reporter'
+import { ProfileCompletionGate } from '@/components/profile-completion-gate'
 import { SiteAnalytics } from '@/components/site-analytics'
 import { SiteNavbar } from '@/components/site-navbar'
 import { getAppBaseUrl } from '@/lib/email-html'
@@ -79,6 +80,7 @@ export default function RootLayout({
       <body className="font-sans antialiased">
         <AuthProvider>
           <SiteNavbar />
+          <ProfileCompletionGate />
           {children}
         </AuthProvider>
         {process.env.NODE_ENV === 'production' && <SiteAnalytics />}

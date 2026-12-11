@@ -53,6 +53,12 @@ export default function PrivacyNoticePage() {
                 tapasztalati szint, profilkép.
               </li>
               <li>
+                Ha Google- vagy Facebook-fiókkal lépsz be: a szolgáltatótól a nevedet, az e-mail-címedet és a profilképedet
+                kapjuk meg, a jelszavadat nem. Mást nem kérünk le (például ismerősöket vagy bejegyzéseket), és a nevedben
+                semmit nem teszünk közzé. A profilképet a saját tárolónkba másoljuk. A telefonszámodat, a születési dátumodat
+                és a tapasztalati szintedet ilyenkor a belépés után kérjük be.
+              </li>
+              <li>
                 Hajó és szervezés: a hajó neve, típusa, kikötője, fényképe és létszáma; az események (cím, típus, időpont,
                 találkozó, helyszín, kapitányi megjegyzés); a hirdetések (cím, helyszín, időpont, keresett posztok és létszám,
                 kapitányi megjegyzés).
@@ -198,6 +204,11 @@ export default function PrivacyNoticePage() {
               <li>Resend Inc. (resend.com): rendszerlevelek küldése (például regisztráció, jelentkezés, csapatmeghívó, a csapatod eseményei).</li>
             </ul>
             <p>
+              A Google- vagy Facebook-belépést a Google Ireland Limited, illetve a Meta Platforms Ireland Limited végzi, a saját
+              adatkezelési tájékoztatója szerint; ők nem a megbízásunkból kezelik az adataidat. A Matrózkereső hozzáférését a
+              Google- vagy Facebook-fiókod beállításaiban bármikor visszavonhatod.
+            </p>
+            <p>
               Ezek a szolgáltatók az Európai Unión kívül, az Egyesült Államokban is kezelhetnek adatot. Ilyenkor az
               adattovábbítás megfelelő garanciák mellett történik, például az Európai Bizottság általános szerződési
               feltételei vagy az EU–USA adatvédelmi keretrendszer alapján.
@@ -231,7 +242,12 @@ export default function PrivacyNoticePage() {
             <ul className="list-disc space-y-1 pl-6">
               <li>Hozzáférés: tájékoztatást kérhetsz arról, milyen adatot kezelünk rólad.</li>
               <li>Helyesbítés: az adataidat a Profilom oldalon magad is javíthatod.</li>
-              <li>Törlés: a fiókodat a Profilom oldalon magad is törölheted.</li>
+              <li id="adatok-torlese" className="scroll-mt-24">
+                Törlés: a fiókodat a Profilom oldal alján, a Fiók törlése gombbal magad is törölheted; ezzel a profilod, a
+                hajód, az eseményeid, a jelentkezéseid és a képeid is törlődnek. Ha Google- vagy Facebook-fiókkal
+                regisztráltál, a hozzáférést a fiókod beállításaiban is visszavonhatod. Ha nem tudsz belépni, írj a
+                matrozkereso@gmail.com címre, és töröljük helyetted.
+              </li>
               <li>Korlátozás és tiltakozás: kérheted az adatkezelés korlátozását, és tiltakozhatsz a jogos érdeken alapuló adatkezelés ellen.</li>
               <li>Adathordozhatóság: kérheted az általad megadott adatok géppel olvasható formában történő kiadását.</li>
             </ul>

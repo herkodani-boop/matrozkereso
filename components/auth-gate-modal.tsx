@@ -30,6 +30,9 @@ import { CrewCountStepper, MaxApplicantsPicker, RolePicker } from "@/components/
 import { ShareContent, type SharedListing } from "@/components/listing/share"
 import { ListingImageFocusPicker } from "@/components/listing-image-focus-picker"
 import { birthdateError } from "@/lib/age"
+import { isValidPhoneNumber } from "@/lib/phone"
+import { SOCIAL_PROVIDERS } from "@/lib/social-login"
+import { SocialLoginButtons } from "@/components/social-login-buttons"
 import { authErrorMessage, isExistingAccount } from "@/lib/auth-messages"
 import { ensureProfile } from "@/lib/profile"
 import { crewRoleLabel } from "@/lib/crew-roles"
@@ -56,11 +59,6 @@ function getTomorrowDateInputValue() {
   return `${tomorrow.getFullYear()}-${month}-${day}`
 }
 
-function isValidPhoneNumber(value: string) {
-  const phone = value.trim()
-  const digitCount = phone.replace(/\D/g, "").length
-  return /^\+?[0-9\s().-]+$/.test(phone) && digitCount >= 7 && digitCount <= 15
-}
 
 type ListingMode = "segito" | "posztok"
 
@@ -209,6 +207,11 @@ export function AuthGateModal({
     level?: string
     submit?: string
   }>({})
+
+  // A Google- vagy Facebook-belépés innen tér vissza; ha nincs megadva, a mostani oldalra. E-mailes csapatmeghívónál
+  // nincs ilyen gomb: a meghívó a meghívott címre szól, más fiókkal belépve nem találna rá.
+  const socialNext = returnTo ?? (application ? `/hirdetes/${application.listingId}` : mode === "skipper" ? "/kapitany-dashboard" : undefined)
+  const showSocial = SOCIAL_PROVIDERS.length > 0 && !(teamInvite && inviteEmail)
 
   // Ide vezet vissza a megerősítő levél (supabase/templates/confirmation.html).
   function getConfirmationRedirectUrl() {
@@ -689,9 +692,13 @@ export function AuthGateModal({
                     ? "Amit beírtál, megőriztük, és belépés után elküldjük."
                     : teamInvite
                       ? "Ha még nincs fiókod, lent ingyen létrehozhatod."
-                      : "Lépj be az e-mail-címeddel és a jelszavaddal."}
+                      : showSocial
+                        ? "Lépj be egy kattintással, vagy az e-mail-címeddel és a jelszavaddal."
+                        : "Lépj be az e-mail-címeddel és a jelszavaddal."}
                 </DialogDescription>
               </DialogHeader>
+
+              {showSocial ? <SocialLoginButtons next={socialNext} application={application} skipper={mode === "skipper"} /> : null}
 
               <form noValidate onSubmit={handleLogin} className="flex flex-col gap-4">
                 <div className="flex flex-col gap-1.5">
@@ -897,6 +904,8 @@ export function AuthGateModal({
                 </DialogDescription>
               ) : null}
             </DialogHeader>
+
+            {showSocial ? <SocialLoginButtons next={socialNext} application={application} skipper={mode === "skipper"} /> : null}
 
             <form noValidate onSubmit={handleRegister} className="flex flex-col gap-4">
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
