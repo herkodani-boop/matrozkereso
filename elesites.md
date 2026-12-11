@@ -1,15 +1,15 @@
 # Matrózkereső: terv és élesítés
 
-A projekt egyetlen teendőlistája. Elöl az ütemterv és a döntések, utána a feladatok, a végén a kiadás pontos lépései. Utolsó átnézés: 2026. december 10.
+A projekt egyetlen teendőlistája. Elöl az ütemterv és a döntések, utána a feladatok, a végén a kiadás pontos lépései. Utolsó átnézés: 2026. december 11.
 
 ## 1. Hol tartunk
 
-- **Kód:** az új változat a `test` ágon van, és a test.matrozkereso.com-on fut. Az egységtesztek, a build és a GitHub ellenőrzése rendben.
-- **Adatbázis:** a sürgős javítás mindkét projekten lefutott. A teszten minden migráció megvan, a megerősítő és a jelszavas levél is jó.
-- **Próbaüzem funkciói:** a meghívó link, a csapatlevelek, a találkozó és a 4.2 többi pontja december 10-én elkészült, és a teszten kipróbálható.
-- **Nyílt indulás:** a 4.3 minden pontja kész (december 10.). A funkciók kint vannak a teszten, és a januári kiadással mennek ki; új adatbázis-módosítás nem kellett hozzájuk. A szövegek a „Kampányszövegek” dokumentumban vannak a claude.ai-on, csak a te fiókodból nyílik meg.
-- **Következő lépés:** januárban a kiadás (6.), már ezekkel együtt.
-- **Éles oldal:** a www.matrozkereso.com még az október 11-i változat „Tesztüzem” sávval. A saját felirata szerint csak mintahirdetések vannak rajta (most négy).
+- **Kiadás:** december 11-én kiment az élesre (6.2), a próbaüzem és a nyílt indulás funkcióival együtt. A www.matrozkereso.com az új változatot futtatja, a `main` és a `test` ág azonos.
+- **Adatbázis:** az éles projekten is minden migráció megvan (a 40-esig), előtte mentés készült a `mentes_elesites` sémába. A saját levélküldő, a Site URL és a két magyar levélsablon beállítva.
+- **Próbaüzem funkciói:** a meghívó link, a csapatlevelek, a találkozó és a 4.2 többi pontja kint van az élesen.
+- **Nyílt indulás:** a 4.3 minden pontja kint van az élesen. A szövegek a „Kampányszövegek” dokumentumban vannak a claude.ai-on, csak a te fiókodból nyílik meg.
+- **Következő lépés:** a füstteszt telefonon (6.3), utána a mintahirdetések és a próbafiókok törlése, majd a Search Console (6.5).
+- **Teszt oldal:** a test.matrozkereso.com marad a fejlesztés helye, „Tesztüzem” sávval.
 - **Határidő:** a szövetségi naptárban az első verseny 2027. április 17-én van, az első nagyhajós verseny május 1-jén, a Balatoni Évadnyitó május 8-án. A kapitányok a tavasz előtt szervezik a csapatot, ezért a próbaüzemnek februárban indulnia kell.
 
 ## 2. Ütemterv
@@ -19,7 +19,7 @@ A projekt egyetlen teendőlistája. Elöl az ütemterv és a döntések, utána 
 | dec. 10. | **0. Sürgős SQL** | kész | kész |
 | dec. 10. | **1. Javítások** (4.1) | kész | kész |
 | dec. 10. | **2. A próbaüzem funkciói** (4.2) | kész | kész |
-| jan. 4–15. | **3. Kiadás az élesre** (6.), a próbaüzem funkcióival együtt | előkészítés, kiadás, ellenőrzés | kb. 45 perc |
+| dec. 11. | **3. Kiadás az élesre** (6.), a próbaüzem funkcióival együtt | kész | füstteszt, Search Console |
 | február | **4. Próbaüzem** 2–3 csapattal (7.) | figyelés, javítás, heti összefoglaló | kapitányok megkérése, heti 10 perc |
 | február–március | **5. A nyílt indulás funkciói** (4.3) | kész (dec. 10.): a funkciók és a kampányszövegek | a szövegek átnézése, kb. 15 perc |
 | március közepe | **6. Nyílt indulás** (8.) | figyelés, gyors javítások | posztok, klubok megkeresése |
@@ -83,7 +83,7 @@ Minden pont Claude feladata, ha nincs más jelölve.
 - [x] Éles: a [team-invitation-grants-migration.sql](team-invitation-grants-migration.sql). Mást az élesen nem módosítottunk.
 - [x] Teszt: a `teszt-csomag.sql`, a Site URL perjel nélkül, a két levélsablon és a kötelező e-mail-megerősítés.
 
-Két fájl szándékosan csak ezen a gépen van a kiadásig, mert a repó nyilvános, és az éles adatbázis még nem kapta meg ezeket a szabályokat: `access-rules-migration.sql` és `scripts/check-flows.mjs`. A kiadás után mehetnek a repóba.
+Az [access-rules-migration.sql](access-rules-migration.sql) és a [scripts/check-flows.mjs](scripts/check-flows.mjs) a kiadásig csak helyben volt, mert a repó nyilvános. December 11-én az éles adatbázis is megkapta a szabályokat, azóta a repóban vannak.
 
 ### 4.2 A próbaüzemhez kell
 
@@ -133,10 +133,10 @@ Minden pont elkészült december 10-én, a funkciók kint vannak a teszten. Az e
 
 | Mikor | Mit | Idő |
 |---|---|---|
-| kiadás | Resend API-kulcs beillesztése a Supabase SMTP-beállításába | 3 perc |
-| kiadás | Jóváhagyás: éles SQL és kiadás | 5 perc |
-| kiadás | Füstteszt telefonon, két valódi e-mail-címmel | 20 perc |
-| a kiadás hete | Google Search Console beállítása (6.5) | 10 perc |
+| dec. 11. | ~~Resend API-kulcs beillesztése a Supabase SMTP-beállításába~~ kész | 3 perc |
+| dec. 11. | ~~Jóváhagyás: éles SQL és kiadás~~ kész | 5 perc |
+| dec. 11. | Füstteszt telefonon, két valódi e-mail-címmel (6.3) | 20 perc |
+| dec. 14–18. | Google Search Console beállítása (6.5) | 10 perc |
 | január második fele | 2–3 kapitány megkérése (szöveg: Kampányszövegek) | 10 perc |
 | március közepe | Posztok és levelek kiküldése (szöveg: Kampányszövegek) | kb. 1 óra |
 
@@ -153,33 +153,33 @@ Minden pont elkészült december 10-én, a funkciók kint vannak a teszten. Az e
 - [x] A teszt ki van zárva a keresőkből, a magyar 404-es oldal működik.
 - [x] A Resend domain hitelesített (DKIM, DMARC), a válaszok a matrozkereso@gmail.com címre mennek.
 
-**Supabase, éles projekt (matrozkereso), ebben a sorrendben.** A december 10-i állapot: nincs saját levélküldő, és a Site URL is rossz.
+**Supabase, éles projekt (matrozkereso), ebben a sorrendben.** Mind kész, december 11.
 
-1. [ ] Authentication → Emails → SMTP Settings. Saját levélküldő nélkül a megerősítő levelet csak a projekt tagjai kapják meg, vagyis az élesen kívülálló most nem tud regisztrálni. A sablonok is csak ezután szerkeszthetők. Ugyanaz kell, mint a teszten: host `smtp.resend.com`, port `465`, felhasználó `resend`, jelszó egy Resend API-kulcs (**te**), feladó `hello@matrozkereso.com`, név `Matrózkereső`. Utána a Rate Limits alatt az óránkénti levélkorlát emelése.
-2. [ ] Authentication → URL Configuration. Site URL: `https://www.matrozkereso.com`, www-vel és a végén perjel nélkül. Most `https://matrozkereso.com/` áll ott, ezzel a levelek linkje hibás lenne.
-3. [ ] Authentication → Sign In / Providers: a „Confirm email” **maradjon bekapcsolva**. A meghívók védelme arra épül, hogy az e-mail-cím valóban a felhasználóé.
-4. [ ] Advisors → Security Advisor: az ERROR szintű tételeket javítani kell. Három kivétel szándékos, mert csak azt adják ki, amit kell: `public_profiles`, `visible_event_participant_profiles`, `public_application_counts`. Az elsőt a kiadás törli.
+1. [x] Authentication → Emails → SMTP Settings. Saját levélküldő nélkül a megerősítő levelet csak a projekt tagjai kapják meg, vagyis az élesen kívülálló most nem tud regisztrálni. A sablonok is csak ezután szerkeszthetők. Ugyanaz kell, mint a teszten: host `smtp.resend.com`, port `465`, felhasználó `resend`, jelszó egy Resend API-kulcs (**te**), feladó `hello@matrozkereso.com`, név `Matrózkereső`. A levélkorlát a saját levélküldővel óránként 30, ugyanannyi, mint a teszten; a nyílt induláskor érdemes emelni.
+2. [x] Authentication → URL Configuration. Site URL: `https://www.matrozkereso.com`, www-vel és a végén perjel nélkül. Átirányítási cím (Redirect URLs) nem kell, a teszten sincs.
+3. [x] Authentication → Sign In / Providers: a „Confirm email” **maradjon bekapcsolva**. A meghívók védelme arra épül, hogy az e-mail-cím valóban a felhasználóé.
+4. [x] Advisors → Security Advisor: az ERROR szintű tételeket javítani kell. Három kivétel szándékos, mert csak azt adják ki, amit kell: `public_profiles`, `visible_event_participant_profiles`, `public_application_counts`. Az elsőt a kiadás törli.
 
 A két levélsablon ([confirmation.html](supabase/templates/confirmation.html), [recovery.html](supabase/templates/recovery.html)) csak a kiadás után kerül be (6.2, 7. lépés). Tárgyak: „E-mail cím megerősítése” és „Elfelejtett jelszó visszaállítás”.
 
 **Vercel:**
 
-- [ ] Environment Variables, a [.env.example](.env.example) szerint. Production: `NEXT_PUBLIC_APP_URL=https://www.matrozkereso.com`, `NEXT_PUBLIC_TEST_MODE=false`, Supabase- és Resend-kulcsok. A változás csak a következő kiadástól él.
-- [ ] A Production Branch a `main`, a Web Analytics be van kapcsolva.
+- [x] Environment Variables, a [.env.example](.env.example) szerint. Production: `NEXT_PUBLIC_APP_URL=https://www.matrozkereso.com`; a `NEXT_PUBLIC_TEST_MODE` csak a Preview környezetben van (`true`). A Supabase-cím az éles projektre mutat, a kulcsok korábbról megvannak. Az értékek megtekintéséhez és átírásához a Vercel e-mailben küldött kódot kér, ezt neked kell beírnod. A kód élesen ettől függetlenül is a www-s címet használja, és nem kapcsol tesztüzemet.
+- [x] A Production Branch a `main`.
 - A napi futást a [vercel.json](vercel.json) állítja be, külön teendő nincs vele.
 
 ### 6.2 A kiadás napja
 
-Hétköznap délelőtt, egyben, nagyjából 1 óra.
+Hétköznap délelőtt, egyben, nagyjából 1 óra. Az első kiadás december 11-én, 13 óra körül volt; a 9–10. pont van hátra.
 
-1. [ ] „Hatályos” dátum a kiadás napjára: [app/aszf/page.tsx:25](app/aszf/page.tsx#L25) és [app/adatkezelesi-tajekoztato/page.tsx:25](app/adatkezelesi-tajekoztato/page.tsx#L25).
-2. [ ] Az éles projekten a [migration-status.sql](supabase/rollout/migration-status.sql). November 29-én ezek hiányoztak: 1, 20–24, 26, 27; azóta újak a 35–40.
-3. [ ] `node scripts/build-rollout-sql.mjs eles`, majd a `supabase/rollout/eles-csomag.sql` teljes tartalma az éles SQL Editorba (**a te jóváhagyásoddal**). Először mentést készít, utána sorban lefuttatja a hiányzó migrációkat. Egyetlen tranzakció: ha bármelyik lépés hibázik, semmi nem változik.
-4. [ ] Az eredmény a migrációk listája: minden sor `true` vagy `null`.
-5. [ ] Admin jog: `insert into public.admin_users (user_id) values ('<felhasználói azonosító>');`. Az azonosító az Authentication → Users listában van.
-6. [ ] A `test` ág átvitele a `main`-re (**a te jóváhagyásoddal**). A `main`-en nincs külön commit, ütközés nem lesz. A Vercel magától kiadja.
-7. [ ] A két levélsablon beállítása az élesen, ugyanúgy, mint a teszten (6.1). Előbb nem szabad, mert az `/auth/confirm` oldal a régi változatban nincs meg.
-8. [ ] Gyors ellenőrzés: nincs „Tesztüzem” sáv, a robots.txt és a sitemap.xml az éles címeket adja.
+1. [x] „Hatályos” dátum a kiadás napjára: [app/aszf/page.tsx:25](app/aszf/page.tsx#L25) és [app/adatkezelesi-tajekoztato/page.tsx:25](app/adatkezelesi-tajekoztato/page.tsx#L25).
+2. [x] Az éles projekten a [migration-status.sql](supabase/rollout/migration-status.sql). December 11-én ezek hiányoztak: 1, 20–24, 26, 27, 35–40.
+3. [x] `node scripts/build-rollout-sql.mjs eles`, majd a `supabase/rollout/eles-csomag.sql` teljes tartalma az éles SQL Editorba (**a te jóváhagyásoddal**). Először mentést készít, utána sorban lefuttatja a hiányzó migrációkat. Egyetlen tranzakció: ha bármelyik lépés hibázik, semmi nem változik. A Supabase figyelmeztet, hogy a csomag RLS nélkül hoz létre táblákat: ez téves riasztás, mert a csomag ciklusban kapcsolja be, a mentés pedig zárt sémában van. Ezért a „Run without RLS” a jó választás, így pontosan a kipróbált csomag fut le.
+4. [x] Az eredmény a migrációk listája: minden sor `true` vagy `null`.
+5. [x] Admin jog: `insert into public.admin_users (user_id) values ('<felhasználói azonosító>');`. Az azonosító az Authentication → Users listában van. December 11-én a te fiókod kapta meg; a teszten még egy admin van, az élesen nincs.
+6. [x] A `test` ág átvitele a `main`-re (**a te jóváhagyásoddal**). A `main`-en nincs külön commit, ütközés nem lesz. A Vercel magától kiadja.
+7. [x] A két levélsablon beállítása az élesen, ugyanúgy, mint a teszten (6.1). Előbb nem szabad, mert az `/auth/confirm` oldal a régi változatban nincs meg.
+8. [x] Gyors ellenőrzés: nincs „Tesztüzem” sáv, a robots.txt és a sitemap.xml az éles címeket adja.
 9. [ ] Füstteszt (6.3).
 10. [ ] A mintahirdetések és a próbafiókok törlése.
 
