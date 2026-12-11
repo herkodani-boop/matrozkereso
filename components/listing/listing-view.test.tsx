@@ -1,7 +1,8 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
-const { auth, insert, rows, updateUser, fetchMock } = vi.hoisted(() => ({
+const { auth, insert, rows, updateUser, fetchMock, router } = vi.hoisted(() => ({
+  router: { back: vi.fn() },
   auth: { status: "ready", user: null as null | { id: string; user_metadata?: Record<string, unknown> } },
   insert: vi.fn(),
   rows: { applications: [] as { id: string; ad_id: string; status: string }[], members: [] as { id: string }[] },
@@ -10,7 +11,7 @@ const { auth, insert, rows, updateUser, fetchMock } = vi.hoisted(() => ({
 }))
 
 vi.mock("@/components/auth-provider", () => ({ useAuth: () => auth }))
-vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams() }))
+vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams(), useRouter: () => router }))
 vi.mock("@/lib/profile", () => ({ ensureProfile: vi.fn().mockResolvedValue(true) }))
 vi.mock("@/lib/supabase", () => {
   // A lekérdezés láncának bármelyik pontja megvárható; a végeredmény a tábla sora.
@@ -35,6 +36,7 @@ vi.mock("@/components/auth-gate-modal", () => ({
   ),
 }))
 
+import { noteOpenedFromBrowse } from "@/components/listing/browse-memory"
 import { ListingView } from "@/components/listing/listing-view"
 import type { ListingSummary, PublicListing } from "@/lib/listing-data"
 
@@ -53,6 +55,7 @@ beforeEach(() => {
   vi.stubGlobal("fetch", fetchMock)
   vi.stubGlobal("scrollTo", vi.fn())
   window.localStorage.clear()
+  window.history.replaceState(null, "", listing.path)
   Object.assign(auth, { status: "ready", user: null })
   Object.assign(rows, { applications: [], members: [] })
   insert.mockResolvedValue({ data: { id: "a1" }, error: null })
@@ -118,6 +121,29 @@ describe("a hirdetés oldala", () => {
     show()
     expect(screen.getAllByText("Ez a te hirdetésed, így látják mások.").length).toBeGreaterThan(0)
     expect(screen.getAllByRole("link", { name: "Kezelés" })[0]).toHaveAttribute("href", `/kapitany-dashboard?jelentkezok=${listing.id}`)
+  })
+
+  it("a vissza link a listáról nyitott hirdetésről az előzményekben lép vissza, máskor a lista elejére visz", () => {
+    const { unmount } = show()
+    expect(screen.getByRole("link", { name: "Szabad helyek" })).toHaveAttribute("href", "/bongeszes")
+    unmount()
+    // A Szabad helyek kártyájára koppintott, majd megnyílt a hirdetés.
+    noteOpenedFromBrowse(listing.path)
+    show()
+    expect(fireEvent.click(screen.getByRole("link", { name: "Szabad helyek" }))).toBe(false)
+    expect(router.back).toHaveBeenCalledOnce()
+  })
+
+  it("lezárt hirdetésről és az elküldött jelentkezés után is vissza lehet lépni a listára", async () => {
+    const { unmount } = show({ state: "closed" })
+    expect(screen.getByRole("link", { name: "Szabad helyek" })).toHaveAttribute("href", "/bongeszes")
+    unmount()
+    // Másik hirdetés: a megőrzött jelentkezést hirdetésenként egyszer küldi el, ezt egy korábbi eset már elhasználta.
+    const id = "7c3e9a1b-2d4f-4a6b-8c0d-1e2f3a4b5c6d"
+    auth.user = { id: "vera", user_metadata: { pending_application: { listingId: id, message: "Szívesen mennék.", at: Date.now() } } }
+    show({ id, path: "/hirdetes/nyari-tura-7c3e9a1b" })
+    expect(await screen.findByText("Elküldtük a jelentkezésedet")).toBeInTheDocument()
+    expect(screen.getByRole("link", { name: "Szabad helyek" })).toHaveAttribute("href", "/bongeszes")
   })
 
   it("lejárt, elmaradt és betelt hirdetésre nem enged jelentkezni, de mutat mást", () => {

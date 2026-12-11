@@ -15,7 +15,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
-import { recallBrowseResults, rememberBrowseResults } from "@/components/listing/browse-memory"
+import { noteOpenedFromBrowse, recallBrowseResults, rememberBrowseResults } from "@/components/listing/browse-memory"
 import { supabase } from "@/lib/supabase"
 import { useAuth } from "@/components/auth-provider"
 import { type Commitment, type Level } from "@/lib/mock-data"
@@ -316,7 +316,7 @@ export function BrowseBoats({ initial }: { initial?: { key: string; results: Bro
       ) : listingsData.length > 0 ? (
         <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {listingsData.map((listing) => (
-            <BoatCard key={listing.id} listing={listing} />
+            <BoatCard key={listing.id} listing={listing} onOpen={noteOpenedFromBrowse} />
           ))}
         </div>
       ) : (
@@ -353,10 +353,12 @@ function FilterField({ label, children }: { label: string; children: React.React
   )
 }
 
-// Egy hirdetés a listában; a feladáskor az előnézet is ez.
-export function BoatCard({ listing }: { listing: ListingRow }) {
+// Egy hirdetés a listában; a feladáskor az előnézet is ez. onOpen: a Szabad helyek listája jegyzi meg vele, hogy innen
+// nyílt a hirdetés, így annak oldaláról ugyanide lehet visszalépni.
+export function BoatCard({ listing, onOpen }: { listing: ListingRow; onOpen?: (path: string) => void }) {
   const isFull = listing.maxApplicants !== null && listing.activeApplicationCount >= listing.maxApplicants
   const path = listingPath({ id: listing.id, title: listing.event })
+  const open = onOpen ? () => onOpen(path) : undefined
 
   return (
     <article className="group relative flex flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-brand/40 hover:shadow-lg">
@@ -464,6 +466,7 @@ export function BoatCard({ listing }: { listing: ListingRow }) {
           <Link
             href={path}
             prefetch={false}
+            onClick={open}
             aria-label={`${listing.event}, ${listing.boatName}: részletek`}
             className="inline-flex h-10 shrink-0 items-center text-sm font-medium text-brand-ink underline-offset-4 outline-none after:absolute after:inset-0 after:rounded-2xl hover:underline focus-visible:after:outline-2 focus-visible:after:outline-brand-ink"
           >
@@ -478,6 +481,7 @@ export function BoatCard({ listing }: { listing: ListingRow }) {
             <Link
               href={`${path}?jelentkezem=1`}
               prefetch={false}
+              onClick={open}
               aria-label={`Jelentkezés: ${listing.event}, ${listing.boatName}`}
               className="relative z-10 inline-flex h-10 min-w-0 flex-1 items-center justify-center rounded-lg bg-brand px-4 text-sm font-medium text-white transition-colors hover:bg-brand/90 focus-visible:outline-2 focus-visible:outline-brand-ink"
             >

@@ -2,11 +2,12 @@
 
 import { useEffect, useState, type ReactNode } from "react"
 import Link from "next/link"
-import { useSearchParams } from "next/navigation"
-import { Check, Sailboat } from "lucide-react"
+import { useRouter, useSearchParams } from "next/navigation"
+import { Check, ChevronLeft, Sailboat } from "lucide-react"
 import { AuthGateModal } from "@/components/auth-gate-modal"
 import { primaryButton, secondaryButton } from "@/components/crew/crew-ui"
 import { ApplyDialog } from "@/components/listing/apply-dialog"
+import { markIfOpenedFromBrowse, stepBackToBrowse } from "@/components/listing/browse-memory"
 import { LevelChip, ListingFacts, OtherListings, Steps, WantedRoles } from "@/components/listing/listing-parts"
 import { ReportDialog } from "@/components/listing/report-dialog"
 import { CopyLinkButton, ShareButton } from "@/components/listing/share"
@@ -34,6 +35,7 @@ export function ListingView({ listing, others }: { listing: PublicListing; other
   // Frissítéskor és a link másolásakor már ne legyen ott.
   useEffect(() => {
     if (window.location.search.includes("jelentkezem")) window.history.replaceState(null, "", window.location.pathname)
+    markIfOpenedFromBrowse(window.location.pathname)
   }, [])
 
   useEffect(() => {
@@ -68,7 +70,8 @@ export function ListingView({ listing, others }: { listing: PublicListing; other
         <Closed listing={listing} viewer={viewer} others={page.others} error={page.error} />
       ) : (
         <>
-          <main className="mx-auto w-full max-w-2xl flex-1 lg:grid lg:max-w-6xl lg:grid-cols-[minmax(0,1fr)_350px] lg:items-start lg:gap-8 lg:px-6 lg:py-8">
+          <BackToBrowse className="max-w-2xl lg:max-w-6xl lg:px-5 lg:pt-3" />
+          <main className="mx-auto w-full max-w-2xl flex-1 lg:grid lg:max-w-6xl lg:grid-cols-[minmax(0,1fr)_350px] lg:items-start lg:gap-8 lg:px-6 lg:pt-2 lg:pb-8">
             {/* Gépen a bal oldal egyetlen kártya, benne egymás alatt a kép, a cím, a keresett posztok és a kapitány üzenete;
                 így a hosszú üzenet sem bontja szét az oldalt külön oszlopokra. */}
             <article className="flex min-w-0 flex-col gap-5 pb-6 lg:gap-0 lg:overflow-hidden lg:rounded-[20px] lg:border lg:border-border lg:bg-card lg:pb-0">
@@ -145,6 +148,25 @@ export function ListingView({ listing, others }: { listing: PublicListing; other
           returnTo={listing.path}
         />
       ) : null}
+    </div>
+  )
+}
+
+// Vissza a Szabad helyekre. Ha a hirdetés a listáról nyílt, a böngésző előzményeiben lép vissza, így a lista ott
+// folytatódik, ahol abbahagyta; linkről érkezve a lista elejére visz. Telefonon a Safari vissza gombja görgetéskor
+// elbújik, ezért kell az oldalon is.
+function BackToBrowse({ className }: { className: string }) {
+  const router = useRouter()
+  return (
+    <div className={`mx-auto w-full px-3 ${className}`}>
+      <Link
+        href="/bongeszes"
+        onClick={(event) => stepBackToBrowse(event, () => router.back())}
+        className="inline-flex h-11 items-center gap-1 rounded-lg pl-1 pr-3 text-[15px] font-semibold text-brand-ink underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-brand-ink"
+      >
+        <ChevronLeft className="h-5 w-5 shrink-0" aria-hidden="true" />
+        Szabad helyek
+      </Link>
     </div>
   )
 }
@@ -275,7 +297,8 @@ function Closed({ listing, viewer, others, error }: { listing: PublicListing; vi
   const { chip, text } = closedTexts[listing.state as keyof typeof closedTexts]
   const accepted = viewer.kind === "applied" && viewer.status === "accepted" && listing.state === "closed"
   return (
-    <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col lg:py-8">
+    <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col lg:pt-3 lg:pb-8">
+      <BackToBrowse className="lg:px-0 lg:pb-2" />
       <Photo listing={listing} className="h-[150px] sm:h-[220px] lg:rounded-t-[20px]">
         <span className="rounded-full bg-[#26323f] px-3 py-1.5 text-[13px] font-semibold text-white">{chip}</span>
       </Photo>
@@ -307,32 +330,35 @@ function Closed({ listing, viewer, others, error }: { listing: PublicListing; vi
 
 function Sent({ listing, others, busy, error, onWithdraw }: { listing: PublicListing; others: ListingSummary[]; busy: boolean; error: string | null; onWithdraw: () => void }) {
   return (
-    <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-6 px-5 pb-10 pt-7 lg:pt-12">
-      <div role="status" className="flex flex-col items-center gap-3 text-center">
-        <span className="flex h-15 w-15 items-center justify-center rounded-full bg-success-soft text-success-ink">
-          <Check className="h-8 w-8" aria-hidden="true" />
-        </span>
-        <h1 className="text-2xl font-bold leading-tight tracking-tight">Elküldtük a jelentkezésedet</h1>
-        <p className="max-w-[310px] text-base leading-normal text-foreground/80">{listing.captainName} dönt róla, és levelet kapsz. Ha felvesz, egyeztetitek a részleteket.</p>
-      </div>
-
-      <article className="flex flex-col gap-3.5 rounded-2xl border border-border bg-card p-3.5">
-        <div className="flex items-center gap-3.5">
-          <Photo listing={listing} className="h-16 w-[84px]! rounded-lg">{null}</Photo>
-          <div className="flex min-w-0 flex-col items-start gap-1">
-            <h2 className="max-w-full break-words text-base font-semibold leading-snug">{listing.title}</h2>
-            <p className="text-sm text-muted-foreground">{[capitalizeFirst(formatListingDays(listing, true)), listing.boat.name].filter(Boolean).join(" · ")}</p>
-            <span className="rounded-full bg-brand-soft px-2.5 py-0.5 text-[13px] font-semibold text-brand-ink">Elbírálás alatt</span>
-          </div>
+    <>
+      <BackToBrowse className="max-w-md lg:pt-3" />
+      <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-6 px-5 pb-10 pt-3 lg:pt-6">
+        <div role="status" className="flex flex-col items-center gap-3 text-center">
+          <span className="flex h-15 w-15 items-center justify-center rounded-full bg-success-soft text-success-ink">
+            <Check className="h-8 w-8" aria-hidden="true" />
+          </span>
+          <h1 className="text-2xl font-bold leading-tight tracking-tight">Elküldtük a jelentkezésedet</h1>
+          <p className="max-w-[310px] text-base leading-normal text-foreground/80">{listing.captainName} dönt róla, és levelet kapsz. Ha felvesz, egyeztetitek a részleteket.</p>
         </div>
-        {error ? <p role="alert" className="text-sm text-destructive">{error}</p> : null}
-        <button type="button" disabled={busy} onClick={onWithdraw} className={`${secondaryButton} text-[15px]! text-brand-ink!`}>{busy ? "Visszavonás..." : "Visszavonom a jelentkezést"}</button>
-      </article>
 
-      <div className="flex flex-col items-start gap-1">
-        <div className="w-full"><OtherListings title="Több helyre is jelentkezhetsz" listings={others.slice(0, OTHERS_SHOWN - 1)} /></div>
-        <Link href="/bongeszes" className="inline-flex h-11 items-center text-[15px] font-semibold text-brand-ink underline underline-offset-4">Összes szabad hely</Link>
-      </div>
-    </main>
+        <article className="flex flex-col gap-3.5 rounded-2xl border border-border bg-card p-3.5">
+          <div className="flex items-center gap-3.5">
+            <Photo listing={listing} className="h-16 w-[84px]! rounded-lg">{null}</Photo>
+            <div className="flex min-w-0 flex-col items-start gap-1">
+              <h2 className="max-w-full break-words text-base font-semibold leading-snug">{listing.title}</h2>
+              <p className="text-sm text-muted-foreground">{[capitalizeFirst(formatListingDays(listing, true)), listing.boat.name].filter(Boolean).join(" · ")}</p>
+              <span className="rounded-full bg-brand-soft px-2.5 py-0.5 text-[13px] font-semibold text-brand-ink">Elbírálás alatt</span>
+            </div>
+          </div>
+          {error ? <p role="alert" className="text-sm text-destructive">{error}</p> : null}
+          <button type="button" disabled={busy} onClick={onWithdraw} className={`${secondaryButton} text-[15px]! text-brand-ink!`}>{busy ? "Visszavonás..." : "Visszavonom a jelentkezést"}</button>
+        </article>
+
+        <div className="flex flex-col items-start gap-1">
+          <div className="w-full"><OtherListings title="Több helyre is jelentkezhetsz" listings={others.slice(0, OTHERS_SHOWN - 1)} /></div>
+          <Link href="/bongeszes" className="inline-flex h-11 items-center text-[15px] font-semibold text-brand-ink underline underline-offset-4">Összes szabad hely</Link>
+        </div>
+      </main>
+    </>
   )
 }

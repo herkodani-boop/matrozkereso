@@ -2,7 +2,7 @@
 
 import Link from "next/link"
 import Image from "next/image"
-import { useEffect, useRef, useState, type FormEvent } from "react"
+import { useEffect, useRef, useState, type FormEvent, type MouseEvent as ReactMouseEvent } from "react"
 import { usePathname, useRouter } from "next/navigation"
 import { LogOut, ChevronDown, MessageSquare, Sailboat, ShieldCheck, User as UserIcon } from "lucide-react"
 import { useAuth } from "@/components/auth-provider"
@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { AuthGateModal } from "@/components/auth-gate-modal"
 import { NotificationsMenu } from "@/components/notifications-menu"
+import { stepBackToBrowse } from "@/components/listing/browse-memory"
 import { useSwipeToClose } from "@/components/use-swipe-to-close"
 import { useCrewData } from "@/components/crew/crew-data"
 import { supabase } from "@/lib/supabase"
@@ -103,6 +104,12 @@ export function SiteNavbar() {
     ...(showTeams ? [{ href: "/csapataim", label: "Csapataim", badge: awaitingCount }] : []),
     { href: "/bongeszes", label: "Szabad helyek", shortLabel: "Helyek" },
   ]
+
+  // A listáról nyitott hirdetés oldaláról a Szabad helyek menüpont is visszalép, így a lista ott folytatódik, ahol
+  // abbahagyta (görgetés, szűrők). Máskor a menüpont a lista elejére visz.
+  function openNavLink(event: ReactMouseEvent<HTMLAnchorElement>, href: string) {
+    if (href === "/bongeszes" && pathname.startsWith("/hirdetes/")) stepBackToBrowse(event, () => router.back())
+  }
 
   async function signOut() {
     setMenuOpen(false)
@@ -277,6 +284,7 @@ export function SiteNavbar() {
                 <Link
                   key={link.href}
                   href={link.href}
+                  onClick={(event) => openNavLink(event, link.href)}
                   aria-current={active ? "page" : undefined}
                   className={`flex items-center gap-1.5 border-b-[3px] px-3.5 pt-[3px] text-[15px] font-semibold transition-colors ${
                     active ? "border-brand text-brand-ink" : "border-transparent text-muted-foreground hover:text-foreground"
@@ -412,6 +420,7 @@ export function SiteNavbar() {
               <Link
                 key={link.href}
                 href={link.href}
+                onClick={(event) => openNavLink(event, link.href)}
                 aria-current={active ? "page" : undefined}
                 className={`flex h-11 min-w-0 flex-1 items-center justify-center gap-1.5 border-b-[3px] pt-[3px] text-[15px] font-semibold ${
                   active ? "border-brand text-brand-ink" : "border-transparent text-muted-foreground"
