@@ -145,7 +145,7 @@ export function RaceCalendarPicker({
             placeholder="Név, helyszín, rendező, hajóosztály"
             aria-label="Verseny keresése"
             autoFocus
-            className="h-10 w-full rounded-lg border border-border bg-background pl-9 pr-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-brand-ink"
+            className="h-10 w-full rounded-lg border border-border bg-background pl-9 pr-3 text-sm outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-brand-ink"
           />
         </div>
       </div>

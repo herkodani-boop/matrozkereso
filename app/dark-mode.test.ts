@@ -38,6 +38,27 @@ it("uses colors that stay readable in dark mode", () => {
   expect(problems).toEqual([])
 })
 
+// A Tailwind alapból a szövegszín felével írja a helykitöltőt, ez fehéren csak kb. 3,4:1. A közös Input
+// komponens text-muted-foreground-ot ad neki; a saját <input> és <textarea> mezőknek is ez kell.
+it("gives every raw input and textarea with a placeholder a readable placeholder color", () => {
+  const files = ["app", "components"]
+    .flatMap((folder) => fs.readdirSync(folder, { recursive: true, encoding: "utf8" }).map((file) => path.join(folder, file)))
+    .filter((file) => file.endsWith(".tsx") && !file.includes(".test."))
+  let fields = 0
+  const problems = files.flatMap((file) => {
+    const source = fs.readFileSync(file, "utf8")
+    // A JSX-ben a mező a />-ig tart; a => a nyílfüggvényekben nem zárja le.
+    return [...source.matchAll(/<(?:input|textarea)\b[\s\S]*?(?:\/>|<\/textarea>)/g)].flatMap((match) => {
+      fields++
+      const tag = match[0]
+      if (!/\splaceholder=/.test(tag) || /placeholder:text-/.test(tag)) return []
+      return [`${file}:${source.slice(0, match.index).split("\n").length}`]
+    })
+  })
+  expect(fields).toBeGreaterThan(20)
+  expect(problems).toEqual([])
+})
+
 it("switches the dark colors and the dark: classes together, by the device setting", () => {
   const css = fs.readFileSync("app/globals.css", "utf8")
   expect(css).toContain("@media (prefers-color-scheme: dark)")

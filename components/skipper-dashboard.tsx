@@ -2956,7 +2956,7 @@ export function SkipperDashboard() {
                               }}
                               placeholder="Keresés névre"
                               aria-label="Jelentkező keresése névre"
-                              className="ml-auto h-9 w-full rounded-lg border border-border bg-card px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-brand-ink sm:w-56"
+                              className="ml-auto h-9 w-full rounded-lg border border-border bg-card px-3 text-sm outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-brand-ink sm:w-56"
                             />
                           ) : null}
                         </div>
@@ -3917,7 +3917,7 @@ export function SkipperDashboard() {
                   onChange={(event) => setNewEventForm((prev) => ({ ...prev, notes: event.target.value }))}
                   placeholder="Pl. Mellényt és száraz ruhát hozzatok."
                   rows={4}
-                  className="w-full rounded-xl border border-border bg-background px-3 py-2 text-sm text-foreground outline-none focus:border-brand-ink"
+                  className="w-full rounded-xl border border-border bg-background px-3 py-2 text-sm text-foreground outline-none placeholder:text-muted-foreground focus:border-brand-ink"
                 />
               </div>
               {activeCrewCount > 0 ? (
@@ -4080,7 +4080,7 @@ export function SkipperDashboard() {
                   value={editEventForm.notes}
                   onChange={(event) => setEditEventForm((prev) => ({ ...prev, notes: event.target.value }))}
                   rows={6}
-                  className="w-full rounded-xl border border-border bg-background px-3 py-2 text-sm text-foreground outline-none focus:border-brand-ink"
+                  className="w-full rounded-xl border border-border bg-background px-3 py-2 text-sm text-foreground outline-none placeholder:text-muted-foreground focus:border-brand-ink"
                 />
               </div>
               {activeCrewCount > 0 ? (

@@ -4,11 +4,11 @@ A projekt egyetlen teendőlistája. Elöl az ütemterv és a döntések, utána 
 
 ## 1. Hol tartunk
 
-- **Kiadás:** december 11-én kiment az élesre (6.2), a próbaüzem és a nyílt indulás funkcióival együtt. A www.matrozkereso.com az új változatot futtatja. A `test` ágon a `main`-hez képest csak ez a terv és az üres Szabad helyek szövege újabb.
+- **Kiadás:** december 11-én kiment az élesre (6.2), a próbaüzem és a nyílt indulás funkcióival együtt. A www.matrozkereso.com az új változatot futtatja (utolsó kiadás: december 11., 18 óra). A `test` ág újabb változásai a következő kiadással mennek ki; hogy mi vár kiadásra: `git log origin/main..origin/test`.
 - **Adatbázis:** az éles projekten is minden migráció megvan (a 40-esig), előtte mentés készült a `mentes_elesites` sémába. A saját levélküldő, a Site URL és a két magyar levélsablon beállítva.
 - **Próbaüzem funkciói:** a meghívó link, a csapatlevelek, a találkozó és a 4.2 többi pontja kint van az élesen.
 - **Nyílt indulás:** a 4.3 minden pontja kint van az élesen. A szövegek a „Kampányszövegek” dokumentumban vannak a claude.ai-on, csak a te fiókodból nyílik meg.
-- **Éles adatok:** december 11-én a mintaadatok törölve. Az éles adatbázisban csak a te fiókod (admin) és a visszajelzések maradtak, a tárolókban csak a profilképed. Az üres Szabad helyek oldal szűrő nélkül már nem a szűrők lazítását kéri (a `test` ágon, a következő kiadással megy ki).
+- **Éles adatok:** december 11-én a mintaadatok törölve. Az éles adatbázisban csak a te fiókod (admin) és a visszajelzések maradtak, a tárolókban csak a profilképed. Az üres Szabad helyek oldal szűrő nélkül már nem a szűrők lazítását kéri (élesen is, december 11. óta).
 - **Következő lépés:** a füstteszt telefonon (6.3), a végén a próbafiókok törlése a fióktörléssel, majd a Search Console (6.5).
 - **Teszt oldal:** a test.matrozkereso.com marad a fejlesztés helye, „Tesztüzem” sávval.
 - **Határidő:** a szövetségi naptárban az első verseny 2027. április 17-én van, az első nagyhajós verseny május 1-jén, a Balatoni Évadnyitó május 8-án. A kapitányok a tavasz előtt szervezik a csapatot, ezért a próbaüzemnek februárban indulnia kell.

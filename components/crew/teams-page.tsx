@@ -800,7 +800,7 @@ function MembersCard({ team, userId, onContact }: { team: TeamView; userId: stri
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             placeholder="Keresés név vagy poszt szerint"
-            className="h-10 w-full rounded-lg border border-border bg-card px-3 text-sm outline-none focus-visible:border-brand-ink focus-visible:ring-2 focus-visible:ring-brand-ink/20"
+            className="h-10 w-full rounded-lg border border-border bg-card px-3 text-sm outline-none placeholder:text-muted-foreground focus-visible:border-brand-ink focus-visible:ring-2 focus-visible:ring-brand-ink/20"
           />
         </div>
       ) : null}

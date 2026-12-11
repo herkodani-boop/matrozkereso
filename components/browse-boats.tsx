@@ -219,7 +219,7 @@ export function BrowseBoats({ initial }: { initial?: { key: string; results: Bro
             value={searchInput}
             onChange={(event) => setSearchInput(event.target.value)}
             placeholder="Hajónév, esemény vagy helyszín..."
-            className="h-8 w-full rounded-lg border border-input bg-transparent px-2.5 text-sm outline-none transition-colors focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 sm:w-56"
+            className="h-8 w-full rounded-lg border border-input bg-transparent px-2.5 text-sm outline-none transition-colors placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 sm:w-56"
             aria-label="Keresés hajónév, esemény vagy helyszín alapján"
           />
         </FilterField>
