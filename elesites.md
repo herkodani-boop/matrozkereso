@@ -119,6 +119,17 @@ Minden pont elkészült december 10-én, a funkciók kint vannak a teszten. Az e
 - [x] **Versenynaptár:** alapból csak a nagyhajós versenyek látszanak, a kishajós és ifjúsági versenyek egy kapcsolóval jönnek elő; a keresés mindet nézi. 2027-re ez 105 és 71 verseny.
 - [x] **Kampányszövegek:** a „Kampányszövegek” dokumentum a claude.ai-on, csak a te fiókodból nyílik meg. Benne van, mikor melyik szöveg megy; a próbacsapatok kapitányainak szóló kérés, részletek, emlékeztető és záró kérdések; egy rövid útmutató kapitányoknak a csapatnak szóló üzenettel; öt Facebook-poszt; a levél a kluboknak és kikötőknek.
 
+### 4.5 Belépés Google-lel és Facebookkal
+
+A látványterv: „Belépés Google-lel és Facebookkal” vászon a claude.ai-on. Élesre először csak a Google megy, a Facebook utána.
+
+- [x] Kód a teszten (december 11.): gombok a belépő és a regisztráló ablakban, visszatérés (`/auth/callback`), profil kiegészítése (`/profil-kiegeszitese`, a szerver is ellenőrzi), a kapu, amely a kiegészítésig visszaterel, jelszó beállítása a Profilom oldalon, és az adatkezelési tájékoztató új bekezdése. Melyik gomb látszik: [lib/social-login.ts](lib/social-login.ts).
+- [ ] Google Cloud (**te**, kb. 15 perc): OAuth-alkalmazás a matrozkereso@gmail.com fiókkal. Átirányítási címek: a két Supabase-projekt `/auth/v1/callback` címe. A titkos kulcsot te másolod a Supabase-be.
+- [ ] Supabase teszt: a Google szolgáltató bekapcsolása; Redirect URLs: `https://test.matrozkereso.com/**` és `http://localhost:3000/**`. Utána próba valódi Google-fiókkal, telefonon.
+- [ ] Élesre: a Google szolgáltató az éles Supabase-ben, Redirect URLs: `https://www.matrozkereso.com/**`; élesen a Google bekapcsolása a kódban; az adatkezelési tájékoztató „Hatályos” dátuma; kiadás (**a te jóváhagyásoddal**).
+- [ ] Facebook (Meta for Developers, **te**): alkalmazás a saját Facebook-profilodhoz, adatvédelmi cím és a fióktörlés leírása (`/adatkezelesi-tajekoztato#adatok-torlese`), élesítés a Metánál. Utána ugyanez, mint a Google-nél.
+- A Google ablakában eleinte a Supabase címe (…supabase.co) látszhat a Matrózkereső neve helyett. Megoldás: a Google márkaellenőrzése, vagy saját belépési cím (fizetős Supabase-kiegészítő).
+
 ### 4.4 Később, a tapasztalatok alapján
 
 - [ ] Társkapitány: más is kezelheti a csapatot.
