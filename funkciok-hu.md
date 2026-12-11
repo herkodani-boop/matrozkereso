@@ -133,8 +133,8 @@ A kezdőlap három változatban jelenik meg:
   - egy link az egész csapatnak (`/csatlakozas/<kód>`): 30 napig él, kikapcsolható, újra cserélhető. Aki megnyitja, belépés vagy regisztráció után kéri a felvételét;
   - a kérések a Csapat fülön „Jóváhagyásra vár” alatt: „Felveszem”, „Elutasítom”, „Mindenkit felveszek”. A kapitány levelet is kap róluk, legfeljebb háromóránként egyet;
   - e-mailben egyszerre legfeljebb 30 cím.
-- Esemény: típus, versenynaptár, nap, találkozó (nem kötelező), helyszín, megjegyzés. Mentéskor kiírja, hogy a csapat mikor kap róla levelet.
-- Versenynaptár: alapból a nagyhajós versenyek; a kishajós és ifjúsági versenyek (Optimist, ILCA, 420, Kalóz, Finn…) egy kapcsolóval jönnek elő, a keresés mindet nézi (`isBigBoatRace`).
+- Esemény: típus, versenynaptár, kezdő nap (alapból egynapos; a „Többnapos esemény” jelölő hozza elő az utolsó napot), találkozó (nem kötelező), helyszín, megjegyzés. Mentéskor kiírja, hogy a csapat mikor kap róla levelet.
+- Versenynaptár: alapból a nagyhajós versenyek; a kishajós és ifjúsági versenyek (Optimist, ILCA, 420, Kalóz, Finn…) egy kapcsolóval jönnek elő, a keresés mindet nézi (`isBigBoatRace`). A hunsail.hu-ról jön, évenként legfeljebb naponta egyszer; ha nem érhető el, vagy gyanúsan kevés versenyt hoz, az esti futás mentett példánya (zárt „versenynaptar” tároló), ha az sincs, a beépített (`lib/race-calendar-store.ts`).
 - Pending jelentkezések számának követése.
 
 ## Hirdetés létrehozása
@@ -240,7 +240,7 @@ A kezdőlap három változatban jelenik meg:
   - applications
 - Hirdetésekhez és jelentkezésekhez valós idejű lekérdezések és mentések tartoznak.
 - Egy fiók naponta legfeljebb 80 címzettnek indíthat levelet (meghívó, üzenet, döntés); ehhez az `email-log-migration.sql` futtatása kell.
-- Napi futás (`/api/cron/daily`, `lib/daily-job.ts`): összefoglaló levelek, a kapitányok értesítése, a jelentkezők elmaradt levelei, mentés, üzemeltetői jelentés, a régi naplósorok törlése. Naponta egyszer fut le, a lépések egymástól függetlenek. Kézzel: `node scripts/run-daily-job.mjs`.
+- Napi futás (`/api/cron/daily`, `lib/daily-job.ts`): összefoglaló levelek, a kapitányok értesítése, a jelentkezők elmaradt levelei, a versenynaptár mentése, mentés, a régi naplósorok törlése, üzemeltetői jelentés. Naponta egyszer fut le, a lépések egymástól függetlenek. A jelentés figyelmeztet, ha egy lépés hibára futott, vagy a versenynaptár letöltése nem sikerült, illetve gyanúsan kevés versenyt hozott. Kézzel: `node scripts/run-daily-job.mjs`.
 - Napi mentés a zárt „mentesek” tárolóba, 14 napig; visszaállítás a `scripts/restore-backup.mjs` szkripttel.
 - Hibanapló (`error-log-migration.sql`): a szerver és a böngésző hibái az `app_errors` táblába kerülnek, kitakart e-mail-címmel és telefonszámmal, 30 napig.
 - Üzenet a résztvevőknek: a csapat közös levelet kap, a csapaton kívüli vendég külön, így nem látja a tagok címét.

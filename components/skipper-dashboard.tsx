@@ -77,7 +77,8 @@ const EMPTY_EVENT_FORM = {
   startDate: "",
   endDate: "",
   meetingTime: "",
-  oneDay: false,
+  // Kézzel főleg edzést és egyéb programot vesznek fel, ezek többnyire egynaposak; a versenynaptár a sajátját állítja be.
+  oneDay: true,
   location: "",
   notes: "",
 }
@@ -1117,7 +1118,7 @@ export function SkipperDashboard() {
     }
 
     if (!newEventForm.startDate) {
-      errors.startDate = "Az esemény kezdő időpontja kötelező."
+      errors.startDate = "Az esemény kezdő napja kötelező."
     }
 
     if (newEventForm.startDate && newEventForm.startDate < getTodayKey()) {
@@ -1125,11 +1126,11 @@ export function SkipperDashboard() {
     }
 
     if (!newEventForm.oneDay && !newEventForm.endDate) {
-      errors.endDate = "Az esemény végdátuma kötelező, ha nem egy napos esemény."
+      errors.endDate = "Többnapos eseménynél az utolsó nap is kötelező."
     }
 
     if (!newEventForm.oneDay && newEventForm.endDate && newEventForm.endDate < newEventForm.startDate) {
-      errors.endDate = "A végdátum nem lehet korábbi, mint a kezdő dátum."
+      errors.endDate = "Az utolsó nap nem lehet korábbi, mint a kezdő nap."
     }
 
     if (!newEventForm.location.trim()) {
@@ -1228,12 +1229,12 @@ export function SkipperDashboard() {
 
     const errors: typeof eventErrors = {}
     if (!editEventForm.title.trim()) errors.title = "Az esemény megnevezése kötelező."
-    if (!editEventForm.startDate) errors.startDate = "Az esemény kezdő időpontja kötelező."
+    if (!editEventForm.startDate) errors.startDate = "Az esemény kezdő napja kötelező."
     if (!editEventForm.oneDay && !editEventForm.endDate) {
-      errors.endDate = "Az esemény végdátuma kötelező, ha nem egy napos esemény."
+      errors.endDate = "Többnapos eseménynél az utolsó nap is kötelező."
     }
     if (!editEventForm.oneDay && editEventForm.endDate && editEventForm.endDate < editEventForm.startDate) {
-      errors.endDate = "A végdátum nem lehet korábbi, mint a kezdő dátum."
+      errors.endDate = "Az utolsó nap nem lehet korábbi, mint a kezdő nap."
     }
     if (!editEventForm.location.trim()) errors.location = "A helyszín megadása kötelező."
     if (Object.keys(errors).length > 0) {
@@ -3774,7 +3775,7 @@ export function SkipperDashboard() {
                 <DialogDescription className="text-pretty leading-relaxed">
                   {isRaceCalendarOpen
                     ? "Válassz a szövetségi versenynaptárból, az esemény adatai automatikusan kitöltődnek."
-                    : "Add meg az esemény alapadatait, hogy később csapattagokat és hirdetéseket tudj kapcsolni hozzá."}
+                    : "Hirdetést is kapcsolhatsz hozzá, a csapatod pedig jelezheti, hogy jön-e."}
                 </DialogDescription>
               </DialogHeader>
             </div>
@@ -3841,25 +3842,31 @@ export function SkipperDashboard() {
                   aria-invalid={!!eventErrors.startDate}
                 />
                 {eventErrors.startDate ? <p className="text-sm text-destructive" role="alert">{eventErrors.startDate}</p> : null}
+                <div className="flex items-center gap-2 pt-1">
+                  <input
+                    id="event-multi-day"
+                    type="checkbox"
+                    checked={!newEventForm.oneDay}
+                    onChange={(event) => {
+                      setNewEventForm((prev) => ({
+                        ...prev,
+                        oneDay: !event.target.checked,
+                        endDate: event.target.checked ? prev.endDate : "",
+                      }))
+                      clearEventError("endDate")
+                    }}
+                    className="h-4 w-4 rounded border-border text-brand-ink focus:ring-brand-ink"
+                  />
+                  <Label htmlFor="event-multi-day" className="cursor-pointer text-sm text-foreground">
+                    Többnapos esemény
+                  </Label>
+                </div>
               </div>
 
-              <div className="space-y-1.5">
-                <Label htmlFor="event-meeting-time">
-                  Találkozó <span className="font-normal text-muted-foreground">(nem kötelező)</span>
-                </Label>
-                <Input
-                  id="event-meeting-time"
-                  type="time"
-                  step={300}
-                  value={newEventForm.meetingTime}
-                  onChange={(event) => setNewEventForm((prev) => ({ ...prev, meetingTime: event.target.value }))}
-                  className="h-11"
-                />
-              </div>
-
+              {/* Telefonon egymás alatt: a két nap után jön a találkozó, gépen az utolsó nap a kezdő mellé kerül. */}
               {!newEventForm.oneDay ? (
                 <div className="space-y-1.5">
-                  <Label htmlFor="event-end-date">Végdátum</Label>
+                  <Label htmlFor="event-end-date">Utolsó nap</Label>
                   <DatePicker
                     id="event-end-date"
                     value={newEventForm.endDate}
@@ -3874,23 +3881,19 @@ export function SkipperDashboard() {
                   {eventErrors.endDate ? <p className="text-sm text-destructive" role="alert">{eventErrors.endDate}</p> : null}
                 </div>
               ) : null}
-              <div className="flex items-center gap-2 md:col-span-2">
-                <input
-                  id="event-one-day"
-                  type="checkbox"
-                  checked={newEventForm.oneDay}
-                  onChange={(event) =>
-                    setNewEventForm((prev) => ({
-                      ...prev,
-                      oneDay: event.target.checked,
-                      endDate: event.target.checked ? "" : prev.endDate,
-                    }))
-                  }
-                  className="h-4 w-4 rounded border-border text-brand-ink focus:ring-brand-ink"
-                />
-                <Label htmlFor="event-one-day" className="cursor-pointer text-sm text-foreground">
-                  Egynapos esemény
+
+              <div className="space-y-1.5">
+                <Label htmlFor="event-meeting-time">
+                  Találkozó <span className="font-normal text-muted-foreground">(nem kötelező)</span>
                 </Label>
+                <Input
+                  id="event-meeting-time"
+                  type="time"
+                  step={300}
+                  value={newEventForm.meetingTime}
+                  onChange={(event) => setNewEventForm((prev) => ({ ...prev, meetingTime: event.target.value }))}
+                  className="h-11"
+                />
               </div>
 
               <div className="space-y-1.5 md:col-span-2">
@@ -4006,25 +4009,30 @@ export function SkipperDashboard() {
                   aria-invalid={!!eventErrors.startDate}
                 />
                 {eventErrors.startDate ? <p className="text-sm text-destructive" role="alert">{eventErrors.startDate}</p> : null}
-              </div>
-
-              <div className="space-y-1.5">
-                <Label htmlFor="edit-event-meeting-time">
-                  Találkozó <span className="font-normal text-muted-foreground">(nem kötelező)</span>
-                </Label>
-                <Input
-                  id="edit-event-meeting-time"
-                  type="time"
-                  step={300}
-                  value={editEventForm.meetingTime}
-                  onChange={(event) => setEditEventForm((prev) => ({ ...prev, meetingTime: event.target.value }))}
-                  className="h-11"
-                />
+                <div className="flex items-center gap-2 pt-1">
+                  <input
+                    id="edit-event-multi-day"
+                    type="checkbox"
+                    checked={!editEventForm.oneDay}
+                    onChange={(event) => {
+                      setEditEventForm((prev) => ({
+                        ...prev,
+                        oneDay: !event.target.checked,
+                        endDate: event.target.checked ? prev.endDate : "",
+                      }))
+                      clearEventError("endDate")
+                    }}
+                    className="h-4 w-4 rounded border-border text-brand-ink focus:ring-brand-ink"
+                  />
+                  <Label htmlFor="edit-event-multi-day" className="cursor-pointer text-sm text-foreground">
+                    Többnapos esemény
+                  </Label>
+                </div>
               </div>
 
               {!editEventForm.oneDay ? (
                 <div className="space-y-1.5">
-                  <Label htmlFor="edit-event-end-date">Végdátum</Label>
+                  <Label htmlFor="edit-event-end-date">Utolsó nap</Label>
                   <DatePicker
                     id="edit-event-end-date"
                     value={editEventForm.endDate}
@@ -4039,23 +4047,19 @@ export function SkipperDashboard() {
                   {eventErrors.endDate ? <p className="text-sm text-destructive" role="alert">{eventErrors.endDate}</p> : null}
                 </div>
               ) : null}
-              <div className="flex items-center gap-2 md:col-span-2">
-                <input
-                  id="edit-event-one-day"
-                  type="checkbox"
-                  checked={editEventForm.oneDay}
-                  onChange={(event) =>
-                    setEditEventForm((prev) => ({
-                      ...prev,
-                      oneDay: event.target.checked,
-                      endDate: event.target.checked ? "" : prev.endDate,
-                    }))
-                  }
-                  className="h-4 w-4 rounded border-border text-brand-ink focus:ring-brand-ink"
-                />
-                <Label htmlFor="edit-event-one-day" className="cursor-pointer text-sm text-foreground">
-                  Egynapos esemény
+
+              <div className="space-y-1.5">
+                <Label htmlFor="edit-event-meeting-time">
+                  Találkozó <span className="font-normal text-muted-foreground">(nem kötelező)</span>
                 </Label>
+                <Input
+                  id="edit-event-meeting-time"
+                  type="time"
+                  step={300}
+                  value={editEventForm.meetingTime}
+                  onChange={(event) => setEditEventForm((prev) => ({ ...prev, meetingTime: event.target.value }))}
+                  className="h-11"
+                />
               </div>
 
               <div className="space-y-1.5 md:col-span-2">

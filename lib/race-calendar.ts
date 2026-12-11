@@ -169,7 +169,8 @@ export function isBigBoatRace(race: Pick<RaceCalendarEntry, "boatClasses">) {
 // Az esemény megjegyzés mezőjébe kerülő összefoglaló.
 export function buildRaceNotes(race: RaceCalendarEntry) {
   return [
-    race.category ? `Kategória: ${race.category}` : null,
+    // A sima „Verseny” kategória csak az esemény típusát ismételné; a bajnokság, a ranglista és a nemzetközi verseny mond valamit.
+    race.category && race.category !== CATEGORY_LABELS[4] ? `Kategória: ${race.category}` : null,
     race.host ? `Rendező: ${race.host}` : null,
     `Versenykiírás és részletek: ${race.detailsUrl}`,
     race.homepage ? `Honlap: ${race.homepage}` : null,

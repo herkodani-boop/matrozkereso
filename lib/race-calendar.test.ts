@@ -74,12 +74,18 @@ describe("parseRaceCalendarHtml", () => {
 })
 
 describe("buildRaceNotes", () => {
-  it("summarizes category, host and links", () => {
+  it("summarizes host and links, without repeating the plain race category", () => {
     const [race] = parseRaceCalendarHtml(buildHtml([raiffeisen]))
 
     expect(buildRaceNotes(race)).toBe(
-      "Kategória: Verseny\nRendező: Spartacus Vitorlás Egylet\nVersenykiírás és részletek: https://mvszhirdetotabla.hu/raiffeisen-ifjusagi-kupa-2027",
+      "Rendező: Spartacus Vitorlás Egylet\nVersenykiírás és részletek: https://mvszhirdetotabla.hu/raiffeisen-ifjusagi-kupa-2027",
     )
+  })
+
+  it("keeps a category that says more than the event type", () => {
+    const [race] = parseRaceCalendarHtml(buildHtml([{ ...raiffeisen, category: 1 }]))
+
+    expect(buildRaceNotes(race).split("\n")[0]).toBe("Kategória: Magyar bajnokság")
   })
 })
 
