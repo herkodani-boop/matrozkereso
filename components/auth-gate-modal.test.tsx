@@ -106,9 +106,12 @@ describe("hirdetésfeladás: a napok", () => {
 
   it("szezonra mindig kell vége, jelölő nélkül; visszaváltva újra egynapos", () => {
     openListingForm()
+    submit()
     fireEvent.click(screen.getByRole("radio", { name: "Egész szezonra" }))
     expect(screen.queryByLabelText("Többnapos esemény")).toBeNull()
     expect(screen.getByLabelText("Szezon vége")).toBeInTheDocument()
+    // Az előző mentés „Kezdő nap” hibája nem marad a „Szezon kezdete” alatt.
+    expect(screen.queryByText("Kezdő nap megadása kötelező.")).toBeNull()
 
     fireEvent.click(screen.getByRole("radio", { name: "Egy eseményre" }))
     expect(screen.getByLabelText("Többnapos esemény")).not.toBeChecked()

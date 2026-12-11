@@ -1341,6 +1341,8 @@ export function AuthGateModal({
                               // A szezonnak mindig van vége; visszaváltva, ha nincs megadott utolsó nap, újra egynapos.
                               if (option.value === "szezon") setListingOneDay(false)
                               else if (!listingEndDate) setListingOneDay(true)
+                              // A dátumok hibaüzenete a másik időtartam szavait használná.
+                              setListingErrors((prev) => ({ ...prev, startDate: undefined, endDate: undefined }))
                             }}
                             className={`h-10 min-w-0 flex-1 rounded-lg text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50 sm:text-[15px] ${
                               active ? "bg-card text-brand-ink shadow-sm" : "text-muted-foreground hover:text-foreground"
