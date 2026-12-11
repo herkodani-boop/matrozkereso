@@ -1537,10 +1537,8 @@ export function AuthGateModal({
                   <span id="listing-max-applicants" className="text-sm font-medium text-foreground">
                     Legfeljebb ennyi jelentkezőt fogadsz
                   </span>
-                  <MaxApplicantsPicker showPro value={listingMaxApplicants} onChange={setListingMaxApplicants} labelledBy="listing-max-applicants" />
-                  <p className="text-xs text-muted-foreground">
-                    Az elutasítottak nem számítanak bele. A Pro opciók egyelőre ingyen kipróbálhatók.
-                  </p>
+                  <MaxApplicantsPicker columns="grid-cols-2 sm:grid-cols-4" value={listingMaxApplicants} onChange={setListingMaxApplicants} labelledBy="listing-max-applicants" />
+                  <p className="text-xs text-muted-foreground">Az elutasítottak nem számítanak bele.</p>
                 </div>
               </section>
               {listingErrors.submit ? <p className="text-sm text-destructive" role="alert">{listingErrors.submit}</p> : null}

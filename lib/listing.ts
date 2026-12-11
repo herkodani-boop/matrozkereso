@@ -144,12 +144,12 @@ export const MAX_CREW_NEEDED = 30
 export const MAX_NOTE_LENGTH = 300
 const MAX_ROLES = 12
 
-// null: korlátlan. A pro csomag később fizetős lehet, most ingyen kipróbálható.
-export const MAX_APPLICANT_OPTIONS: { value: number | null; label: string; pro: boolean }[] = [
-  { value: 10, label: "10", pro: false },
-  { value: 25, label: "25", pro: false },
-  { value: 50, label: "50", pro: true },
-  { value: null, label: "Korlátlan", pro: true },
+// null: korlátlan.
+export const MAX_APPLICANT_OPTIONS: { value: number | null; label: string }[] = [
+  { value: 10, label: "10" },
+  { value: 25, label: "25" },
+  { value: 50, label: "50" },
+  { value: null, label: "Korlátlan" },
 ]
 
 export type ListingForm = {

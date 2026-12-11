@@ -72,10 +72,11 @@ export function CrewCountStepper({ value, onChange, labelledBy }: { value: numbe
   )
 }
 
-// A jelentkezők korlátja; az elutasítottak nem számítanak bele.
-export function MaxApplicantsPicker({ value, onChange, labelledBy, showPro = false }: { value: number | null; onChange: (next: number | null) => void; labelledBy: string; showPro?: boolean }) {
+// A jelentkezők korlátja; az elutasítottak nem számítanak bele. columns: a rács oszlopai (a hirdetésfeladás
+// keskenyebb ablakában telefonon kettő, hogy a „Korlátlan” kiférjen).
+export function MaxApplicantsPicker({ value, onChange, labelledBy, columns = "grid-cols-4" }: { value: number | null; onChange: (next: number | null) => void; labelledBy: string; columns?: string }) {
   return (
-    <div role="radiogroup" aria-labelledby={labelledBy} className={`grid gap-2 ${showPro ? "grid-cols-2 sm:grid-cols-4" : "grid-cols-4"}`}>
+    <div role="radiogroup" aria-labelledby={labelledBy} className={`grid gap-2 ${columns}`}>
       {MAX_APPLICANT_OPTIONS.map((option) => {
         const active = value === option.value
         return (
@@ -90,9 +91,6 @@ export function MaxApplicantsPicker({ value, onChange, labelledBy, showPro = fal
             }`}
           >
             {option.label}
-            {showPro && option.pro ? (
-              <span className="rounded-md bg-brand-orange px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-brand-orange-foreground">Pro</span>
-            ) : null}
           </button>
         )
       })}
