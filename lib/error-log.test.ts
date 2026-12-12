@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js"
 import { describe, expect, it, vi } from "vitest"
-import { describeConsoleError, groupErrors, maskPersonalData, sendOperatorReport, toErrorRow } from "./error-log"
+import { describeConsoleError, groupErrors, isRuntimeWarning, maskPersonalData, sendOperatorReport, toErrorRow } from "./error-log"
 
 const mailer = vi.hoisted(() => ({ sendMails: vi.fn(async (messages: unknown[]) => messages.map(() => true)) }))
 vi.mock("@/lib/mailer", () => mailer)
@@ -28,6 +28,16 @@ describe("error log", () => {
 
   it("turns console.error arguments into one readable line", () => {
     expect(describeConsoleError(["Hajó lekérdezési hiba:", { message: "timeout", code: "57014" }])).toEqual({ message: "Hajó lekérdezési hiba: timeout", detail: 'Hajó lekérdezési hiba:\n{"message":"timeout","code":"57014"}' })
+  })
+
+  it("a Node.js figyelmeztetései nem hibák, a valódi hibák viszont igen", () => {
+    // Az éles szerver 2026-12-12-én naponta többször is ezt írta.
+    expect(isRuntimeWarning(["(node:7) ExperimentalWarning: vm.USE_MAIN_CONTEXT_DEFAULT_LOADER is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)"])).toBe(true)
+    expect(isRuntimeWarning(["(node:8) [DEP0040] DeprecationWarning: The `punycode` module is deprecated."])).toBe(true)
+    expect(isRuntimeWarning(["Profil létrehozási hiba:", { message: "timeout" }])).toBe(false)
+    expect(isRuntimeWarning(["A hiba: (node:7) ExperimentalWarning: idézet egy üzenetben"])).toBe(false)
+    expect(isRuntimeWarning([new Error("(node:7) ExperimentalWarning: nem szöveg")])).toBe(false)
+    expect(isRuntimeWarning([])).toBe(false)
   })
 
   it("groups the same error, most frequent first", () => {

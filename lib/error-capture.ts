@@ -1,5 +1,5 @@
 import { after } from "next/server"
-import { describeConsoleError, toErrorRow, type ErrorEntry } from "@/lib/error-log"
+import { describeConsoleError, isRuntimeWarning, toErrorRow, type ErrorEntry } from "@/lib/error-log"
 
 // A szerver hibáinak naplózása: minden console.error bekerül az app_errors táblába is. Az instrumentation.ts
 // indítja, csak a Vercelen.
@@ -46,6 +46,7 @@ export function captureServerErrors() {
     original(...parts)
     // A kezeletlen hibát a Next.js is kiírja, azt az onRequestError naplózza, az oldal címével együtt.
     if (typeof parts[0] === "string" && parts[0].includes("⨯")) return
+    if (isRuntimeWarning(parts)) return
     recordServerError(describeConsoleError(parts))
   }
 }

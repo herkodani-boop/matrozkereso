@@ -53,6 +53,12 @@ export function describeConsoleError(parts: unknown[]): { message: string; detai
   return { message: [short(first), ...rest.slice(0, 1).map(short)].join(" ").trim(), detail: parts.map(text).join("\n") }
 }
 
+// A Node.js saját figyelmeztetései (ExperimentalWarning, DeprecationWarning…) is a console.error-on jönnek, például
+// „(node:7) ExperimentalWarning: …”. Ezeket a Vercel futtatókörnyezete írja ki, nem hibák, ezért nem naplózzuk őket.
+export function isRuntimeWarning(parts: unknown[]) {
+  return typeof parts[0] === "string" && /^\(node:\d+\) (?:\[[A-Z0-9_]+\] )?\w*Warning: /.test(parts[0])
+}
+
 type ErrorRow = { source: string; message: string; page_path: string | null; created_at: string }
 
 export function groupErrors(rows: ErrorRow[]) {
