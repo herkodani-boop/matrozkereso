@@ -369,14 +369,16 @@ export function AuthGateModal({
       const { data, error } = await supabase.auth.signInWithPassword({ email: email.trim(), password })
 
       if (error) {
-        console.error("Bejelentkezési hiba:", error)
         if (error.code === "email_not_confirmed" || error.message.toLowerCase().includes("email not confirmed")) {
           setConfirmationEmail(email.trim())
           setConfirmationRequired(true)
           return
         }
+        // A rossz jelszó vagy a még nem létező fiók a felhasználó tévedése, nem az oldal hibája: nem kerül a hibanaplóba.
+        const wrongLogin = isWrongLogin(error)
+        if (!wrongLogin) console.error("Bejelentkezési hiba:", error)
         setAuthErrors({ password: authErrorMessage(error, "A bejelentkezés nem sikerült. Próbáld újra.") })
-        setSuggestRegister(isWrongLogin(error))
+        setSuggestRegister(wrongLogin)
         return
       }
 
