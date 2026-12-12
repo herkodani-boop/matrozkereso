@@ -28,11 +28,27 @@ const PATTERNS: [RegExp, string][] = [
   [/failed to fetch|network|load failed/i, "Nincs kapcsolat a szerverrel. Ellenőrizd az internetet, és próbáld újra."],
 ]
 
-export function authErrorMessage(error: unknown, fallback = "Valami hiba történt. Próbáld újra."): string {
+function errorParts(error: unknown) {
   const { code, message } = (error && typeof error === "object" ? error : {}) as { code?: unknown; message?: unknown }
-  const text = typeof message === "string" ? message : ""
+  return { code, text: typeof message === "string" ? message : "" }
+}
 
-  const waitSeconds = /only request this after (\d+) seconds?/i.exec(text)?.[1]
+// Ugyanarra a címre a Supabase percenként egy levelet enged: „…you can only request this after 42 seconds.” → 42
+export function authRetryAfterSeconds(error: unknown): number | null {
+  const seconds = /only request this after (\d+) seconds?/i.exec(errorParts(error).text)?.[1]
+  return seconds ? Number(seconds) : null
+}
+
+// Rossz jelszó vagy nem létező fiók: a Supabase a kettőt szándékosan nem különbözteti meg.
+export function isWrongLogin(error: unknown) {
+  const { code, text } = errorParts(error)
+  return code === "invalid_credentials" || /invalid login credentials/i.test(text)
+}
+
+export function authErrorMessage(error: unknown, fallback = "Valami hiba történt. Próbáld újra."): string {
+  const { code, text } = errorParts(error)
+
+  const waitSeconds = authRetryAfterSeconds(error)
   if (waitSeconds) return `Biztonsági okokból csak ${waitSeconds} másodperc múlva próbálhatod újra.`
   if (typeof code === "string" && MESSAGES[code]) return MESSAGES[code]
   return PATTERNS.find(([pattern]) => pattern.test(text))?.[1] ?? fallback

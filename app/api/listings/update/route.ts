@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server"
 import { apiError, readJsonBody, readUuid, requireUser } from "@/lib/api-request"
+import { placeName } from "@/lib/event-format"
 import { checkListingForm, listingDateText, readListingForm, toCommitment } from "@/lib/listing"
 import { scheduleListingLetters } from "@/lib/listing-letters"
 
@@ -19,7 +20,7 @@ export async function POST(request: NextRequest) {
 
   const { data: ad, error: loadError } = await adminClient
     .from("ads")
-    .select("id, boat_id, event_id, commitment, start_date, end_date, experience_level, is_active")
+    .select("id, boat_id, event_id, commitment, start_date, end_date, experience_level, is_active, location")
     .eq("id", listingId)
     .eq("user_id", user.id)
     .eq("is_deleted", false)
@@ -47,7 +48,7 @@ export async function POST(request: NextRequest) {
       // A jelentkezői korlátot (max_applicants) nem írjuk: az új hirdetés korlátlan, a régiek korlátja marad.
       ...(ad.event_id
         ? {}
-        : { title: form.title, location: form.location, start_date: form.startDate, end_date: endDate, date_text: listingDateText(form.startDate, endDate) }),
+        : { title: form.title, location: placeName(form.location, ad.location), start_date: form.startDate, end_date: endDate, date_text: listingDateText(form.startDate, endDate) }),
     })
     .eq("id", listingId)
     .eq("is_active", true)

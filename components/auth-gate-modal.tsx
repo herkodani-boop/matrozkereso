@@ -34,10 +34,14 @@ import { isValidPhoneNumber } from "@/lib/phone"
 import { TERMS_ERROR } from "@/lib/profile-completion"
 import { SOCIAL_PROVIDERS } from "@/lib/social-login"
 import { SocialLoginButtons } from "@/components/social-login-buttons"
-import { authErrorMessage, isExistingAccount } from "@/lib/auth-messages"
+import { authErrorMessage, authRetryAfterSeconds, isExistingAccount, isWrongLogin } from "@/lib/auth-messages"
 import { ensureProfile } from "@/lib/profile"
 import { crewRoleLabel } from "@/lib/crew-roles"
+import { placeName } from "@/lib/event-format"
 import { listingDateText, listingPath, listingShareTitle, MAX_NOTE_LENGTH } from "@/lib/listing"
+
+// Ugyanarra a címre a Supabase percenként egy megerősítő levelet küld; addig a gomb visszaszámol.
+const RESEND_WAIT_SECONDS = 60
 
 const levelOptions: Record<string, string> = {
   kezdo: "Kezdő",
@@ -196,6 +200,10 @@ export function AuthGateModal({
   const [resendLoading, setResendLoading] = useState(false)
   const [resendSent, setResendSent] = useState(false)
   const [resendError, setResendError] = useState<string | null>(null)
+  const [resendReadyAt, setResendReadyAt] = useState(0)
+  const [clock, setClock] = useState(() => Date.now())
+  // Rossz jelszó vagy még nem létező fiók: a hiba alatt a regisztrációt is felkínáljuk.
+  const [suggestRegister, setSuggestRegister] = useState(false)
   const [isListingSaving, setIsListingSaving] = useState(false)
   const [formError, setFormError] = useState<string | null>(null)
   const [authErrors, setAuthErrors] = useState<AuthFieldErrors>({})
@@ -239,6 +247,8 @@ export function AuthGateModal({
     setResendLoading(false)
     setResendSent(false)
     setResendError(null)
+    setResendReadyAt(0)
+    setSuggestRegister(false)
     setLoading(false)
     setFormError(null)
     setAuthErrors({})
@@ -270,6 +280,17 @@ export function AuthGateModal({
   const isListingFlow = view === "listing" || view === "preview"
   // Eseményből indítva az adatai csak látszanak; a hibájuk (például ma kezdődik) alattuk jelenik meg.
   const listingEventError = listingErrors.title ?? listingErrors.location ?? listingErrors.startDate ?? listingErrors.endDate
+
+  // Az újraküldés gombja másodpercenként számol vissza, amíg a Supabase nem enged új levelet.
+  useEffect(() => {
+    if (resendReadyAt <= Date.now()) return
+    const timer = window.setInterval(() => {
+      setClock(Date.now())
+      if (Date.now() >= resendReadyAt) window.clearInterval(timer)
+    }, 1000)
+    return () => window.clearInterval(timer)
+  }, [resendReadyAt])
+  const resendWait = Math.min(RESEND_WAIT_SECONDS, Math.max(0, Math.ceil((resendReadyAt - clock) / 1000)))
 
   // Megnyitáskor a kért nézetre ugrunk; skipper esetén alapból a regisztráció.
   useEffect(() => {
@@ -332,6 +353,7 @@ export function AuthGateModal({
     e.preventDefault()
     setFormError(null)
     setAuthErrors({})
+    setSuggestRegister(false)
 
     const errors: AuthFieldErrors = {}
     if (!email.trim()) errors.email = "Az e-mail cím megadása kötelező."
@@ -354,6 +376,7 @@ export function AuthGateModal({
           return
         }
         setAuthErrors({ password: authErrorMessage(error, "A bejelentkezés nem sikerült. Próbáld újra.") })
+        setSuggestRegister(isWrongLogin(error))
         return
       }
 
@@ -390,7 +413,7 @@ export function AuthGateModal({
   }
 
   async function handleResendConfirmation() {
-    if (!confirmationEmail) return
+    if (!confirmationEmail || resendWait > 0) return
     setResendLoading(true)
     setResendError(null)
     setResendSent(false)
@@ -403,12 +426,19 @@ export function AuthGateModal({
       })
 
       if (error) {
+        // Nemrég ment levél erre a címre (például egy másik ablakban): ez nem hiba, a gomb visszaszámol.
+        const wait = authRetryAfterSeconds(error)
+        if (wait) {
+          setResendReadyAt(Date.now() + wait * 1000)
+          return
+        }
         console.error("Megerősítő levél újraküldési hiba:", error)
         setResendError(authErrorMessage(error, "A levelet nem sikerült újraküldeni. Próbáld újra."))
         return
       }
 
       setResendSent(true)
+      setResendReadyAt(Date.now() + RESEND_WAIT_SECONDS * 1000)
     } catch (err) {
       setResendError(authErrorMessage(err))
     } finally {
@@ -469,6 +499,8 @@ export function AuthGateModal({
         if (data.session) await supabase.auth.signOut({ scope: "local" })
         setConfirmationEmail(email.trim())
         setConfirmationRequired(true)
+        // A levél most ment ki; egy percig nem kérhető újra.
+        setResendReadyAt(Date.now() + RESEND_WAIT_SECONDS * 1000)
         return
       }
 
@@ -578,7 +610,7 @@ export function AuthGateModal({
         start_date: listingStartDate,
         end_date: endDate,
         commitment: listingCommitment,
-        location: listingLocation.trim(),
+        location: placeName(listingLocation),
         positions,
         experience_level: listingLevel,
         crew_needed: listingCrewNeeded,
@@ -618,7 +650,7 @@ export function AuthGateModal({
       imageFocusY: listingFocus.y,
       commitment: (listingCommitment === "szezon" ? "szezon" : "egy-verseny") as ListingRow["commitment"],
       event: listingTitle.trim(),
-      location: listingLocation.trim(),
+      location: placeName(listingLocation),
       date: listingDateText(listingStartDate, !listingOneDay && listingEndDate ? listingEndDate : null),
       roles: listingPositions,
       crewNeeded: listingCrewNeeded,
@@ -669,8 +701,8 @@ export function AuthGateModal({
             {resendSent ? <output className="text-sm text-emerald-700 dark:text-success-ink">Újraküldtük a levelet.</output> : null}
             {resendError ? <p className="text-sm text-destructive" role="alert">{resendError}</p> : null}
 
-            <Button type="button" size="lg" disabled={resendLoading} onClick={handleResendConfirmation} className="h-11 w-full bg-accent! text-base text-accent-foreground! hover:bg-accent/90!">
-              {resendLoading ? "Küldés..." : "Levél újraküldése"}
+            <Button type="button" size="lg" disabled={resendLoading || resendWait > 0} onClick={handleResendConfirmation} className="h-11 w-full bg-accent! text-base tabular-nums text-accent-foreground! hover:bg-accent/90!">
+              {resendLoading ? "Küldés..." : resendWait > 0 ? `Újraküldés ${resendWait} mp múlva` : "Levél újraküldése"}
             </Button>
           </div>
         ) : published ? (
@@ -751,6 +783,25 @@ export function AuthGateModal({
                     />
                   </div>
                   {authErrors.password ? <p className="text-sm text-destructive" role="alert">{authErrors.password}</p> : null}
+                  {authErrors.password && suggestRegister ? (
+                    <p className="text-sm text-muted-foreground">
+                      Még nem regisztráltál?{" "}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          // A beírt címmel együtt: valószínűleg ezzel akar regisztrálni.
+                          setFormError(null)
+                          setAuthErrors({})
+                          setSuggestRegister(false)
+                          setPassword("")
+                          setView("register")
+                        }}
+                        className="font-medium text-foreground underline underline-offset-4 transition-colors hover:text-accent"
+                      >
+                        Profil létrehozása
+                      </button>
+                    </p>
+                  ) : null}
                 </div>
 
                 <Button

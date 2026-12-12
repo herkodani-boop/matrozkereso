@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import { budapestDateKey, budapestHour, daysBetween, eventNote, eventTypeLabel, formatEventDays, formatMeetingTime, givenName, mapUrl } from "./event-format"
+import { budapestDateKey, budapestHour, daysBetween, eventNote, eventTypeLabel, formatEventDays, formatMeetingTime, givenName, mapUrl, placeName } from "./event-format"
 import { createAnswerToken, createSettingsToken, readAnswerToken, readSettingsToken } from "./mail-links"
 
 describe("event formatting", () => {
@@ -24,6 +24,18 @@ describe("event formatting", () => {
     expect(eventTypeLabel("Verseny")).toBe("Verseny")
     expect(eventNote("Nincs megjegyzés.")).toBe("")
     expect(eventNote(" Hozz mellényt. ")).toBe("Hozz mellényt.")
+  })
+
+  it("a helyszínt nagy kezdőbetűvel menti, a változatlan régit viszont nem írja át", () => {
+    // 2026-12-12: élesen egy hirdetés „balatonalmádi” helyszínnel került be.
+    expect(placeName("  balatonalmádi ")).toBe("Balatonalmádi")
+    expect(placeName("őrs")).toBe("Őrs")
+    expect(placeName("BYC kikötő")).toBe("BYC kikötő")
+    expect(placeName("tihany", "balatonalmádi")).toBe("Tihany")
+    // A régi, kisbetűs helyszín változatlanul marad, hogy ne számítson változásnak; a javítása viszont megmarad.
+    expect(placeName("balatonalmádi", "balatonalmádi")).toBe("balatonalmádi")
+    expect(placeName("Balatonalmádi", "balatonalmádi")).toBe("Balatonalmádi")
+    expect(placeName("balatonalmádi", "Balatonalmádi")).toBe("Balatonalmádi")
   })
 
   it("builds a map link and finds the given name", () => {

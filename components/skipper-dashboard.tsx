@@ -36,7 +36,7 @@ import { AuthGateModal } from "@/components/auth-gate-modal"
 import { authorizedFetch } from "@/components/crew/crew-data"
 import { NoteText } from "@/components/crew/crew-ui"
 import { SiteFooter } from "@/components/site-footer"
-import { daysBetween, eventNote, formatMeetingTime, nextDigestLabel } from "@/lib/event-format"
+import { daysBetween, eventNote, formatMeetingTime, nextDigestLabel, placeName } from "@/lib/event-format"
 import {
   type ApplicantStatus,
   type Listing,
@@ -1154,7 +1154,7 @@ export function SkipperDashboard() {
       end_date: newEventForm.oneDay ? null : newEventForm.endDate || null,
       meeting_time: newEventForm.meetingTime || null,
       is_one_day: newEventForm.oneDay,
-      location: newEventForm.location.trim(),
+      location: placeName(newEventForm.location),
       notes: newEventForm.notes.trim(),
     }
 
@@ -1242,6 +1242,7 @@ export function SkipperDashboard() {
       return
     }
 
+    const previous = events.find((item) => item.id === editingEventId)
     const payload = {
       title: editEventForm.title.trim(),
       type: editEventForm.type,
@@ -1249,11 +1250,10 @@ export function SkipperDashboard() {
       end_date: editEventForm.oneDay ? null : editEventForm.endDate || null,
       meeting_time: editEventForm.meetingTime || null,
       is_one_day: editEventForm.oneDay,
-      location: editEventForm.location.trim(),
+      location: placeName(editEventForm.location, previous?.location),
       notes: editEventForm.notes.trim(),
     }
     // Levél csak arról megy, ami a csapatnak számít: a megjegyzés javítása nem változás.
-    const previous = events.find((item) => item.id === editingEventId)
     const teamShouldKnow = Boolean(previous) && (
       previous?.title !== payload.title ||
       previous?.startDate !== payload.start_date ||

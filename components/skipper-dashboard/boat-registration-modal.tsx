@@ -14,6 +14,7 @@ import { ImageCropDialog } from "./image-crop-dialog"
 import { getBoatImageStoragePath, optimizeBoatImage, validateBoatImage } from "./image-optimization"
 import { ImageUploadErrorDialog } from "@/components/image-upload-error-dialog"
 import { clearHungarianValidationMessage, setHungarianValidationMessage } from "@/lib/hungarian-form-validation"
+import { placeName } from "@/lib/event-format"
 
 /*
 CREATE TABLE boats (
@@ -186,7 +187,7 @@ export function BoatRegistrationModal({
       const boatFields = {
         name: name.trim(),
         type: type.trim(),
-        harbor: harbor.trim(),
+        harbor: placeName(harbor, mode === "edit" ? existingBoat?.harbor : null),
         max_crew_size: parseInt(String(crewSizeValue), 10),
         team_type: crewType,
         image_url: imageUrl,

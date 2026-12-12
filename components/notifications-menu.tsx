@@ -64,6 +64,14 @@ async function loadNotifications(userId: string, boatId: string | null, crewHref
   return mergeNotifications([...captainItems, ...crewItems], seenAt)
 }
 
+// Lejárt bejelentkezéssel a lekérdezés vendégként megy, a crew_notices táblát pedig vendég nem olvashatja (42501). Ez nem
+// hiba: a menü üres marad, és a felhasználónak újra be kell lépnie. Bejelentkezve viszont a 42501 valódi jogosultsági hiba.
+async function isSignedOutError(error: { code?: string }) {
+  if (error.code !== "42501") return false
+  const { data } = await supabase.auth.getSession()
+  return !data.session
+}
+
 async function loadCrewItems(userId: string, crewHref: string): Promise<NotificationItem[]> {
   const since = new Date(Date.now() - NOTIFICATION_WINDOW_DAYS * 86_400_000).toISOString()
   const today = new Date().toISOString().slice(0, 10)
@@ -120,7 +128,9 @@ async function loadCrewItems(userId: string, crewHref: string): Promise<Notifica
     return { ad_title: ad?.title ?? null, boat_name: boat?.name ?? null, status: String(row.status), decided_at: (row.decided_at as string | null) ?? null }
   })
 
-  if (noticesResult.error) console.error("Legénységi értesítések lekérdezési hiba (hiányzik a migráció?):", noticesResult.error)
+  if (noticesResult.error && !(await isSignedOutError(noticesResult.error))) {
+    console.error("Legénységi értesítések lekérdezési hiba (hiányzik a migráció?):", noticesResult.error)
+  }
   const notices = (noticesResult.error ? [] : noticesResult.data ?? []).map((row) => ({
     id: String(row.id),
     kind: String(row.kind),

@@ -32,6 +32,13 @@ export function capitalizeFirst(value: string) {
   return value.charAt(0).toUpperCase() + value.slice(1)
 }
 
+// Helyszín és kikötő: nagy kezdőbetűvel mentjük („balatonalmádi” → „Balatonalmádi”). A változatlanul hagyott régi érték
+// betűre úgy marad, ahogy volt, így attól, hogy a kapitány mást javít, nem számít a helyszín változásának (levél sem megy).
+export function placeName(value: string, previous?: string | null) {
+  const text = value.trim()
+  return previous != null && text === previous.trim() ? previous : capitalizeFirst(text)
+}
+
 // "május 8."
 export function formatDay(dateKey: string) {
   return dayFormat.format(noon(dateKey))
