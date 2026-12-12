@@ -709,7 +709,18 @@ export function AuthGateModal({
             {resendSent ? <output className="text-sm text-emerald-700 dark:text-success-ink">Újraküldtük a levelet.</output> : null}
             {resendError ? <p className="text-sm text-destructive" role="alert">{resendError}</p> : null}
 
-            <Button type="button" size="lg" disabled={resendLoading || resendWait > 0} onClick={handleResendConfirmation} className="h-11 w-full bg-accent! text-base tabular-nums text-accent-foreground! hover:bg-accent/90!">
+            {/* Várakozás közben semleges, de jól olvasható: a halványított türkiz gombon a visszaszámlálás alig látszott. */}
+            <Button
+              type="button"
+              size="lg"
+              disabled={resendLoading || resendWait > 0}
+              onClick={handleResendConfirmation}
+              className={`h-11 w-full text-base tabular-nums ${
+                resendWait > 0
+                  ? "border-border bg-secondary! text-muted-foreground! disabled:opacity-100"
+                  : "bg-accent! text-accent-foreground! hover:bg-accent/90!"
+              }`}
+            >
               {resendLoading ? "Küldés..." : resendWait > 0 ? `Újraküldés ${resendWait} mp múlva` : "Levél újraküldése"}
             </Button>
           </div>
