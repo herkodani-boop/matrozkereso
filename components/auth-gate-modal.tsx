@@ -292,6 +292,12 @@ export function AuthGateModal({
   }, [resendReadyAt])
   const resendWait = Math.min(RESEND_WAIT_SECONDS, Math.max(0, Math.ceil((resendReadyAt - clock) / 1000)))
 
+  function startResendWait(seconds: number) {
+    const now = Date.now()
+    setClock(now)
+    setResendReadyAt(now + seconds * 1000)
+  }
+
   // Megnyitáskor a kért nézetre ugrunk; skipper esetén alapból a regisztráció.
   useEffect(() => {
     if (!open) {
@@ -431,7 +437,7 @@ export function AuthGateModal({
         // Nemrég ment levél erre a címre (például egy másik ablakban): ez nem hiba, a gomb visszaszámol.
         const wait = authRetryAfterSeconds(error)
         if (wait) {
-          setResendReadyAt(Date.now() + wait * 1000)
+          startResendWait(wait)
           return
         }
         console.error("Megerősítő levél újraküldési hiba:", error)
@@ -440,7 +446,7 @@ export function AuthGateModal({
       }
 
       setResendSent(true)
-      setResendReadyAt(Date.now() + RESEND_WAIT_SECONDS * 1000)
+      startResendWait(RESEND_WAIT_SECONDS)
     } catch (err) {
       setResendError(authErrorMessage(err))
     } finally {
@@ -502,7 +508,7 @@ export function AuthGateModal({
         setConfirmationEmail(email.trim())
         setConfirmationRequired(true)
         // A levél most ment ki; egy percig nem kérhető újra.
-        setResendReadyAt(Date.now() + RESEND_WAIT_SECONDS * 1000)
+        startResendWait(RESEND_WAIT_SECONDS)
         return
       }
 
