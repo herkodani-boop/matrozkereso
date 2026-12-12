@@ -7,10 +7,12 @@ import { HomeContent } from "@/components/home-content"
 import { SiteFooter } from "@/components/site-footer"
 import { createPublicClient } from "@/lib/api-request"
 import { loadOpenListings } from "@/lib/open-listings"
+import { pageOpenGraph } from "@/lib/share-metadata"
 
 export const metadata: Metadata = {
   title: "Matrózkereső – vitorlás csapatok és szabad helyek a Balatonon",
   alternates: { canonical: "/" },
+  openGraph: pageOpenGraph("/"),
 }
 
 // A böngésző a bejelentkezést ebben a sütiben tartja (sb-<projekt>-auth-token, hosszabbnál .0, .1 darabokban).

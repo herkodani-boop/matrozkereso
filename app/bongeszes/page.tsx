@@ -4,11 +4,13 @@ import { SiteFooter } from "@/components/site-footer"
 import { BrowseBoats } from "@/components/browse-boats"
 import { createPublicClient } from "@/lib/api-request"
 import { browseResultsKey, loadBrowsePage, readBrowseFilters, type BrowseResults } from "@/lib/browse-listings"
+import { pageOpenGraph } from "@/lib/share-metadata"
 
 export const metadata: Metadata = {
   title: "Szabad helyek vitorlás hajókon | Matrózkereső",
   description: "Balatoni vitorlás hajók, amelyek legénységet keresnek versenyre vagy egész szezonra, kezdőknek is. Szűrj posztra és tapasztalatra, és jelentkezz egy rövid üzenettel.",
   alternates: { canonical: "/bongeszes" },
+  openGraph: pageOpenGraph("/bongeszes"),
 }
 
 type SearchParams = Record<string, string | string[] | undefined>

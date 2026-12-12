@@ -8,16 +8,13 @@ import { SiteAnalytics } from '@/components/site-analytics'
 import { SiteNavbar } from '@/components/site-navbar'
 import { TranslateGuard } from '@/components/translate-guard'
 import { getAppBaseUrl } from '@/lib/email-html'
+import { baseOpenGraph, shareImage, shareTitle, siteDescription } from '@/lib/share-metadata'
 
 const geistSans = Geist({ variable: '--font-geist-sans', subsets: ['latin'] })
 const geistMono = Geist_Mono({
   variable: '--font-geist-mono',
   subsets: ['latin'],
 })
-
-const shareTitle = 'Matrózkereső – vitorlás csapatok és szabad helyek a Balatonon'
-const siteDescription =
-  'Nagyhajós vitorlázás: szervezd a csapatodat, kövesd, ki jön a következő versenyre, vagy találj szabad helyet egy hajón. Kezdőként is.'
 
 export const metadata: Metadata = {
   // A megosztási kép abszolút címéhez kell; élesben mindig a www-s cím.
@@ -26,22 +23,14 @@ export const metadata: Metadata = {
   description: siteDescription,
   // A teszt (Vercel Preview) és a helyi változat ne kerüljön a keresőkbe, csak az éles oldal.
   robots: process.env.VERCEL_ENV === 'production' ? undefined : { index: false, follow: false },
-  // Facebook, Messenger, WhatsApp és társaik előnézete: a balatoni fotó a címmel.
-  openGraph: {
-    type: 'website',
-    locale: 'hu_HU',
-    siteName: 'Matrózkereső',
-    // A kép már mondja a "Találd meg a csapatod"-ot; a link címe kiegészíti, nem ismétli.
-    title: shareTitle,
-    description: siteDescription,
-    // A ?v= a Facebook képgyorsítótára miatt: a kép cseréjekor növelni kell.
-    images: [{ url: '/og-image.jpg?v=3', width: 1200, height: 630, alt: 'Vitorlás versenyhajók a Balatonon, Tihany előtt' }],
-  },
+  // Facebook, Messenger, WhatsApp és társaik előnézete: a balatoni fotó a címmel (lib/share-metadata.ts). A kanonikus
+  // címmel rendelkező lapok ezt bővítik az og:url-lel.
+  openGraph: baseOpenGraph,
   twitter: {
     card: 'summary_large_image',
     title: shareTitle,
     description: siteDescription,
-    images: ['/og-image.jpg?v=3'],
+    images: [shareImage.url],
   },
   // A ?v= a böngészők favicon-gyorsítótára miatt: a logó cseréjekor növelni kell.
   icons: {
