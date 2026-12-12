@@ -64,4 +64,13 @@ describe("sendOperatorReport", () => {
     expect(message.html).toContain("<strong>A 2027. évi versenynaptár letöltése nem sikerült")
     expect(message.html).not.toContain("<br><span")
   })
+
+  it("szól, ha ügyfélszolgálati válasz vár jóváhagyásra", async () => {
+    mailer.sendMails.mockClear()
+    expect(await sendOperatorReport(quietClient(), "2026-12-10T16:00:00.000Z", [], undefined, 2)).toEqual({ errors: 0, feedback: 0, reports: 0, warnings: 0, ai: false })
+    const [message] = mailer.sendMails.mock.calls[0][0] as { subject: string; text: string }[]
+    expect(message.subject).toBe("Matrózkereső napi jelentés: 2 válasz jóváhagyásra")
+    expect(message.text).toContain("Ügyfélszolgálat (2)\n\n2 válaszvázlat vár jóváhagyásra.\nJóváhagyás: ")
+    expect(message.text).toContain("/admin?terulet=ugyfelszolgalat")
+  })
 })

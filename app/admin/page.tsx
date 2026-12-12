@@ -29,7 +29,12 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
     redirect("/")
   }
 
-  // A bejelentésekről szóló levél linkje: /admin?terulet=bejelentesek
+  // A bejelentésekről szóló levél linkje: /admin?terulet=bejelentesek; az esti jelentésé: /admin?terulet=ugyfelszolgalat
   const { terulet } = await searchParams
-  return <AdminDashboard initialArea={terulet === "bejelentesek" ? "reports" : undefined} />
+  return (
+    <AdminDashboard
+      initialArea={terulet === "bejelentesek" ? "reports" : undefined}
+      initialSection={terulet === "ugyfelszolgalat" ? "support" : undefined}
+    />
+  )
 }

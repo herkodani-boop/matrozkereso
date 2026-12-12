@@ -439,7 +439,10 @@ export function SiteNavbar() {
           <DialogContent className="sm:max-w-md">
             <DialogHeader>
               <DialogTitle>{feedbackLabel}</DialogTitle>
-              <DialogDescription>Mi nem működik, mi furcsa, vagy mi hiányzik? Ha választ is vársz, írj a matrozkereso@gmail.com címre.</DialogDescription>
+              <DialogDescription>
+                Mi nem működik, mi furcsa, vagy mi hiányzik? Ha kell, e-mailben válaszolunk. A válasz vázlatát mesterséges
+                intelligencia segít megírni, de elküldés előtt mi nézzük át.
+              </DialogDescription>
             </DialogHeader>
             <form
               onSubmit={submitFeedback}

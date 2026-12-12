@@ -115,7 +115,9 @@ with checks (sorrend, migracio, ellenorzes, megvan) as (
     (40, 'listing-follows-event-migration.sql', 'a hirdetés követi az eseményét, levél a jelentkezőknek (az új kód enélkül nem működik)',
       exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'ads' and column_name = 'cancelled_at')
       and exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'applications' and column_name = 'known_facts')
-      and exists (select 1 from pg_trigger where tgname = 'boat_events_close_listings' and not tgisinternal))
+      and exists (select 1 from pg_trigger where tgname = 'boat_events_close_listings' and not tgisinternal)),
+    (41, 'support-tickets-migration.sql', 'support_tickets tábla (ügyfélszolgálat: Claude válaszvázlatai, az új kód enélkül nem működik)',
+      to_regclass('public.support_tickets') is not null)
 )
 select sorrend, migracio, megvan, ellenorzes
 from checks

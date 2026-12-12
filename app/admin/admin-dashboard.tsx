@@ -9,6 +9,7 @@ import {
   Flag,
   LoaderCircle,
   Megaphone,
+  MessageSquareText,
   RotateCcw,
   Search,
   Sailboat,
@@ -31,8 +32,9 @@ import {
 } from "@/components/ui/dialog"
 import { reportTypeLabel } from "@/lib/listing-report"
 import { AdminStatistics } from "./admin-statistics"
+import { SupportInbox } from "./support-inbox"
 
-export type AdminSection = "statistics" | "platform"
+export type AdminSection = "statistics" | "support" | "platform"
 export type PlatformArea = "users" | "boats" | "listings" | "events" | "reports"
 type ListStatus =
   | "all"
@@ -60,6 +62,7 @@ const reportColumns = [
 
 const sections: { id: AdminSection; label: string; icon: LucideIcon }[] = [
   { id: "statistics", label: "Statisztikák", icon: BarChart3 },
+  { id: "support", label: "Ügyfélszolgálat", icon: MessageSquareText },
   { id: "platform", label: "Platformkezelés", icon: Users },
 ]
 
@@ -154,9 +157,9 @@ type Counts = {
   invalidReports?: number
 }
 
-// initialArea: a levelekből érkezve rögtön a Bejelentések nyílik meg.
-export function AdminDashboard({ initialArea }: { initialArea?: PlatformArea }) {
-  const [activeSection, setActiveSection] = useState<AdminSection>(initialArea ? "platform" : "statistics")
+// initialArea: a levelekből érkezve rögtön a Bejelentések nyílik meg; initialSection: az esti levélből az Ügyfélszolgálat.
+export function AdminDashboard({ initialArea, initialSection }: { initialArea?: PlatformArea; initialSection?: AdminSection }) {
+  const [activeSection, setActiveSection] = useState<AdminSection>(initialSection ?? (initialArea ? "platform" : "statistics"))
   const [activePlatformArea, setActivePlatformArea] = useState<PlatformArea>(initialArea ?? "users")
   const activeSectionLabel = sections.find((section) => section.id === activeSection)?.label
 
@@ -201,6 +204,8 @@ export function AdminDashboard({ initialArea }: { initialArea?: PlatformArea }) 
                 setActiveSection("platform")
               }}
             />
+          ) : activeSection === "support" ? (
+            <SupportInbox />
           ) : (
             <PlatformManagement
               activeArea={activePlatformArea}

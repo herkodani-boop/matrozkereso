@@ -22,7 +22,7 @@ export default function PrivacyNoticePage() {
       <main className="mx-auto w-full max-w-4xl flex-1 px-4 py-10 sm:px-6 sm:py-14">
         <article className="rounded-2xl border border-border bg-card p-6 shadow-sm sm:p-8">
           <h1 className="text-3xl font-bold tracking-tight text-foreground">Adatkezelési Tájékoztató</h1>
-          <p className="mt-2 text-sm text-muted-foreground">Hatályos: 2026.12.11.</p>
+          <p className="mt-2 text-sm text-muted-foreground">Hatályos: 2026.12.13.</p>
           <p className="mt-6 text-sm leading-6 text-foreground">
             Ez a tájékoztató leírja, milyen személyes adatokat kezelünk a Matrózkereső (www.matrozkereso.com, a
             továbbiakban: Platform) használata során, mire használjuk őket, ki láthatja őket, meddig őrizzük őket, és
@@ -186,6 +186,10 @@ export default function PrivacyNoticePage() {
                 Az események változásainak naplóját és a saját hibanaplónkat 30 napig, a kiküldött levelek számáról vezetett
                 naplót 90 napig őrizzük.
               </li>
+              <li>
+                A visszajelzéseidet, a rájuk írt válaszvázlatot és az elküldött választ a fiók törléséig őrizzük, hogy egy
+                visszatérő kérdésnél lássuk az előzményeket.
+              </li>
               <li>A szolgáltatóink biztonsági naplóit csak a biztonság és a hibakeresés érdekében, az ehhez szükséges ideig őrizzük.</li>
             </ul>
           </Section>
@@ -202,6 +206,14 @@ export default function PrivacyNoticePage() {
                 üzemeltetése, valamint az összesített látogatottsági statisztika.
               </li>
               <li>Resend Inc. (resend.com): rendszerlevelek küldése (például regisztráció, jelentkezés, csapatmeghívó, a csapatod eseményei).</li>
+              <li>
+                Anthropic PBC (anthropic.com): mesterséges intelligencia (Claude), amely a Visszajelzés gombbal küldött
+                üzenetedre válaszvázlatot ír, és az üzemeltetőnek szóló jelentéseket összefoglalja. Ehhez megkapja az
+                üzenetedet, a korábbi visszajelzéseidet és a fiókod néhány összesített adatát (például hogy kapitány vagy-e,
+                van-e hajód, hány hirdetésed és jelentkezésed van). A nevedet, az e-mail-címedet és a telefonszámodat nem
+                kapja meg. A vázlatot az üzemeltető átnézi, és ő dönt az elküldéséről; az Anthropic az adatokat nem
+                használja a saját modelljei tanítására.
+              </li>
             </ul>
             <p>
               A Google- vagy Facebook-belépést a Google Ireland Limited, illetve a Meta Platforms Ireland Limited végzi, a saját

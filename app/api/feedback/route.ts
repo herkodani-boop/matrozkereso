@@ -1,7 +1,10 @@
-import { NextResponse, type NextRequest } from "next/server"
+import { after, NextResponse, type NextRequest } from "next/server"
 import { createClient } from "@supabase/supabase-js"
 import { apiError, readJsonBody } from "@/lib/api-request"
+import { draftSupportReply } from "@/lib/support-agent"
 import { isTestMode } from "@/lib/test-mode"
+
+export const maxDuration = 60
 
 // A teszten bejelentkezés nélkül is lehet visszajelzést küldeni, az élesen csak belépve. Összesen korlátozzuk, mennyi
 // fér be egy napba.
@@ -44,17 +47,22 @@ export async function POST(request: NextRequest) {
   }
   if ((count ?? 0) >= DAILY_FEEDBACK_LIMIT) return apiError("Ma már túl sok visszajelzés érkezett. Próbáld újra holnap.", 429)
 
-  const { error } = await adminClient.from("test_feedback").insert({
+  const { data: saved, error } = await adminClient.from("test_feedback").insert({
     message,
     page_path: readText(body?.pagePath, 300),
     user_id: user?.id ?? null,
     user_email: user?.email ?? null,
     user_agent: readText(request.headers.get("user-agent"), 500),
-  })
+  }).select("id").single()
   if (error) {
     console.error("Visszajelzés mentési hiba:", error)
     return apiError("A visszajelzést most nem sikerült elküldeni.", 500)
   }
+
+  // A válasz után az ügyfélszolgálati agent megírja a vázlatot (admin, Ügyfélszolgálat); ha most nem sikerül, a napi
+  // futás pótolja.
+  const deadline = Date.now() + 55_000
+  after(() => draftSupportReply(adminClient, String(saved.id), { deadline }))
 
   return NextResponse.json({ ok: true })
 }
