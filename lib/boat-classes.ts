@@ -52,14 +52,21 @@ export function isSameBoatClass(boatType: string, raceClass: string) {
   )
 }
 
-// A kiírás Yardstick-csoportjai rövid alakban: „Yardstick I. csoport” → „I.”, „Yardstick I/1 csoport” → „I/1”,
-// „Yardstick Open csoport” → „Open”. Csoport nélküli „Yardstick” osztálynál üres szöveg.
+const ROMAN_ORDER: Record<string, number> = { "I.": 1, "II.": 2, "III.": 3, "IV.": 4, "V.": 5 }
+
+// A kiírás Yardstick-csoportjai rövid alakban, sorrendben: „Yardstick I. csoport” → „I.”, „Yardstick Open csoport” →
+// „Open”. Az alcsoportok (I/1, I/2) a főcsoportjukhoz számítanak. Csoport nélküli „Yardstick” osztálynál üres szöveg.
 export function yardstickGroups(boatClasses: readonly string[]) {
-  const groups = boatClasses.flatMap((name) => {
+  const groups = new Set<string>()
+  for (const name of boatClasses) {
     const match = /^yardstick(?:\s+(.+?))?(?:\s+csoport)?$/i.exec(name.replace(/\s+/g, " ").trim())
-    return match ? [match[1] ?? ""] : []
-  })
-  return Array.from(new Set(groups))
+    if (!match) continue
+    const group = match[1] ?? ""
+    const main = /^([IVX]+)(?:\.|\/\d+)$/i.exec(group)
+    groups.add(main ? `${main[1].toUpperCase()}.` : group)
+  }
+  const order = (group: string) => ROMAN_ORDER[group] ?? (group ? 100 : 101)
+  return Array.from(groups).sort((first, second) => order(first) - order(second) || first.localeCompare(second, "hu"))
 }
 
 // Előre az kerül, aminek az eleje egyezik („7” → „70-es cirkáló”), utána aminek valamelyik szava így kezdődik

@@ -83,7 +83,8 @@ describe("isSameBoatClass", () => {
 describe("yardstickGroups", () => {
   it("shortens the listed Yardstick groups and ignores the other classes", () => {
     expect(yardstickGroups(["Dolphin", "Yardstick I. csoport", "Yardstick II. csoport", "Yardstick III. csoport", "ORC"])).toEqual(["I.", "II.", "III."])
-    expect(yardstickGroups(["Yardstick I/1 csoport", "Yardstick I/2 csoport", "8m OPEN"])).toEqual(["I/1", "I/2"])
+    expect(yardstickGroups(["Yardstick I/1 csoport", "Yardstick I/2 csoport", "8m OPEN"])).toEqual(["I."])
+    expect(yardstickGroups(["Yardstick III. csoport", "Yardstick I. csoport", "Yardstick Open csoport", "Yardstick II/2 csoport"])).toEqual(["I.", "II.", "III.", "Open"])
     expect(yardstickGroups(["Yardstick Open csoport"])).toEqual(["Open"])
     expect(yardstickGroups(["Yardstick"])).toEqual([""])
     expect(yardstickGroups(["70-es cirkáló", "J24"])).toEqual([])
