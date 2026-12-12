@@ -53,7 +53,10 @@ export function SupportInbox() {
     )
   }
 
-  const open = state.tickets.filter(isOpen)
+  // Elöl a sürgős, aztán ami már jóváhagyható (van vázlata), azon belül a legújabb.
+  const open = state.tickets
+    .filter(isOpen)
+    .sort((first, second) => Number(second.urgent) - Number(first.urgent) || Number(Boolean(second.draftReply)) - Number(Boolean(first.draftReply)) || second.createdAt.localeCompare(first.createdAt))
   const done = state.tickets.filter((ticket) => !isOpen(ticket))
   const shown = filter === "open" ? open : done
   const replace = (updated: SupportTicketView) =>
