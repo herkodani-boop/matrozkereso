@@ -26,7 +26,9 @@ export async function GET(request: NextRequest) {
   }
 
   try {
-    const result = await runDailyJob(createClient(supabaseUrl, serviceRoleKey), { manual })
+    // Kézi futásnál a ?heti=1 a heti jelentést is elküldi, akármelyik nap van (scripts/run-daily-job.mjs --heti).
+    const weekly = manual && request.nextUrl.searchParams.get("heti") === "1" ? true : undefined
+    const result = await runDailyJob(createClient(supabaseUrl, serviceRoleKey), { manual, weekly })
     // Kívülről hívva csak annyi látszik, hogy lefutott-e; a részletek a job_runs táblában vannak.
     return NextResponse.json(manual ? result : { ok: true, skipped: "skipped" in result ? result.skipped : undefined })
   } catch (error) {

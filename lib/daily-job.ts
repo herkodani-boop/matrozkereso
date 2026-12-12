@@ -10,6 +10,7 @@ import { sendMails } from "@/lib/mailer"
 import { syncRaceCalendars, type RaceCalendarSync } from "@/lib/race-calendar-store"
 import { buildDigests, DEFAULT_PREFERENCES, type Digest, type EventUpdate } from "@/lib/team-digest"
 import { notifyCaptainOfRequests } from "@/lib/team-letters"
+import { isWeeklyReportDay, sendWeeklyReport, type WeeklyReport } from "@/lib/weekly-report"
 import { loadPeople, loadPreferences, loadTeams, loadUpcomingEvents, selectAll, toEventUpdate, UPDATE_COLUMNS } from "@/lib/team-mail-data"
 import { renderDigest } from "@/lib/team-mail"
 
@@ -26,7 +27,24 @@ const DEFAULT_MAIL_CAP = 80
 const KEEP_DAYS = { event_updates: 30, app_errors: 30, email_log: 90 }
 
 type DigestResult = { ok: true; sent: number; unsent: Record<string, string> }
-export type DailyResult = { skipped: "already-ran" } | { digest: DigestResult | { ok: false }; captains: number; applicants: number; calendar: RaceCalendarSync["counts"] | null; savedRows: number | null; report: OperatorReport; failedSteps: string[] }
+export type DailyResult = { skipped: "already-ran" } | { digest: DigestResult | { ok: false }; captains: number; applicants: number; calendar: RaceCalendarSync["counts"] | null; savedRows: number | null; report: OperatorReport; weekly: WeeklyReport | null; failedSteps: string[] }
+
+// A Vercel 60 másodperc után leállítja a futást (app/api/cron/daily); az MI-összefoglalók csak ezen belül készülnek.
+const TIME_BUDGET_MS = 50_000
+
+// A reggeli ellenőrzés (app/api/health, GitHub Actions) ebből látja, hogy az esti futás lefutott-e: tegnap vagy ma kellett
+// lennie egy befejezett futásnak. Ha kimaradt vagy félbeszakadt, az esti jelentés sem ment ki, ezért kell kívülről nézni.
+export function dailyJobHealth(run: { run_on: string; finished_at: string | null } | null, now: Date) {
+  const yesterdayKey = budapestDateKey(new Date(now.getTime() - DAY_MS))
+  const finished = Boolean(run?.finished_at)
+  return { ok: Boolean(run && finished && run.run_on >= yesterdayKey), lastRun: run?.run_on ?? null, finished }
+}
+
+export async function loadDailyJobHealth(adminClient: SupabaseClient, now = new Date()) {
+  const { data, error } = await adminClient.from("job_runs").select("run_on, finished_at").eq("job", JOB).order("started_at", { ascending: false }).limit(1).maybeSingle()
+  if (error) throw error
+  return dailyJobHealth(data as { run_on: string; finished_at: string | null } | null, now)
+}
 
 function mailCap() {
   const configured = Number(process.env.EMAIL_DAILY_CAP)
@@ -141,7 +159,9 @@ async function cleanUp(adminClient: SupabaseClient, now: Date) {
   if (error) throw error
 }
 
-export async function runDailyJob(adminClient: SupabaseClient, { now = new Date(), manual = false } = {}): Promise<DailyResult> {
+// weekly: a heti jelentés kézi kérése (scripts/run-daily-job.mjs --heti); egyébként hétfőn megy ki.
+export async function runDailyJob(adminClient: SupabaseClient, { now = new Date(), manual = false, weekly }: { now?: Date; manual?: boolean; weekly?: boolean } = {}): Promise<DailyResult> {
+  const deadline = Date.now() + TIME_BUDGET_MS
   const todayKey = budapestDateKey(now)
   const run = { job: JOB, run_on: todayKey, started_at: now.toISOString(), finished_at: null, result: null }
 
@@ -180,9 +200,12 @@ export async function runDailyJob(adminClient: SupabaseClient, { now = new Date(
   // Az admin Statisztikák oldalának „Esti futás” csempéje is mutassa.
   if (calendar && calendar.warnings.length > 0) failedSteps.push("versenynaptár")
   const since = runs?.[0]?.started_at ?? new Date(now.getTime() - DAY_MS).toISOString()
-  const report = await step("jelentés", () => sendOperatorReport(adminClient, since, warnings), { errors: 0, feedback: 0, reports: 0, warnings: 0 })
+  const report = await step("jelentés", () => sendOperatorReport(adminClient, since, warnings, deadline), { errors: 0, feedback: 0, reports: 0, warnings: 0 })
+  const weeklyReport = (weekly ?? isWeeklyReportDay(todayKey))
+    ? await step<WeeklyReport | null>("heti jelentés", () => sendWeeklyReport(adminClient, now, deadline), null)
+    : null
 
-  const result = { digest, captains, applicants, calendar: calendar?.counts ?? null, savedRows, report, failedSteps }
+  const result = { digest, captains, applicants, calendar: calendar?.counts ?? null, savedRows, report, weekly: weeklyReport, failedSteps }
   const { error: finishError } = await adminClient.from("job_runs").update({ finished_at: new Date().toISOString(), result }).eq("job", JOB).eq("run_on", todayKey)
   if (finishError) console.error("A napi futás lezárási hibája:", finishError)
   return result

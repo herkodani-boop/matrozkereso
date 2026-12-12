@@ -2,6 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js"
 import { escapeHtml, getAppBaseUrl, getReplyToEmail } from "@/lib/email-html"
 import { ADMIN_REPORTS_PATH } from "@/lib/listing-report"
 import { sendMails } from "@/lib/mailer"
+import { redactForAi, writeWithClaude } from "@/lib/ai-writer"
 
 // Saját hibanapló: a szerver és a böngésző hibái az app_errors táblába kerülnek, és a napi futás egy levélben
 // összefoglalja az újakat, a felhasználók visszajelzéseivel együtt. Személyes adatot nem tárolunk, ezért az e-mail-címet és a telefonszámot kitakarjuk.
@@ -84,11 +85,26 @@ export function getOperatorEmail() {
   return process.env.OPERATOR_REPORT_TO?.trim() || getReplyToEmail()
 }
 
-export type OperatorReport = { errors: number; feedback: number; reports: number; warnings: number }
+export type OperatorReport = { errors: number; feedback: number; reports: number; warnings: number; ai?: boolean }
+
+const TRIAGE_SYSTEM = `A Matrózkereső (matrozkereso.com, Next.js és Supabase) esti üzemeltetői jelentését értelmezed az üzemeltetőnek, akinek kevés ideje van. Magyarul, tegezve, legfeljebb 5 mondatban írj, Markdown-jelölés nélkül. Mondd meg, kell-e most tenned valamit, és ha igen, mit. Ha a hibák ismert zajnak tűnnek (böngészőbővítmény, megszakadt hálózat, robot, régi böngésző), mondd ki. Ne találj ki okot, amit az adatok nem támasztanak alá; ha nem egyértelmű, írd le, mit érdemes megnézni.`
+
+// Claude csak a figyelmeztetéseket és a csoportosított hibaüzeneteket kapja (kitakarva), a visszajelzések szövegét és a
+// beküldők címét nem, csak a darabszámukat.
+export function triagePrompt(warnings: string[], groups: { count: number; message: string; source: string; pages: string[] }[], feedback: number, pendingReports: number) {
+  const lines = [
+    `Figyelmeztetések (${warnings.length}):`,
+    ...warnings.map((warning) => `- ${redactForAi(warning)}`),
+    `Hibák csoportosítva (${groups.length} féle):`,
+    ...groups.map((group) => `- ${group.count}× [${group.source === "browser" ? "böngésző" : "szerver"}] ${redactForAi(group.message)}${group.pages.length > 0 ? ` (oldalak: ${group.pages.slice(0, 3).join(", ")})` : ""}`),
+    `Új visszajelzés: ${feedback}. Elbírálatlan bejelentés: ${pendingReports}.`,
+  ]
+  return lines.join("\n")
+}
 
 // Egy levél az üzemeltetőnek, ha az adott időpont óta volt hiba vagy visszajelzés, bejelentés vár elbírálásra, vagy a
 // napi futásnak figyelmeztetése van (warnings, például a versenynaptár letöltése). Visszaadja a darabszámukat.
-export async function sendOperatorReport(adminClient: SupabaseClient, since: string, warnings: string[] = []): Promise<OperatorReport> {
+export async function sendOperatorReport(adminClient: SupabaseClient, since: string, warnings: string[] = [], deadline?: number): Promise<OperatorReport> {
   const [errorsResult, feedbackResult, reportsResult] = await Promise.all([
     adminClient
       .from("app_errors")
@@ -109,8 +125,16 @@ export async function sendOperatorReport(adminClient: SupabaseClient, since: str
   }))
   if (total === 0 && feedback.length === 0 && pendingReports === 0 && warnings.length === 0) return { errors: 0, feedback: 0, reports: 0, warnings: 0 }
 
-  const lines = groupErrors((errorsResult.data ?? []) as ErrorRow[])
-    .slice(0, REPORT_GROUPS)
+  const groups = groupErrors((errorsResult.data ?? []) as ErrorRow[]).slice(0, REPORT_GROUPS)
+  // Rövid értékelés csak hiba vagy figyelmeztetés esetén kell; a visszajelzést és a bejelentést úgyis el kell olvasni.
+  const ai = total > 0 || warnings.length > 0
+    ? await writeWithClaude({
+        system: TRIAGE_SYSTEM,
+        prompt: triagePrompt(warnings, groups.map((group) => ({ count: group.count, message: group.message, source: group.source, pages: Array.from(group.pages) })), feedback.length, pendingReports),
+        deadline,
+      })
+    : null
+  const lines = groups
     .map((group) => ({
       title: `${group.count}× ${group.message}`,
       meta: [group.source === "browser" ? "böngésző" : "szerver", Array.from(group.pages).slice(0, 3).join(", "), `utoljára: ${reportTime.format(new Date(group.lastAt))}`].filter(Boolean).join(" · "),
@@ -119,6 +143,7 @@ export async function sendOperatorReport(adminClient: SupabaseClient, since: str
     ? [{ title: `A legrégebbi ${reportTime.format(new Date(oldestReport))} óta vár.`, meta: `Elbírálás: ${getAppBaseUrl()}${ADMIN_REPORTS_PATH}` }]
     : []
   const sections = [
+    ...(ai ? [{ title: "Röviden (Claude értékelése)", color: "#2b7189", rows: [{ title: ai.text, meta: "" }], note: "Claude a kitakart hibaüzenetekből írta; a visszajelzések szövegét nem kapta meg." }] : []),
     { title: `Figyelmeztetések (${warnings.length})`, color: "#8a5a00", rows: warnings.map((text) => ({ title: text, meta: "" })), note: "" },
     { title: `Elbírálatlan bejelentések (${pendingReports})`, color: "#8a3f12", rows: reports, note: "" },
     { title: `Visszajelzések (${feedback.length})`, color: "#0e3f57", rows: feedback, note: "" },
@@ -132,5 +157,5 @@ export async function sendOperatorReport(adminClient: SupabaseClient, since: str
       .join("")}</div>`,
     text: sections.flatMap((section) => [section.title, ...section.rows.map((row) => [row.title, row.meta].filter(Boolean).join("\n")), section.note]).filter(Boolean).join("\n\n"),
   }])
-  return { errors: total, feedback: feedback.length, reports: pendingReports, warnings: warnings.length }
+  return { errors: total, feedback: feedback.length, reports: pendingReports, warnings: warnings.length, ai: Boolean(ai) }
 }

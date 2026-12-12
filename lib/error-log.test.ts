@@ -57,7 +57,7 @@ describe("sendOperatorReport", () => {
     mailer.sendMails.mockClear()
     const warning = "A 2027. évi versenynaptár letöltése nem sikerült (HTTP 503). A kapitányok addig a mentett példányt látják (december 10., 176 verseny)."
 
-    expect(await sendOperatorReport(quietClient(), "2026-12-10T16:00:00.000Z", [warning])).toEqual({ errors: 0, feedback: 0, reports: 0, warnings: 1 })
+    expect(await sendOperatorReport(quietClient(), "2026-12-10T16:00:00.000Z", [warning])).toEqual({ errors: 0, feedback: 0, reports: 0, warnings: 1, ai: false })
     const [message] = mailer.sendMails.mock.calls[0][0] as { subject: string; html: string; text: string }[]
     expect(message.subject).toBe("Matrózkereső napi jelentés: 1 figyelmeztetés")
     expect(message.text).toBe(`Figyelmeztetések (1)\n\n${warning}`)

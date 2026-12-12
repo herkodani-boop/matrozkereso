@@ -1,0 +1,26 @@
+# Reggelente megnézi, hogy él-e az éles oldal, és lefutott-e tegnap este a napi futás (összefoglaló levelek, mentés,
+# versenynaptár, esti jelentés). Ha a napi futás kimarad, az esti jelentés sem megy ki, ezért ezt kívülről kell nézni.
+# Ha valami nincs rendben, a futás elbukik, és a GitHub levélben értesíti a repó gazdáját.
+name: Reggeli ellenőrzés
+
+on:
+  schedule:
+    # 06:15 UTC = télen 7:15, nyáron 8:15 budapesti idő.
+    - cron: "15 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ellenorzes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Az éles oldal betölt
+        run: curl -fsS --retry 3 --retry-delay 20 --retry-all-errors -o /dev/null -w "%{http_code} %{time_total} mp\n" https://www.matrozkereso.com/
+      - name: A napi futás tegnap este lefutott
+        run: |
+          body=$(curl -sS --retry 3 --retry-delay 20 --retry-all-errors https://www.matrozkereso.com/api/health || true)
+          echo "$body"
+          echo "$body" | jq -e '.ok == true' > /dev/null
