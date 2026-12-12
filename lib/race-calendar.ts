@@ -160,10 +160,15 @@ const SMALL_BOAT_CLASSES = [
   /^iom$/,
 ]
 
+export function isSmallBoatClass(name: string) {
+  const normalized = name.trim().toLocaleLowerCase("hu")
+  return SMALL_BOAT_CLASSES.some((pattern) => pattern.test(normalized))
+}
+
 // Nagyhajós a verseny, ha legalább egy osztálya nem kishajós. Osztály nélkül nem tudjuk, ezért azt is ide soroljuk.
 export function isBigBoatRace(race: Pick<RaceCalendarEntry, "boatClasses">) {
-  const classes = race.boatClasses.map((name) => name.trim().toLocaleLowerCase("hu")).filter((name) => name && name !== "törölve")
-  return classes.length === 0 || classes.some((name) => !SMALL_BOAT_CLASSES.some((pattern) => pattern.test(name)))
+  const classes = race.boatClasses.map((name) => name.trim()).filter((name) => name && name.toLocaleLowerCase("hu") !== "törölve")
+  return classes.length === 0 || classes.some((name) => !isSmallBoatClass(name))
 }
 
 // Az esemény megjegyzés mezőjébe kerülő összefoglaló.

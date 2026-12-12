@@ -23,6 +23,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { DatePicker } from "@/components/ui/date-picker"
+import { BoatTypeInput } from "@/components/boat-type-input"
 
 import { BoatCard, type ListingRow } from "@/components/browse-boats"
 import { readPendingApplication, type PendingApplication } from "@/components/listing/application"
@@ -1219,18 +1220,16 @@ export function AuthGateModal({
 
                 <div className="flex flex-col gap-1.5 sm:col-span-2">
                   <Label htmlFor="boat-class">Hajó típusa / Hajóosztály</Label>
-                  <Input
+                  <BoatTypeInput
                     id="boat-class"
-                    type="text"
                     required
-                    placeholder='Pl. "75-ös cirkáló", "Bavaria 32"'
+                    placeholder="Pl. 70-es cirkáló, Bavaria 32"
                     value={boatClassValue}
-                    onChange={(e) => {
-                      setBoatClassValue(e.target.value)
+                    onValueChange={(next) => {
+                      setBoatClassValue(next)
                       clearAuthError("boatClass")
                     }}
-                    className="h-11"
-                    aria-invalid={!!authErrors.boatClass}
+                    invalid={!!authErrors.boatClass}
                   />
                   {authErrors.boatClass ? <p className="text-sm text-destructive" role="alert">{authErrors.boatClass}</p> : null}
                 </div>

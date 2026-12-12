@@ -15,6 +15,7 @@ import { getBoatImageStoragePath, optimizeBoatImage, validateBoatImage } from ".
 import { ImageUploadErrorDialog } from "@/components/image-upload-error-dialog"
 import { clearHungarianValidationMessage, setHungarianValidationMessage } from "@/lib/hungarian-form-validation"
 import { placeName } from "@/lib/event-format"
+import { BoatTypeInput } from "@/components/boat-type-input"
 
 /*
 CREATE TABLE boats (
@@ -416,18 +417,17 @@ export function BoatRegistrationModal({
 
               <div className="flex flex-col gap-1.5">
                 <Label htmlFor="boat-type">Hajó típusa / Hajóosztály</Label>
-                <Input
+                <BoatTypeInput
                   id="boat-type"
                   value={type}
-                  onChange={(e) => {
-                    setType(e.target.value)
+                  onValueChange={(next) => {
+                    setType(next)
                     if (errors.type) {
                       setErrors((prev) => ({ ...prev, type: undefined }))
                     }
                   }}
-                  placeholder="Pl. Bavaria 34, Dehler 30, X-35"
-                  className="h-11"
-                  aria-invalid={!!errors.type}
+                  placeholder="Pl. 70-es cirkáló, Bavaria 34, X-35"
+                  invalid={!!errors.type}
                 />
                 {errors.type ? (
                   <p className="text-sm text-destructive" role="alert">
