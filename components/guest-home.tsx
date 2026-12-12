@@ -164,13 +164,14 @@ export function GuestHome({ listings }: { listings?: OpenListing[] }) {
                 <Search className="h-[18px] w-[18px]" aria-hidden="true" />
                 Szabad helyek böngészése
               </Link>
-              {/* Előbb megmutatjuk, mit kap a kapitány, a regisztráció a bemutató blokkból indul. */}
-              <a
-                href="#csapat"
+              {/* Rögtön a kapitányi regisztráció, mint a bemutató blokk gombja (2026-12-12: a görgetés a blokkhoz megakasztotta). */}
+              <button
+                type="button"
+                onClick={() => setAuth({ open: true, mode: "skipper", view: "register" })}
                 className="inline-flex h-[52px] items-center justify-center rounded-xl border border-white/70 px-6 text-base font-semibold text-white transition-colors hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-white"
               >
                 Csapatot szervezek
-              </a>
+              </button>
             </div>
             {isTestMode ? (
               <div className="mt-8 max-w-2xl rounded-2xl border border-amber-300/60 bg-amber-100 px-4 py-3 text-sm leading-relaxed text-amber-950 sm:px-5 sm:py-4">
