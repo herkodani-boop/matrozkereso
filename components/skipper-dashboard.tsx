@@ -3782,7 +3782,7 @@ export function SkipperDashboard() {
 
             <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
             {isRaceCalendarOpen ? (
-              <RaceCalendarPicker onSelect={applyRaceFromCalendar} onClose={() => setIsRaceCalendarOpen(false)} />
+              <RaceCalendarPicker onSelect={applyRaceFromCalendar} onClose={() => setIsRaceCalendarOpen(false)} boatType={boat?.type} />
             ) : (
             <div className="grid grid-cols-1 gap-5 px-5 py-5 sm:px-6 md:grid-cols-2">
               <div className="space-y-1.5 md:col-span-2">

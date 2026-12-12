@@ -34,6 +34,34 @@ function fold(text: string) {
 }
 const compact = (text: string) => fold(text).replace(/[^\p{L}\p{N}]/gu, "")
 
+const words = (text: string) => fold(text).split(/[^\p{L}\p{N}]+/u).filter(Boolean)
+
+// A hajó beírt típusa és a versenykiírás egyik osztálya ugyanaz-e. Az írásmód nem számít („j 70” = „J70”), és az egyik
+// végén lehet plusz szó („X-35” = „X-35 Hungary”), de plusz szám nem („Bavaria” ≠ „Bavaria 32”, „Bavaria 32” ≠
+// „Bavaria 320”), és szó közepén sem ér véget („Dragon” ≠ „Dragonfly”).
+export function isSameBoatClass(boatType: string, raceClass: string) {
+  const own = compact(boatType)
+  if (own.length < 2) return false
+  if (own === compact(raceClass)) return true
+  const [shorter, longer] = [words(boatType), words(raceClass)].sort((first, second) => first.length - second.length)
+  return (
+    shorter.length > 0 &&
+    shorter.length < longer.length &&
+    shorter.every((word, index) => word === longer[index]) &&
+    longer.slice(shorter.length).every((word) => /^\p{L}+$/u.test(word))
+  )
+}
+
+// A kiírás Yardstick-csoportjai rövid alakban: „Yardstick I. csoport” → „I.”, „Yardstick I/1 csoport” → „I/1”,
+// „Yardstick Open csoport” → „Open”. Csoport nélküli „Yardstick” osztálynál üres szöveg.
+export function yardstickGroups(boatClasses: readonly string[]) {
+  const groups = boatClasses.flatMap((name) => {
+    const match = /^yardstick(?:\s+(.+?))?(?:\s+csoport)?$/i.exec(name.replace(/\s+/g, " ").trim())
+    return match ? [match[1] ?? ""] : []
+  })
+  return Array.from(new Set(groups))
+}
+
 // Előre az kerül, aminek az eleje egyezik („7” → „70-es cirkáló”), utána aminek valamelyik szava így kezdődik
 // („cirk” → „70-es cirkáló”), végül amiben bárhol benne van. Ha pontosan egy osztályt írt be, nincs mit felajánlani.
 export function suggestBoatClasses(classes: readonly string[], query: string, limit = 6) {

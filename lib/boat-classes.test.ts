@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { collectBoatClasses, suggestBoatClasses } from "@/lib/boat-classes"
+import { collectBoatClasses, isSameBoatClass, suggestBoatClasses, yardstickGroups } from "@/lib/boat-classes"
 import snapshot2027 from "@/lib/race-calendar-2027.json"
 
 describe("collectBoatClasses", () => {
@@ -58,5 +58,34 @@ describe("suggestBoatClasses", () => {
 
   it("stops at the limit", () => {
     expect(suggestBoatClasses(classes, "a", 2)).toHaveLength(2)
+  })
+})
+
+describe("isSameBoatClass", () => {
+  it("matches the same class written differently", () => {
+    expect(isSameBoatClass("70-es cirkáló", "70-es cirkáló")).toBe(true)
+    expect(isSameBoatClass("70es Cirkalo", "70-es cirkáló")).toBe(true)
+    expect(isSameBoatClass("j 70", "J70")).toBe(true)
+    expect(isSameBoatClass("X-35", "X-35 Hungary")).toBe(true)
+    expect(isSameBoatClass("Bavaria 32 Cruiser", "Bavaria 32")).toBe(true)
+  })
+
+  it("does not match a different model, a missing number or half a word", () => {
+    expect(isSameBoatClass("75-ös cirkáló", "70-es cirkáló")).toBe(false)
+    expect(isSameBoatClass("Bavaria", "Bavaria 32")).toBe(false)
+    expect(isSameBoatClass("Bavaria 32", "Bavaria 320")).toBe(false)
+    expect(isSameBoatClass("Dragon", "Dragonfly")).toBe(false)
+    expect(isSameBoatClass("8m One Design", "8m OPEN")).toBe(false)
+    expect(isSameBoatClass("J", "J70")).toBe(false)
+  })
+})
+
+describe("yardstickGroups", () => {
+  it("shortens the listed Yardstick groups and ignores the other classes", () => {
+    expect(yardstickGroups(["Dolphin", "Yardstick I. csoport", "Yardstick II. csoport", "Yardstick III. csoport", "ORC"])).toEqual(["I.", "II.", "III."])
+    expect(yardstickGroups(["Yardstick I/1 csoport", "Yardstick I/2 csoport", "8m OPEN"])).toEqual(["I/1", "I/2"])
+    expect(yardstickGroups(["Yardstick Open csoport"])).toEqual(["Open"])
+    expect(yardstickGroups(["Yardstick"])).toEqual([""])
+    expect(yardstickGroups(["70-es cirkáló", "J24"])).toEqual([])
   })
 })
