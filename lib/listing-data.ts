@@ -198,7 +198,8 @@ export async function loadSitemapListings(adminClient: SupabaseClient, limit = 1
       .filter((row) => firstRow(row.boat)?.is_deleted === false && captains.has(String(row.user_id)))
       .map((row) => ({
         path: listingPath({ id: String(row.id), title: row.title }),
-        lastModified: row.facts_changed_at && row.facts_changed_at > row.created_at ? row.facts_changed_at : row.created_at,
+        // Csak a nap: az időbélyeg az adatbázisban időzóna nélküli, azzal a keresők érvénytelen dátumnak veszik.
+        lastModified: String(row.facts_changed_at && row.facts_changed_at > row.created_at ? row.facts_changed_at : row.created_at).slice(0, 10),
       }))
   } catch (error) {
     console.error("A sitemap hirdetéseinek lekérdezési hibája:", error)

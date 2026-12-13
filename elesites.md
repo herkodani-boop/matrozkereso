@@ -132,7 +132,8 @@ A látványterv: „Belépés Google-lel és Facebookkal” vászon a claude.ai-
 - [ ] Facebook (Meta for Developers, **te**): alkalmazás a saját Facebook-profilodhoz, adatvédelmi cím és a fióktörlés leírása (`/adatkezelesi-tajekoztato#adatok-torlese`), élesítés a Metánál. Utána ugyanez, mint a Google-nél.
   - December 13.: a meglévő „Matrózkereső” alkalmazásban (2255900992031080) nincs a sima „Facebook-belépés” használati eset, csak a posztolás és a „Facebook Login for Business”. A belépéshez valószínűleg második alkalmazás kell, `public_profile` és `email` joggal. Ehhez App Review nem kell; hogy a haladó hozzáféréshez üzleti ellenőrzés kell-e, abban a Meta leírásai ellentmondanak, az alkalmazás vezérlőpultján derül ki.
 - [x] Google márka (december 13.): név, logó, kezdőlap, adatvédelmi és ÁSZF-link, `matrozkereso.com` engedélyezett domain mentve.
-- [ ] Google márkaellenőrzés beküldése („Verify branding”), a Search Console ellenőrzése után, a te jóváhagyásoddal.
+- [x] Google márkaellenőrzés (december 13.): sikerült.
+- [ ] „Publish branding” a Branding oldalon, hogy a név és a logó megjelenjen (7 napon belül, különben az ellenőrzés lejár).
 - A Google ablakában eleinte a Supabase címe (…supabase.co) látszhat a Matrózkereső neve helyett. Megoldás: a Google márkaellenőrzése, vagy saját belépési cím (fizetős Supabase-kiegészítő).
 
 ### 4.4 Később, a tapasztalatok alapján
@@ -228,15 +229,13 @@ Géppel, amit lehet; telefonon, két valódi e-mail-címmel (**te**):
 - [ ] Másnap: lefutott-e az esti futás (a `job_runs` táblában a tegnapi sor kész), és van-e mentés a „mentesek” tárolóban (Claude).
 - [ ] 3 napig naponta hibaellenőrzés (Claude).
 - [ ] Facebook Sharing Debugger: „Scrape Again” a www.matrozkereso.com-ra, és egy hirdetés linkjének előnézete.
-- [ ] Google Search Console (a matrozkereso@gmail.com fiókban, a kiadás hetén). A domain DNS-e a GoDaddy-nél van. December 13.: a `matrozkereso.com` domain tulajdon felvéve, a TXT rekord értéke `google-site-verification=eiXkX5ncDiNsSpM-LNOEMGr9MeuG4J5PtyKzle3q-z0`; a GoDaddy-bejelentkezés (**te**) után jön a rekord, az ellenőrzés és a 3–4. pont.
-  1. [search.google.com/search-console](https://search.google.com/search-console) → Tulajdon hozzáadása → **Domain** → `matrozkereso.com`.
-  2. A Google egy `google-site-verification=` kezdetű TXT rekordot ad. GoDaddy → Domain Portfolio → matrozkereso.com → DNS → Add New Record: típus `TXT`, név `@`, érték a kapott szöveg. Utána a Search Console-ban Ellenőrzés; ha még nem megy, egy óra múlva újra.
-  3. Webhelytérképek → `https://www.matrozkereso.com/sitemap.xml` → Küldés.
-  4. URL-vizsgálat a `https://www.matrozkereso.com/` és a `https://www.matrozkereso.com/bongeszes` címre, mindkettőnél Indexelés kérése.
+- [x] Google Search Console (december 13., a matrozkereso@gmail.com fiókban): `matrozkereso.com` domain tulajdon igazolva GoDaddy TXT rekorddal (a rekordot ne töröld), sitemap beküldve, a kezdőlapra és a Szabad helyekre indexelés kérve (mindkettő már benne volt a Google-ban).
+- [ ] A sitemap 2 „Invalid date” hibája: javítva a `test` ágon, kiadás után a Search Console-ban újraolvasás.
   5. Egy hét múlva az Oldalak jelentésben: a kezdőlap, a Szabad helyek és a hirdetések indexelve vannak, a test.matrozkereso.com nincs benne.
 
   Nem kötelező: Bing Webmaster Tools → importálás a Search Console-ból, 2 perc.
-- [ ] Meta-alkalmazás élesítése (Live mód), hogy a Kiteszem gombbal kitett poszt kívülről is látsszon. December 13.: adatvédelmi, ÁSZF- és adattörlési cím, kategória mentve; a Közzététel oldal szerint minden kötelező beállítás megvan. Hátra: ikon (Apply + Save, **te**), Publish (jóváhagyással), és az első poszt ellenőrzése bejelentkezés nélkül. A saját oldalra posztoláshoz a Standard hozzáférés elég, App Review és üzleti ellenőrzés nem kell.
+- [x] Meta-alkalmazás élesítve (Live mód, december 13.). A saját oldalra posztoláshoz a Standard hozzáférés elég, App Review és üzleti ellenőrzés nem kell.
+- [ ] Az első Live módban kitett posztot bejelentkezés nélkül ellenőrizni.
 - [ ] Két hét múlva a mentés törlése: `drop schema mentes_elesites cascade;`. A törölt fiókok adatai nem maradhatnak meg benne.
 
 Minden későbbi kiadás: munka a `test` ágon, új migráció előbb az élesen, majd `test` → `main`.
