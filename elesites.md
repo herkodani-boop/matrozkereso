@@ -144,7 +144,9 @@ A látványterv: „Belépés Google-lel és Facebookkal” vászon a claude.ai-
 - [ ] Részvételi statisztika a kapitánynak.
 - [ ] E-mail-cím módosítása a profilban.
 - [ ] Hajó törlése fióktörlés nélkül, és több hajó egy kapitánynak.
-- [ ] Karbantartás: a 4200 soros kapitányi felület felbontása, a régi lint-hibák, a használatlan fájlok és a [séma mentése](supabase/rollout/schema-export.sql) a repóba.
+- [ ] Karbantartás: a 4200 soros kapitányi felület felbontása, a használatlan fájlok és a [séma mentése](supabase/rollout/schema-export.sql) a repóba.
+  - [x] A régi lint-hibák javítva (december 13.), a lint a CI része. A kockázatos helyeken soronkénti, indokolt kivétel maradt.
+  - [x] A teszt-adatbázis ébren tartása: a reggeli ellenőrzés a teszt `/api/health` címét is meghívja, riasztás nélkül. A következő kiadás után él (az ütemezett futás a `main` ágról indul).
 
 ## 5. Amit csak te tudsz megcsinálni
 

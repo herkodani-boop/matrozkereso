@@ -24,3 +24,12 @@ jobs:
           body=$(curl -sS --retry 3 --retry-delay 20 --retry-all-errors https://www.matrozkereso.com/api/health || true)
           echo "$body"
           echo "$body" | jq -e '.ok == true' > /dev/null
+      # Az ingyenes Supabase-projekt 7 nap tétlenség után leáll, a teszten pedig nincs esti futás: ez a lekérdezés
+      # (egy olvasás a job_runs táblából) tartja ébren. A teszt hibája nem riaszt, csak megjegyzés lesz a futásnál.
+      - name: A teszt adatbázisa ébren marad
+        if: always()
+        run: |
+          body=$(curl -sS --retry 3 --retry-delay 20 --retry-all-errors https://test.matrozkereso.com/api/health || true)
+          echo "$body"
+          # Ha az adatbázis válaszolt, a válaszban benne van az utolsó futás mezője.
+          echo "$body" | jq -e 'has("lastRun")' > /dev/null || echo "::warning::A teszt adatbázisa nem válaszolt."
