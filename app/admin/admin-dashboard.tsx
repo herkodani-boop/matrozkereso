@@ -168,15 +168,22 @@ export function AdminDashboard({ initialArea, initialSection }: { initialArea?: 
   const sectionNavRef = useRef<HTMLElement>(null)
 
   // Telefonon a menüsor vízszintesen gördül: a kiválasztott gomb egészen látsszon (a levélből nyitott Moderálás a sor
-  // végén van). Csak a menüsort görgeti, az oldalt nem.
+  // végén van), elforgatás után is. Csak a menüsort görgeti, az oldalt nem.
   useEffect(() => {
     const nav = sectionNavRef.current
-    const active = nav?.querySelector<HTMLElement>('[aria-current="page"]')
-    if (!nav || !active) return
-    const navBox = nav.getBoundingClientRect()
-    const box = active.getBoundingClientRect()
-    if (box.left < navBox.left) nav.scrollLeft -= navBox.left - box.left
-    else if (box.right > navBox.right) nav.scrollLeft += box.right - navBox.right
+    if (!nav) return
+    const reveal = () => {
+      const active = nav.querySelector<HTMLElement>('[aria-current="page"]')
+      if (!active) return
+      const navBox = nav.getBoundingClientRect()
+      const box = active.getBoundingClientRect()
+      if (box.left < navBox.left) nav.scrollLeft -= navBox.left - box.left
+      else if (box.right > navBox.right) nav.scrollLeft += box.right - navBox.right
+    }
+    reveal()
+    const observer = new ResizeObserver(reveal)
+    observer.observe(nav)
+    return () => observer.disconnect()
   }, [activeSection])
 
   return (
