@@ -2,7 +2,7 @@
 // tokenje (META_PAGE_TOKEN) és azonosítója (FB_PAGE_ID) a Vercelben, titkos változóként van; a repóba nem kerülhet.
 
 // A Graph API változata; a Meta két évig tartja életben, utána emelni kell.
-const GRAPH_VERSION = "v23.0"
+const GRAPH_VERSION = "v27.0"
 const TIMEOUT_MS = 20_000
 
 export function facebookConfig() {

@@ -30,7 +30,7 @@ describe("publishToFacebook", () => {
     const fetcher = reply(200, { id: "61597443181772_999" })
     expect(await publishToFacebook({ message: "Szia!", link: "https://www.matrozkereso.com" }, fetcher)).toBe("61597443181772_999")
     const [url, init] = (fetcher as unknown as ReturnType<typeof vi.fn>).mock.calls[0] as [string, RequestInit]
-    expect(url).toBe("https://graph.facebook.com/v23.0/61597443181772/feed")
+    expect(url).toBe("https://graph.facebook.com/v27.0/61597443181772/feed")
     const body = init.body as URLSearchParams
     expect(Object.fromEntries(body)).toEqual({ access_token: "oldal-token", message: "Szia!", link: "https://www.matrozkereso.com" })
   })
