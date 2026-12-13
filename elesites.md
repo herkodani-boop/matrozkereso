@@ -81,10 +81,10 @@ Minden pont Claude feladata, ha nincs más jelölve.
 
 **Kész a vezérlőpulton (december 10.):**
 
-- [x] Éles: a [team-invitation-grants-migration.sql](team-invitation-grants-migration.sql). Mást az élesen nem módosítottunk.
+- [x] Éles: a [team-invitation-grants-migration.sql](supabase/migrations/team-invitation-grants-migration.sql). Mást az élesen nem módosítottunk.
 - [x] Teszt: a `teszt-csomag.sql`, a Site URL perjel nélkül, a két levélsablon és a kötelező e-mail-megerősítés.
 
-Az [access-rules-migration.sql](access-rules-migration.sql) és a [scripts/check-flows.mjs](scripts/check-flows.mjs) a kiadásig csak helyben volt, mert a repó nyilvános. December 11-én az éles adatbázis is megkapta a szabályokat, azóta a repóban vannak.
+Az [access-rules-migration.sql](supabase/migrations/access-rules-migration.sql) és a [scripts/check-flows.mjs](scripts/check-flows.mjs) a kiadásig csak helyben volt, mert a repó nyilvános. December 11-én az éles adatbázis is megkapta a szabályokat, azóta a repóban vannak.
 
 ### 4.2 A próbaüzemhez kell
 
@@ -144,7 +144,9 @@ A látványterv: „Belépés Google-lel és Facebookkal” vászon a claude.ai-
 - [ ] Részvételi statisztika a kapitánynak.
 - [ ] E-mail-cím módosítása a profilban.
 - [ ] Hajó törlése fióktörlés nélkül, és több hajó egy kapitánynak.
-- [ ] Karbantartás: a használatlan fájlok és a [séma mentése](supabase/rollout/schema-export.sql) a repóba.
+- [ ] Karbantartás: a használatlan fájlok és a séma mentése a repóba.
+  - [x] SQL-fájlok rendezve (december 13.): a migrációk a `supabase/migrations/`, a kézi segédszkript a `supabase/admin/` mappában. A csomagok tartalma nem változott.
+  - [x] Sémapillanatkép (december 13., a teszt projektből): [supabase/schema.sql](supabase/schema.sql), a [schema-export.sql](supabase/rollout/schema-export.sql) kimenete. Az éles sémával még össze kell vetni.
   - [x] A 4200 soros kapitányi felület felbontva (december 13.): a fő fájl ([skipper-dashboard.tsx](components/skipper-dashboard.tsx)) 253 sor, a részek a `components/skipper-dashboard/` mappában vannak (adatbetöltés, műveletek hookokban, fülek és ablakok külön), egyik sem hosszabb 600 sornál. A kinézet és a viselkedés nem változott. December 13-án kiadva élesre.
   - [x] A régi lint-hibák javítva (december 13.), a lint a CI része. A kockázatos helyeken soronkénti, indokolt kivétel maradt.
   - [x] A teszt-adatbázis ébren tartása: a reggeli ellenőrzés a teszt `/api/health` címét is meghívja, riasztás nélkül. December 13-án kiadva élesre (az ütemezett futás a `main` ágról indul).
@@ -239,7 +241,7 @@ Géppel, amit lehet; telefonon, két valódi e-mail-címmel (**te**):
   Nem kötelező: Bing Webmaster Tools → importálás a Search Console-ból, 2 perc.
 - [x] Meta-alkalmazás élesítve (Live mód, december 13.). A saját oldalra posztoláshoz a Standard hozzáférés elég, App Review és üzleti ellenőrzés nem kell.
 - [ ] Az első Live módban kitett posztot bejelentkezés nélkül ellenőrizni.
-- [ ] Két hét múlva a mentés törlése: `drop schema mentes_elesites cascade;`. A törölt fiókok adatai nem maradhatnak meg benne.
+- [ ] December 25. után a mentés törlése: `drop schema mentes_elesites cascade;` (előtte friss napi mentés legyen a „mentesek” tárolóban, utána ellenőrizni, hogy a séma eltűnt). A törölt fiókok adatai nem maradhatnak meg benne.
 
 Minden későbbi kiadás: munka a `test` ágon, új migráció előbb az élesen, majd `test` → `main`.
 

@@ -1,11 +1,11 @@
 -- Melyik migráció futott már le ezen az adatbázison?
 --
--- Futtasd a Supabase SQL Editorban. Csak olvas, semmit nem módosít. Minden sor egy migrációs fájl a
+-- Futtasd a Supabase SQL Editorban. Csak olvas, semmit nem módosít. Minden sor egy migrációs fájl (supabase/migrations/) a
 -- futtatási sorrendben. Ahol a "megvan" értéke false, azt a fájlt kell lefuttatni, fentről lefelé haladva.
 -- Ahol null, az a fájl külön nem ellenőrizhető, de bármikor biztonságosan újra lefuttatható.
 --
 -- Az archive-migration.sql nincs a listán: a data-consistency-migration.sql teljesen lefedi, és az
--- archive nem futtatható kétszer. A delete-user-by-email.sql nem migráció, hanem egy felhasználó
+-- archive nem futtatható kétszer. A supabase/admin/delete-user-by-email.sql nem migráció, hanem egy felhasználó
 -- törlésére szolgáló segédszkript.
 
 with checks (sorrend, migracio, ellenorzes, megvan) as (

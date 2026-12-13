@@ -38,6 +38,8 @@ const name = process.argv[2]
 const bundle = BUNDLES[name]
 if (!bundle) throw new Error("Add meg, melyik csomag kell: eles vagy teszt.")
 
+const MIGRATIONS = "supabase/migrations"
+
 const read = (path) => fs.readFileSync(path, "utf8").replace(/^\uFEFF/, "").replace(/\r\n/g, "\n").trim()
 const section = (title, sql) => {
   if (/^\s*(begin|commit|rollback)\s*;/im.test(sql)) throw new Error(`${title}: saját tranzakciót kezel, nem fűzhető csomagba.`)
@@ -52,7 +54,7 @@ if (bundle.backup) {
   const backup = read("supabase/rollout/backup-public-tables.sql").split("\nselect tabla,")[0].trim()
   parts.push(section("mentés a mentes_elesites sémába", backup))
 }
-for (const file of bundle.files) parts.push(section(file, read(file)))
+for (const file of bundle.files) parts.push(section(file, read(`${MIGRATIONS}/${file}`)))
 parts.push(section("ellenőrzés", read("supabase/rollout/migration-status.sql")))
 
 const target = `supabase/rollout/${name}-csomag.sql`

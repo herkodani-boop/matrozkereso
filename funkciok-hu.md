@@ -245,7 +245,7 @@ A kezdőlap három változatban jelenik meg:
 - Üzenet a résztvevőknek: a csapat közös levelet kap, a csapaton kívüli vendég külön, így nem látja a tagok címét.
 - Minden pusholás után a GitHub Actions lefuttatja a típusellenőrzést, a teszteket és a buildet (`.github/workflows/ci.yml`).
 - A rendszerlevelekre adott válasz a kapcsolati címre megy (`RESEND_REPLY_TO`, alapból matrozkereso@gmail.com); a kapitányi üzenetekre adott válasz a kapitányhoz.
-- Élesítés: az [elesites.md](elesites.md) a lépések listája. A `supabase/rollout/migration-status.sql` megmutatja, melyik migráció futott le egy adatbázison; a `supabase/rollout/schema-export.sql` a teljes sémát egy szkriptbe menti; a `supabase/rollout/backup-public-tables.sql` a migrációk előtt a public séma tábláit a `mentes_elesites` sémába másolja. A környezeti változók leírása a `.env.example` fájlban van.
+- Élesítés: az [elesites.md](elesites.md) a lépések listája. A migrációk a `supabase/migrations` mappában vannak (a sorrendjüket a `migration-status.sql` adja), a kézi segédszkriptek a `supabase/admin` mappában. A `supabase/rollout/migration-status.sql` megmutatja, melyik migráció futott le egy adatbázison; a `supabase/rollout/schema-export.sql` a teljes sémát egy szkriptbe menti; a `supabase/rollout/backup-public-tables.sql` a migrációk előtt a public séma tábláit a `mentes_elesites` sémába másolja. A környezeti változók leírása a `.env.example` fájlban van.
 
 ## Röviden
 
