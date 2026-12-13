@@ -1,6 +1,6 @@
 "use client"
 
-import { useCallback, useEffect, useState, type ChangeEvent, type FormEvent } from "react"
+import { useCallback, useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react"
 import {
   BarChart3,
   CalendarDays,
@@ -165,6 +165,19 @@ export function AdminDashboard({ initialArea, initialSection }: { initialArea?: 
   const [activeSection, setActiveSection] = useState<AdminSection>(initialSection ?? (initialArea ? "platform" : "statistics"))
   const [activePlatformArea, setActivePlatformArea] = useState<PlatformArea>(initialArea ?? "users")
   const activeSectionLabel = sections.find((section) => section.id === activeSection)?.label
+  const sectionNavRef = useRef<HTMLElement>(null)
+
+  // Telefonon a menüsor vízszintesen gördül: a kiválasztott gomb egészen látsszon (a levélből nyitott Moderálás a sor
+  // végén van). Csak a menüsort görgeti, az oldalt nem.
+  useEffect(() => {
+    const nav = sectionNavRef.current
+    const active = nav?.querySelector<HTMLElement>('[aria-current="page"]')
+    if (!nav || !active) return
+    const navBox = nav.getBoundingClientRect()
+    const box = active.getBoundingClientRect()
+    if (box.left < navBox.left) nav.scrollLeft -= navBox.left - box.left
+    else if (box.right > navBox.right) nav.scrollLeft += box.right - navBox.right
+  }, [activeSection])
 
   return (
     <main className="min-h-[calc(100vh-4rem)] bg-muted/40">
@@ -174,7 +187,7 @@ export function AdminDashboard({ initialArea, initialSection }: { initialArea?: 
             <p className="mb-3 px-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
               Adminisztráció
             </p>
-            <nav aria-label="Adminisztrációs oldalak" className="flex gap-2 overflow-x-auto lg:flex-col">
+            <nav ref={sectionNavRef} aria-label="Adminisztrációs oldalak" className="flex gap-2 overflow-x-auto lg:flex-col">
               {sections.map(({ id, label, icon: Icon }) => (
                 <button
                   key={id}

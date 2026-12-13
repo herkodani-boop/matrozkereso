@@ -26,6 +26,11 @@ describe("renderModerationNotice", () => {
     expect(image.text).toContain("https://pelda.hu/kep.jpg")
     expect(image.text).toContain("A képet töröltük.")
   })
+
+  it("says a phone number was on the picture, not in a text", () => {
+    const image = renderModerationNotice({ kindLabel: "Profilkép", content: { title: "Kiss Anna", imageUrl: "https://pelda.hu/kep.jpg" }, verdict: { categories: ["elerhetoseg"], reason: "Telefonszám a képen." }, action: "none" })
+    expect(image.text).toContain("profilkép (elérhetőség a képen)")
+  })
 })
 
 describe("renderOwnerNotice", () => {

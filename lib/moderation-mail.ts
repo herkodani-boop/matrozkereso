@@ -20,7 +20,7 @@ export function renderModerationNotice({ kindLabel, content, verdict, action }: 
   action: string
 }): Letter {
   const baseUrl = getAppBaseUrl()
-  const categories = verdict.categories.map(categoryLabel).join(", ") || "gyanús"
+  const categories = verdict.categories.map((category) => categoryLabel(category, Boolean(content.imageUrl))).join(", ") || "gyanús"
   const intro = `Claude gyanúsnak találta: ${kindLabel.toLocaleLowerCase("hu")} (${categories}).`
   const quote = content.text ? paragraph(escapeHtml(content.text), "margin-top:12px;padding:10px 12px;border-left:3px solid #b4c3cd;background:#f8fafc;white-space:pre-line") : ""
   return {

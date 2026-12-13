@@ -12,7 +12,9 @@ const CATEGORY_LABELS: Record<string, string> = {
   gyulolet: "gyűlöletkeltő",
   egyeb: "egyéb",
 }
-export const categoryLabel = (category: string) => CATEGORY_LABELS[category] ?? category
+// A képeknél az elérhetőség (telefonszám, cím) a képen látszik, nem a szövegben.
+export const categoryLabel = (category: string, onImage = false) =>
+  onImage && category === "elerhetoseg" ? "elérhetőség a képen" : CATEGORY_LABELS[category] ?? category
 
 export type ModerationFlagView = {
   id: number

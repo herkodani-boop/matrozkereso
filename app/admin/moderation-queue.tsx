@@ -128,14 +128,18 @@ function FlagCard({ flag, onChange }: { flag: ModerationFlagView; onChange: (fla
       <header className="flex flex-wrap items-center gap-2 text-sm">
         <span className="rounded-full bg-brand-soft px-2.5 py-0.5 text-xs font-semibold text-brand-ink">{flag.kindLabel}</span>
         {flag.categories.map((category) => (
-          <span key={category} className="rounded-full bg-destructive/10 px-2.5 py-0.5 text-xs font-semibold text-destructive">{categoryLabel(category)}</span>
+          <span key={category} className="rounded-full bg-destructive/10 px-2.5 py-0.5 text-xs font-semibold text-destructive">{categoryLabel(category, isImage)}</span>
         ))}
         <span className="text-muted-foreground">{timeFormat.format(new Date(flag.createdAt))}</span>
       </header>
 
       <div className="flex flex-col gap-1 text-sm">
         {flag.title ? <p className="font-semibold text-foreground">{flag.title}</p> : null}
-        {flag.owner ? <p className="min-w-0 truncate text-muted-foreground">{[flag.owner.name, flag.owner.email].filter(Boolean).join(" · ")}</p> : null}
+        {flag.owner ? (
+          <p title={[flag.owner.name, flag.owner.email].filter(Boolean).join(" · ")} className="min-w-0 truncate text-muted-foreground">
+            {[flag.owner.name, flag.owner.email].filter(Boolean).join(" · ")}
+          </p>
+        ) : null}
       </div>
 
       {isImage ? (

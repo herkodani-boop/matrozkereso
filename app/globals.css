@@ -85,7 +85,9 @@
   --muted-foreground: oklch(0.47 0.025 257);
   --accent: oklch(0.54 0.11 225);
   --accent-foreground: oklch(1 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
+  /* Egy árnyalattal mélyebb piros (red-700), hogy a halvány piros alapon (bg-destructive/10: hibaüzenet, címke) is
+     olvasható legyen: így 5.3:1, a red-600-zal csak 4.0:1 volt (WCAG AA: 4.5). */
+  --destructive: oklch(0.505 0.213 27.518);
   --border: oklch(0.92 0.01 247);
   --input: oklch(0.92 0.01 247);
   --ring: oklch(0.54 0.11 225);
