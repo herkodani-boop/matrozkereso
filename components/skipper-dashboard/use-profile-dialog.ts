@@ -52,3 +52,5 @@ export function useProfileDialog(listings: DashboardData["listings"]) {
 
   return { photoPreview, setPhotoPreview, profileTarget, setProfileTarget, profileDetails, setProfileDetails }
 }
+
+export type ProfileDialogState = ReturnType<typeof useProfileDialog>

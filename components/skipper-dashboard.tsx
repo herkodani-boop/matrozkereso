@@ -14,35 +14,25 @@ import {
   Share2,
   Phone,
   Mail,
-  UserPlus,
   Trash2,
   Archive,
   PencilLine,
   RotateCcw,
   ChevronDown,
-  Trophy,
 } from "lucide-react"
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
-import { Input } from "@/components/ui/input"
-import { DatePicker } from "@/components/ui/date-picker"
-import { Label } from "@/components/ui/label"
 import { Skeleton } from "@/components/ui/skeleton"
 import { AuthGateModal } from "@/components/auth-gate-modal"
 import { NoteText } from "@/components/crew/crew-ui"
 import { SiteFooter } from "@/components/site-footer"
-import { formatMeetingTime, nextDigestLabel } from "@/lib/event-format"
+import { formatMeetingTime } from "@/lib/event-format"
 import { PRIMARY_BOAT, type EventItem, type TeamMember } from "@/components/skipper-dashboard/types"
 import {
   getEventTypeBadgeClass,
-  calculateAge,
-  experienceLevelLabel,
   isMatchingListingToEvent,
-  resolveAvatarUrl,
   resolveCrewTypeLabel,
   getTodayKey,
-  isSoon,
   getEventRelativeLabel,
   buildEventRoster,
 } from "@/components/skipper-dashboard/format-utils"
@@ -51,21 +41,24 @@ import { ShareListingDialog } from "@/components/listing/share"
 import { ListingEditDialog } from "@/components/skipper-dashboard/listing-edit-dialog"
 import { applicantsToldText, listingWanted, listingWhenAndWhere, toListing } from "@/components/skipper-dashboard/listings"
 import { BoatRegistrationModal } from "@/components/skipper-dashboard/boat-registration-modal"
-import { RaceCalendarPicker } from "@/components/skipper-dashboard/race-calendar-picker"
-import { EventTypeSelector } from "@/components/skipper-dashboard/event-type-selector"
 import { InviteDialog, nameFromEmail } from "@/components/skipper-dashboard/invite-dialog"
 import { JoinRequests } from "@/components/skipper-dashboard/join-requests"
-import { EMPTY_EVENT_FORM, useEventActions } from "@/components/skipper-dashboard/use-event-actions"
 import { useDashboardData } from "@/components/skipper-dashboard/use-dashboard-data"
 import { useActionFeedback } from "@/components/skipper-dashboard/use-action-feedback"
 import { useListingView, APPLICANT_PAGE_SIZE } from "@/components/skipper-dashboard/use-listing-view"
 import { useModals } from "@/components/skipper-dashboard/use-modals"
+import { useEventActions } from "@/components/skipper-dashboard/use-event-actions"
 import { useEventAttendance } from "@/components/skipper-dashboard/use-event-attendance"
 import { useTeamActions } from "@/components/skipper-dashboard/use-team-actions"
 import { useListingActions } from "@/components/skipper-dashboard/use-listing-actions"
 import { useDeepLinks } from "@/components/skipper-dashboard/use-deep-links"
 import { useJoinRequests } from "@/components/skipper-dashboard/use-join-requests"
 import { useProfileDialog } from "@/components/skipper-dashboard/use-profile-dialog"
+import { ProfileDialogs } from "@/components/skipper-dashboard/profile-dialogs"
+import { ConfirmDialogs } from "@/components/skipper-dashboard/confirm-dialogs"
+import { NewEventDialog } from "@/components/skipper-dashboard/new-event-dialog"
+import { EditEventDialog } from "@/components/skipper-dashboard/edit-event-dialog"
+import { ActionToast } from "@/components/skipper-dashboard/action-toast"
 
 export function SkipperDashboard() {
   const { user } = useAuth()
@@ -114,12 +107,7 @@ export function SkipperDashboard() {
     initialTabResolvedRef,
     activeCrewCount,
   } = data
-  const {
-    actionNotice,
-    setActionNotice,
-    actionError,
-    setActionError,
-  } = feedback
+  const { setActionNotice, setActionError } = feedback
   const {
     showPreviousListings,
     setShowPreviousListings,
@@ -157,37 +145,12 @@ export function SkipperDashboard() {
   const {
     expandedEventId,
     setExpandedEventId,
-    isNewEventModalOpen,
     setIsNewEventModalOpen,
-    isEditEventModalOpen,
-    setIsEditEventModalOpen,
-    eventSaveMode,
-    deletingEventId,
-    editingEventId,
-    setEditingEventId,
-    newEventForm,
-    setNewEventForm,
-    isRaceCalendarOpen,
-    setIsRaceCalendarOpen,
-    selectedCalendarRace,
-    editEventForm,
-    setEditEventForm,
-    confirmEventDeleteId,
-    setConfirmEventDeleteId,
-    eventErrors,
-    setEventErrors,
-    openListingOf,
-    applyRaceFromCalendar,
     resetNewEventForm,
-    clearEventError,
     openEditEventModal,
-    handleCreateEvent,
-    handleUpdateEvent,
-    deleteEvent,
   } = eventActions
   const {
     participantSaving,
-    eventApplicantToRemove,
     setEventApplicantToRemove,
     pastEventsLoading,
     setEventParticipantStatus,
@@ -199,9 +162,6 @@ export function SkipperDashboard() {
     showFormerMembers,
     setShowFormerMembers,
     reactivatingMemberId,
-    confirmRemoveMemberId,
-    setConfirmRemoveMemberId,
-    removingTeamMemberId,
     addingTeamMemberApplicantId,
     resendingEmail,
     visibleFormerMembers,
@@ -209,32 +169,24 @@ export function SkipperDashboard() {
     showInvitedMember,
     reactivateFormerMember,
     handleRemoveTeamMember,
-    confirmRemoveTeamMember,
     findTeamMember,
     inviteApplicantToTeam,
   } = team
   const {
     statusSaving,
     listingMutatingId,
-    deletingId,
-    confirmDeleteId,
     setConfirmDeleteId,
-    confirmArchiveId,
     setConfirmArchiveId,
-    archivingId,
     contactSharingId,
     editingListingId,
     setEditingListingId,
     sharingListing,
     setSharingListing,
-    confirmRevokeApplicantId,
     setConfirmRevokeApplicantId,
     shareContactOnAccept,
     applicantMutationRef,
     updateShareContactOnAccept,
-    deleteListing,
     shareListing,
-    archiveListing,
     decide,
     shareCaptainContact,
     addAcceptedApplicantToEvent,
@@ -256,8 +208,10 @@ export function SkipperDashboard() {
     setIsInviteModalOpen,
     setApplicantFilter,
   })
-  const { joinRequests, setJoinRequests } = useJoinRequests(boat?.id ?? null)
-  const { photoPreview, setPhotoPreview, profileTarget, setProfileTarget, profileDetails } = useProfileDialog(listings)
+  const requests = useJoinRequests(boat?.id ?? null)
+  const profileDialog = useProfileDialog(listings)
+  const { joinRequests, setJoinRequests } = requests
+  const { setPhotoPreview, setProfileTarget } = profileDialog
 
   return (
     <div className="flex min-h-screen flex-col bg-secondary/40">
@@ -1552,192 +1506,7 @@ export function SkipperDashboard() {
         }}
       />
 
-      <Dialog open={!!photoPreview} onOpenChange={(open) => { if (!open) setPhotoPreview(null) }}>
-        <DialogContent className="max-w-md gap-0 overflow-hidden rounded-2xl p-0">
-          {photoPreview ? (
-            <>
-              <DialogTitle className="sr-only">{photoPreview.name}</DialogTitle>
-              <div className="relative aspect-square w-full bg-muted">
-                <Image src={photoPreview.src} alt={photoPreview.name} fill className="object-cover" sizes="448px" />
-              </div>
-            </>
-          ) : null}
-        </DialogContent>
-      </Dialog>
-      <Dialog open={!!profileTarget} onOpenChange={(open) => { if (!open) setProfileTarget(null) }}>
-        <DialogContent className="max-w-md gap-0 rounded-2xl p-0">
-          {profileTarget ? (() => {
-            const row = profileDetails.row
-            const teamMember = findTeamMember(profileTarget.userId, String(row?.email ?? ""))
-            const isCaptainProfile = profileTarget.userId === user?.id
-            const isActiveTeamMember = teamMember?.status === "active"
-            const name = row?.full_name || profileTarget.name
-            const email = row?.email || teamMember?.email || ""
-            const phone = row?.phone || teamMember?.phone || ""
-            const birthdateValue = row?.birthdate ?? row?.birth_date ?? row?.date_of_birth
-            const age = birthdateValue ? calculateAge(String(birthdateValue)) : undefined
-            const level = row?.level ? experienceLevelLabel(row.level) : null
-            const bio = [row?.bio, row?.about, row?.description].find((value) => typeof value === "string" && value.trim())
-            const isAdding = addingTeamMemberApplicantId === profileDetails.applicationId
-            const todayKey = getTodayKey()
-            const statusOf = (event: EventItem) => event.participants.find((item) => item.userId === profileTarget.userId)?.status
-            const upcomingParticipation = events
-              .filter((event) => (event.endDate || event.startDate) >= todayKey && statusOf(event))
-              .sort((first, second) => first.startDate.localeCompare(second.startDate))
-            const pastParticipation = events
-              .filter((event) => (event.endDate || event.startDate) < todayKey && statusOf(event) === "confirmed")
-              .sort((first, second) => second.startDate.localeCompare(first.startDate))
-              .slice(0, 5)
-            const statusLabels = {
-              confirmed: { label: "Részt vesz", className: "text-emerald-700 dark:text-success-ink" },
-              pending: { label: "Nem döntött", className: "text-muted-foreground" },
-              declined: { label: "Nem vesz részt", className: "text-rose-700 dark:text-rose-300" },
-              unset: { label: "Nem döntött", className: "text-muted-foreground" },
-            } as const
-            const renderParticipation = (event: EventItem, showStatus: boolean) => {
-              const status = statusLabels[statusOf(event) ?? "unset"]
-              return (
-                <li key={event.id} className="flex items-start justify-between gap-3 py-2">
-                  <div className="min-w-0">
-                    <p className="truncate text-sm font-medium text-foreground">{event.title}</p>
-                    <p className="truncate text-xs text-muted-foreground">{event.date} · {event.location}</p>
-                  </div>
-                  {showStatus ? (
-                    <span className={`shrink-0 text-xs font-medium ${status.className}`}>{status.label}</span>
-                  ) : null}
-                </li>
-              )
-            }
-            return (
-              <div>
-                <div className="flex items-center gap-4 border-b border-brand-line bg-brand-soft px-6 py-5">
-                  <span className="relative h-16 w-16 shrink-0 overflow-hidden rounded-full ring-2 ring-card">
-                    <Image
-                      src={resolveAvatarUrl(row) !== "/placeholder.svg" ? resolveAvatarUrl(row) : profileTarget.avatar || "/placeholder.svg"}
-                      alt={name}
-                      fill
-                      className="object-cover"
-                      sizes="64px"
-                    />
-                  </span>
-                  <DialogHeader className="min-w-0 gap-1">
-                    <DialogTitle className="truncate text-xl font-bold tracking-tight text-brand-ink">{name}</DialogTitle>
-                    <DialogDescription className="sr-only">Felhasználói profil és kapcsolattartási adatok</DialogDescription>
-                    <div className="flex flex-wrap items-center gap-2">
-                        {isCaptainProfile ? (
-                          <Badge className="border-0 bg-brand text-white">Kapitány</Badge>
-                        ) : isActiveTeamMember ? (
-                          <Badge className="border-0 bg-emerald-600 text-white dark:bg-emerald-700">{teamMember?.role || "Csapattag"}</Badge>
-                        ) : teamMember ? (
-                          <Badge className="border-0 bg-amber-100 text-amber-900 dark:bg-amber-400/15 dark:text-amber-200">Meghívva</Badge>
-                        ) : (
-                          <Badge variant="outline">Nem csapattag</Badge>
-                        )}
-                        {level ? <Badge className="border-0 bg-card text-brand-ink">{level}</Badge> : null}
-                        {age ? <span className="text-xs text-muted-foreground">{age} éves</span> : null}
-                    </div>
-                  </DialogHeader>
-                </div>
-
-                <div className="space-y-6 px-6 py-5">
-                  {profileDetails.loading ? (
-                    <div className="space-y-2">
-                      <Skeleton className="h-4 w-2/3" />
-                      <Skeleton className="h-4 w-1/2" />
-                    </div>
-                  ) : (
-                    <>
-                      <div>
-                        <p className="mb-2 text-sm font-semibold text-foreground">Kapcsolat</p>
-                        <div className="space-y-1.5 text-sm">
-                          {email ? (
-                            <a href={`mailto:${email}`} className="flex items-center gap-2 text-foreground/80 hover:text-brand-ink hover:underline">
-                              <Mail className="h-4 w-4 shrink-0" aria-hidden="true" />
-                              <span className="truncate">{email}</span>
-                            </a>
-                          ) : null}
-                          {phone ? (
-                            <a href={`tel:${phone}`} className="flex items-center gap-2 text-foreground/80 hover:text-brand-ink hover:underline">
-                              <Phone className="h-4 w-4 shrink-0" aria-hidden="true" />
-                              {phone}
-                            </a>
-                          ) : null}
-                          {!email && !phone ? <p className="text-muted-foreground">Nincs megadott elérhetőség.</p> : null}
-                        </div>
-                      </div>
-
-                      {bio ? (
-                        <div>
-                          <p className="mb-1 text-sm font-semibold text-foreground">Bemutatkozás</p>
-                          <p className="whitespace-pre-line text-sm leading-relaxed text-foreground/80">{String(bio)}</p>
-                        </div>
-                      ) : null}
-
-                      <div>
-                        <p className="mb-1 text-sm font-semibold text-foreground">Közelgő események</p>
-                        {upcomingParticipation.length > 0 ? (
-                          <ul className="divide-y divide-border/70">
-                            {upcomingParticipation.map((event) => renderParticipation(event, true))}
-                          </ul>
-                        ) : (
-                          <p className="text-sm text-muted-foreground">Nincs közelgő esemény.</p>
-                        )}
-                      </div>
-
-                      <div className="border-t border-border/70 pt-5">
-                        <p className="mb-1 text-sm font-semibold text-foreground">Legutóbbi részvételek</p>
-                        {pastParticipation.length > 0 ? (
-                          <ul className="divide-y divide-border/70">
-                            {pastParticipation.map((event) => renderParticipation(event, false))}
-                          </ul>
-                        ) : (
-                          <p className="text-sm text-muted-foreground">Még nem vett részt eseményen.</p>
-                        )}
-                      </div>
-
-                      {!isCaptainProfile && !teamMember ? (
-                        <div className="rounded-xl border border-border bg-secondary/40 p-4">
-                          {profileDetails.applicationId ? (
-                            <>
-                              <p className="mb-3 text-sm text-foreground/80">Ez a felhasználó nem tagja a csapatnak.</p>
-                              <Button
-                                type="button"
-                                className="h-10 w-full bg-brand! font-semibold text-white! hover:bg-brand/90!"
-                                disabled={isAdding}
-                                onClick={() => void inviteApplicantToTeam(profileDetails.applicationId as string, {
-                                  userId: profileTarget.userId,
-                                  name,
-                                  email,
-                                  avatar: profileTarget.avatar,
-                                })}
-                              >
-                                <UserPlus className="h-4 w-4" aria-hidden="true" />
-                                {isAdding ? "Küldés..." : "Meghívás a csapatba"}
-                              </Button>
-                            </>
-                          ) : (
-                            <p className="text-sm text-muted-foreground">
-                              {formerMembers.some((member) => member.userId === profileTarget.userId)
-                                ? "Korábbi csapattag. A Csapat fülön, a korábbi tagok között hívhatod vissza."
-                                : "A csapatba akkor hívhatod meg, ha a Hirdetések fülön elfogadtad a jelentkezését."}
-                            </p>
-                          )}
-                        </div>
-                      ) : null}
-                      {actionError ? <p role="alert" className="text-sm text-destructive">{actionError}</p> : null}
-                    </>
-                  )}
-                </div>
-              </div>
-            )
-          })() : (
-            <DialogHeader className="sr-only">
-              <DialogTitle>Felhasználó részletei</DialogTitle>
-              <DialogDescription>Felhasználói profil</DialogDescription>
-            </DialogHeader>
-          )}
-        </DialogContent>
-      </Dialog>
+      <ProfileDialogs data={data} feedback={feedback} team={team} profileDialog={profileDialog} user={user} />
       {isInviteModalOpen && boat?.id ? (
         <InviteDialog
           boatId={boat.id}
@@ -1774,618 +1543,19 @@ export function SkipperDashboard() {
           />
         )
       })()}
-      <Dialog open={!!confirmEventDeleteId} onOpenChange={(open) => { if (!open) setConfirmEventDeleteId(null) }}>
-        <DialogContent className="max-w-sm gap-0 rounded-2xl p-0">
-          <div className="flex flex-col gap-4 p-6">
-            <DialogHeader className="gap-2">
-              <DialogTitle className="text-lg font-bold tracking-tight text-foreground">
-                Esemény törlése
-              </DialogTitle>
-              <DialogDescription className="text-pretty leading-relaxed">
-                Biztosan törölni szeretnéd az eseményt? A törlés végleges, a csapat válaszai is elvesznek. A csapat és a résztvevők a csengőben és levélben is megtudják, hogy elmarad.
-                {openListingOf(confirmEventDeleteId) ? " A hozzá tartozó hirdetésed lezárul, és a jelentkezők is levelet kapnak." : null}
-              </DialogDescription>
-            </DialogHeader>
-            <div className="flex gap-3 pt-2">
-              <Button
-                variant="outline"
-                className="flex-1"
-                disabled={deletingEventId !== null}
-                onClick={() => setConfirmEventDeleteId(null)}
-              >
-                Mégse
-              </Button>
-              <Button
-                variant="destructive"
-                className="flex-1"
-                disabled={deletingEventId !== null}
-                onClick={() => confirmEventDeleteId && void deleteEvent(confirmEventDeleteId)}
-              >
-                {deletingEventId ? "Törlés..." : "Igen, törlöm"}
-              </Button>
-            </div>
-          </div>
-        </DialogContent>
-      </Dialog>
+      <ConfirmDialogs
+        data={data}
+        feedback={feedback}
+        view={view}
+        eventActions={eventActions}
+        attendance={attendance}
+        team={team}
+        listingActions={listingActions}
+      />
 
-      <Dialog
-        open={!!eventApplicantToRemove}
-        onOpenChange={(open) => {
-          const mutationKey = eventApplicantToRemove
-            ? `${eventApplicantToRemove.eventId}:${eventApplicantToRemove.userId}`
-            : ""
-          if (!open && !participantSaving[mutationKey]) setEventApplicantToRemove(null)
-        }}
-      >
-        <DialogContent className="max-w-sm gap-0 rounded-2xl p-0">
-          <div className="flex flex-col gap-4 p-6">
-            <DialogHeader className="gap-2">
-              <DialogTitle className="text-lg font-bold tracking-tight text-foreground">
-                Jelentkező eltávolítása az eseményről
-              </DialogTitle>
-              <DialogDescription className="text-pretty leading-relaxed">
-                {eventApplicantToRemove
-                  ? `${eventApplicantToRemove.name} lekerül erről az eseményről. A hirdetésre beadott jelentkezése ettől még megmarad.`
-                  : "A jelentkező lekerül az eseményről, de a hirdetésre beadott jelentkezése megmarad."}
-              </DialogDescription>
-            </DialogHeader>
-            <div className="flex gap-3 pt-2">
-              <Button
-                type="button"
-                variant="outline"
-                className="flex-1"
-                disabled={Boolean(eventApplicantToRemove && participantSaving[`${eventApplicantToRemove.eventId}:${eventApplicantToRemove.userId}`])}
-                onClick={() => setEventApplicantToRemove(null)}
-              >
-                Mégse
-              </Button>
-              <Button
-                type="button"
-                variant="destructive"
-                className="flex-1"
-                disabled={Boolean(eventApplicantToRemove && participantSaving[`${eventApplicantToRemove.eventId}:${eventApplicantToRemove.userId}`])}
-                onClick={async () => {
-                  if (!eventApplicantToRemove) return
-                  const removed = await setEventParticipantStatus(
-                    eventApplicantToRemove.eventId,
-                    eventApplicantToRemove.userId,
-                    null,
-                  )
-                  if (removed) setEventApplicantToRemove(null)
-                }}
-              >
-                {eventApplicantToRemove && participantSaving[`${eventApplicantToRemove.eventId}:${eventApplicantToRemove.userId}`]
-                  ? "Eltávolítás..."
-                  : "Eltávolítás"}
-              </Button>
-            </div>
-          </div>
-        </DialogContent>
-      </Dialog>
+      <NewEventDialog data={data} eventActions={eventActions} />
 
-      <Dialog
-        open={!!confirmRevokeApplicantId}
-        onOpenChange={(open) => { if (!open && !statusSaving[confirmRevokeApplicantId ?? ""]) setConfirmRevokeApplicantId(null) }}
-      >
-        <DialogContent className="max-w-sm gap-0 rounded-2xl p-0">
-          <div className="flex flex-col gap-4 p-6">
-            <DialogHeader className="gap-2">
-              <DialogTitle className="text-lg font-bold tracking-tight text-foreground">
-                Elfogadás visszavonása
-              </DialogTitle>
-              <DialogDescription className="text-pretty leading-relaxed">
-                {(() => {
-                  const applicant = selected.applicants.find((item) => item.id === confirmRevokeApplicantId)
-                  return applicant
-                    ? `Visszavonod ${applicant.name} elfogadását? A jelentkezés újra elbírálás alá kerül, a megosztott elérhetőségeid eltűnnek nála, és ha az eseményhez is hozzáadtad, onnan is lekerül.`
-                    : "A jelentkezés újra elbírálás alá kerül, a megosztott elérhetőségeid eltűnnek, és az eseményről is lekerül."
-                })()}
-              </DialogDescription>
-            </DialogHeader>
-            <div className="flex gap-3 pt-2">
-              <Button
-                type="button"
-                variant="outline"
-                className="flex-1"
-                disabled={!!statusSaving[confirmRevokeApplicantId ?? ""]}
-                onClick={() => setConfirmRevokeApplicantId(null)}
-              >
-                Mégse
-              </Button>
-              <Button
-                type="button"
-                variant="destructive"
-                className="flex-1"
-                disabled={!!statusSaving[confirmRevokeApplicantId ?? ""]}
-                onClick={async () => {
-                  if (!confirmRevokeApplicantId) return
-                  await decide(confirmRevokeApplicantId, "pending")
-                  setConfirmRevokeApplicantId(null)
-                }}
-              >
-                {statusSaving[confirmRevokeApplicantId ?? ""] ? "Visszavonás..." : "Visszavonom"}
-              </Button>
-            </div>
-          </div>
-        </DialogContent>
-      </Dialog>
-
-      <Dialog open={!!confirmArchiveId} onOpenChange={(open) => { if (!open) setConfirmArchiveId(null) }}>
-        <DialogContent className="max-w-sm gap-0 rounded-2xl p-0">
-          <div className="flex flex-col gap-4 p-6">
-            <DialogHeader className="gap-2">
-              <DialogTitle className="text-lg font-bold tracking-tight text-foreground">
-                Hirdetés lezárása
-              </DialogTitle>
-              <DialogDescription className="text-pretty leading-relaxed">
-                A hirdetés lekerül a szabad helyek közül, és új jelentkezés nem érkezhet rá. Aki a linkjét megnyitja, azt látja, hogy lezártad. A jelentkezőkkel együtt a korábbi hirdetéseid között marad, de döntést már nem rögzíthetsz rajtuk. A napja után magától is lezárul.
-              </DialogDescription>
-            </DialogHeader>
-            {actionError ? (
-              <p role="alert" className="text-sm text-destructive">{actionError}</p>
-            ) : null}
-            <div className="flex gap-3 pt-2">
-              <Button
-                variant="outline"
-                className="flex-1"
-                onClick={() => setConfirmArchiveId(null)}
-                disabled={!!archivingId}
-              >
-                Mégse
-              </Button>
-              <Button
-                type="button"
-                className="flex-1 bg-brand! text-white! hover:bg-brand/90!"
-                disabled={!!archivingId}
-                onClick={() => confirmArchiveId && void archiveListing(confirmArchiveId)}
-              >
-                {archivingId ? "Lezárás..." : "Lezárom"}
-              </Button>
-            </div>
-          </div>
-        </DialogContent>
-      </Dialog>
-
-      <Dialog open={!!confirmDeleteId} onOpenChange={(open) => { if (!open) setConfirmDeleteId(null) }}>
-        <DialogContent className="max-w-sm gap-0 rounded-2xl p-0">
-          <div className="flex flex-col gap-4 p-6">
-            <DialogHeader className="gap-2">
-              <DialogTitle className="text-lg font-bold tracking-tight text-foreground">
-                Hirdetés törlése
-              </DialogTitle>
-              <DialogDescription className="text-pretty leading-relaxed">
-                A hirdetés a jelentkezőivel együtt eltűnik, és a linkje sem nyílik meg többet. Ezt nem lehet visszavonni.
-                {confirmDeleteId && listings.find((listing) => listing.id === confirmDeleteId)?.isActive
-                  ? " Ha csak a jelentkezést szeretnéd leállítani, válaszd inkább a lezárást."
-                  : null}
-              </DialogDescription>
-            </DialogHeader>
-            <div className="flex gap-3 pt-2">
-              <Button
-                variant="outline"
-                className="flex-1"
-                onClick={() => setConfirmDeleteId(null)}
-                disabled={!!deletingId}
-              >
-                Mégse
-              </Button>
-              <Button
-                className="flex-1 bg-red-600! text-white! hover:bg-red-600/90!"
-                disabled={!!deletingId}
-                onClick={() => confirmDeleteId && void deleteListing(confirmDeleteId)}
-              >
-                {deletingId ? "Törlés..." : "Törlöm"}
-              </Button>
-            </div>
-          </div>
-        </DialogContent>
-      </Dialog>
-
-      <Dialog open={!!confirmRemoveMemberId} onOpenChange={(open) => { if (!open) setConfirmRemoveMemberId(null) }}>
-        <DialogContent className="max-w-sm gap-0 rounded-2xl p-0">
-          <div className="flex flex-col gap-4 p-6">
-            <DialogHeader className="gap-2">
-              <DialogTitle className="text-lg font-bold tracking-tight text-foreground">
-                Tag eltávolítása
-              </DialogTitle>
-              <DialogDescription className="text-pretty leading-relaxed">
-                {(() => {
-                  const member = teamMembers.find((item) => item.id === confirmRemoveMemberId)
-                  return member
-                    ? `Biztosan törölni akarod a csapatból ezt a személyt: ${member.name}? A közelgő eseményekre adott válaszai törlődnek, és értesítést kap az eltávolításról.`
-                    : "Biztosan törölni akarod ezt a személyt a csapatból? A közelgő eseményekre adott válaszai törlődnek, és értesítést kap az eltávolításról."
-                })()}
-              </DialogDescription>
-            </DialogHeader>
-            <div className="flex gap-3 pt-2">
-              <Button
-                variant="outline"
-                className="flex-1"
-                disabled={removingTeamMemberId !== null}
-                onClick={() => setConfirmRemoveMemberId(null)}
-              >
-                Mégse
-              </Button>
-              <Button
-                className="flex-1 bg-red-600! text-white! hover:bg-red-600/90!"
-                disabled={removingTeamMemberId !== null}
-                onClick={confirmRemoveTeamMember}
-              >
-                {removingTeamMemberId ? "Eltávolítás..." : "Igen, törlöm"}
-              </Button>
-            </div>
-          </div>
-        </DialogContent>
-      </Dialog>
-
-      <Dialog open={isNewEventModalOpen} disablePointerDismissal onOpenChange={(open) => {
-        setIsNewEventModalOpen(open)
-        if (!open) {
-          resetNewEventForm()
-        }
-      }}>
-        {/* Fix fejléc és gombsor, köztük görgethető tartalom: így kis kijelzőn sem lóg ki a mentés gomb. */}
-        <DialogContent className="flex max-h-[calc(100dvh-2rem)] flex-col gap-0 overflow-hidden rounded-2xl p-0 sm:max-h-[calc(100dvh-3rem)] sm:max-w-2xl">
-          <form noValidate onSubmit={handleCreateEvent} className="flex min-h-0 flex-1 flex-col">
-            <div className="shrink-0 border-b border-border px-5 py-4 pr-12 sm:px-6 sm:py-5">
-              <DialogHeader className="gap-1.5">
-                <DialogTitle className="text-lg font-bold tracking-tight text-foreground sm:text-xl">
-                  {isRaceCalendarOpen ? "Verseny kiválasztása" : "Új esemény hozzáadása"}
-                </DialogTitle>
-                <DialogDescription className="text-pretty leading-relaxed">
-                  {isRaceCalendarOpen
-                    ? "Válassz a szövetségi versenynaptárból, az esemény adatai automatikusan kitöltődnek."
-                    : "Hirdetést is kapcsolhatsz hozzá, a csapatod pedig jelezheti, hogy jön-e."}
-                </DialogDescription>
-              </DialogHeader>
-            </div>
-
-            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
-            {isRaceCalendarOpen ? (
-              <RaceCalendarPicker onSelect={applyRaceFromCalendar} onClose={() => setIsRaceCalendarOpen(false)} boatType={boat?.type} />
-            ) : (
-            <div className="grid grid-cols-1 gap-5 px-5 py-5 sm:px-6 md:grid-cols-2">
-              <div className="space-y-1.5 md:col-span-2">
-                <Label id="event-type-label">Esemény típusa</Label>
-                <EventTypeSelector
-                  labelId="event-type-label"
-                  value={newEventForm.type}
-                  onChange={(type) => setNewEventForm((prev) => ({ ...prev, type }))}
-                />
-              </div>
-
-              {newEventForm.type === "Verseny" ? (
-                <div className="space-y-2 md:col-span-2">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    className="h-auto min-h-11 w-full justify-start gap-2 whitespace-normal py-2 text-left"
-                    onClick={() => setIsRaceCalendarOpen(true)}
-                  >
-                    <Trophy className="h-4 w-4 shrink-0 text-brand-ink" aria-hidden="true" />
-                    {selectedCalendarRace ? "Másik verseny választása a versenynaptárból" : "Kiválasztás a szövetségi versenynaptárból"}
-                  </Button>
-                  {selectedCalendarRace ? (
-                    <p role="status" className="text-xs text-muted-foreground">
-                      Kitöltve a versenynaptárból: {selectedCalendarRace.title}. Az adatokat szabadon módosíthatod.
-                    </p>
-                  ) : null}
-                </div>
-              ) : null}
-
-              <div className="space-y-1.5 md:col-span-2">
-                <Label htmlFor="event-title">Esemény megnevezése</Label>
-                <Input
-                  id="event-title"
-                  value={newEventForm.title}
-                  onChange={(event) => {
-                    setNewEventForm((prev) => ({ ...prev, title: event.target.value }))
-                    clearEventError("title")
-                  }}
-                  placeholder="Pl. Balaton-felvezető verseny"
-                  className="h-11"
-                  aria-invalid={!!eventErrors.title}
-                />
-                {eventErrors.title ? <p className="text-sm text-destructive" role="alert">{eventErrors.title}</p> : null}
-              </div>
-
-              <div className="space-y-1.5">
-                <Label htmlFor="event-start-date">Kezdő nap</Label>
-                <DatePicker
-                  id="event-start-date"
-                  min={getTodayKey()}
-                  value={newEventForm.startDate}
-                  onChange={(value) => {
-                    setNewEventForm((prev) => ({ ...prev, startDate: value }))
-                    clearEventError("startDate")
-                  }}
-                  aria-invalid={!!eventErrors.startDate}
-                />
-                {eventErrors.startDate ? <p className="text-sm text-destructive" role="alert">{eventErrors.startDate}</p> : null}
-                <div className="flex items-center gap-2 pt-1">
-                  <input
-                    id="event-multi-day"
-                    type="checkbox"
-                    checked={!newEventForm.oneDay}
-                    onChange={(event) => {
-                      setNewEventForm((prev) => ({
-                        ...prev,
-                        oneDay: !event.target.checked,
-                        endDate: event.target.checked ? prev.endDate : "",
-                      }))
-                      clearEventError("endDate")
-                    }}
-                    className="h-4 w-4 rounded border-border text-brand-ink focus:ring-brand-ink"
-                  />
-                  <Label htmlFor="event-multi-day" className="cursor-pointer text-sm text-foreground">
-                    Többnapos esemény
-                  </Label>
-                </div>
-              </div>
-
-              {/* Telefonon egymás alatt: a két nap után jön a találkozó, gépen az utolsó nap a kezdő mellé kerül. */}
-              {!newEventForm.oneDay ? (
-                <div className="space-y-1.5">
-                  <Label htmlFor="event-end-date">Utolsó nap</Label>
-                  <DatePicker
-                    id="event-end-date"
-                    value={newEventForm.endDate}
-                    onChange={(value) => {
-                      setNewEventForm((prev) => ({ ...prev, endDate: value }))
-                      clearEventError("endDate")
-                    }}
-                    initialMonth={newEventForm.startDate || undefined}
-                    min={newEventForm.startDate || getTodayKey()}
-                    aria-invalid={!!eventErrors.endDate}
-                  />
-                  {eventErrors.endDate ? <p className="text-sm text-destructive" role="alert">{eventErrors.endDate}</p> : null}
-                </div>
-              ) : null}
-
-              <div className="space-y-1.5">
-                <Label htmlFor="event-meeting-time">
-                  Találkozó <span className="font-normal text-muted-foreground">(nem kötelező)</span>
-                </Label>
-                <Input
-                  id="event-meeting-time"
-                  type="time"
-                  step={300}
-                  value={newEventForm.meetingTime}
-                  onChange={(event) => setNewEventForm((prev) => ({ ...prev, meetingTime: event.target.value }))}
-                  className="h-11"
-                />
-              </div>
-
-              <div className="space-y-1.5 md:col-span-2">
-                <Label htmlFor="event-location">Helyszín</Label>
-                <Input
-                  id="event-location"
-                  value={newEventForm.location}
-                  onChange={(event) => {
-                    setNewEventForm((prev) => ({ ...prev, location: event.target.value }))
-                    clearEventError("location")
-                  }}
-                  placeholder="Pl. Balatonfüred, Déli kikötő"
-                  className="h-11"
-                  aria-invalid={!!eventErrors.location}
-                />
-                {eventErrors.location ? <p className="text-sm text-destructive" role="alert">{eventErrors.location}</p> : null}
-              </div>
-
-              <div className="space-y-1.5 md:col-span-2">
-                <Label htmlFor="event-notes">Megjegyzés</Label>
-                <textarea
-                  id="event-notes"
-                  value={newEventForm.notes}
-                  onChange={(event) => setNewEventForm((prev) => ({ ...prev, notes: event.target.value }))}
-                  placeholder="Pl. Mellényt és száraz ruhát hozzatok."
-                  rows={4}
-                  className="w-full rounded-xl border border-border bg-background px-3 py-2 text-sm text-foreground outline-none placeholder:text-muted-foreground focus:border-brand-ink"
-                />
-              </div>
-              {activeCrewCount > 0 ? (
-                <p className="rounded-xl bg-brand-soft px-3.5 py-3 text-sm leading-relaxed text-foreground/85 md:col-span-2">
-                  {isSoon(newEventForm.startDate)
-                    ? "Az esemény 3 napon belül lesz, ezért a csapatod mentés után azonnal levelet kap, és onnan válaszolhat."
-                    : `A csapatod a ${nextDigestLabel()} levélben értesül az eseményről, és onnan válaszolhat.`}
-                </p>
-              ) : null}
-            </div>
-            )}
-            </div>
-
-            {!isRaceCalendarOpen ? (
-              <div className="shrink-0 border-t border-border px-5 py-3 sm:px-6 sm:py-4">
-                {eventErrors.submit ? <p className="mb-3 text-sm text-destructive" role="alert">{eventErrors.submit}</p> : null}
-                <div className="flex items-center justify-end gap-3">
-                  <Button type="button" variant="outline" disabled={eventSaveMode !== null} onClick={() => setIsNewEventModalOpen(false)}>
-                    Mégse
-                  </Button>
-                  <Button type="submit" disabled={eventSaveMode !== null} className="bg-brand! font-semibold text-white! hover:bg-brand/90!">
-                    {eventSaveMode === "create" ? "Mentés..." : "Esemény mentése"}
-                  </Button>
-                </div>
-              </div>
-            ) : null}
-          </form>
-        </DialogContent>
-      </Dialog>
-
-      <Dialog open={isEditEventModalOpen} onOpenChange={(open) => {
-        setIsEditEventModalOpen(open)
-        if (!open) {
-          setEventErrors({})
-          setEditingEventId(null)
-          setEditEventForm(EMPTY_EVENT_FORM)
-        }
-      }}>
-        <DialogContent className="max-w-2xl rounded-2xl p-0">
-          <form noValidate onSubmit={handleUpdateEvent} className="flex flex-col gap-0">
-            <div className="border-b border-border px-6 py-5">
-              <DialogHeader className="gap-2">
-                <DialogTitle className="text-xl font-bold tracking-tight text-foreground">
-                  Esemény szerkesztése
-                </DialogTitle>
-                <DialogDescription className="text-pretty leading-relaxed">
-                  Módosítsd az esemény adatait és a részleteket.
-                </DialogDescription>
-              </DialogHeader>
-            </div>
-
-            <div className="grid grid-cols-1 gap-5 px-5 py-5 sm:px-6 sm:py-6 md:grid-cols-2">
-              <div className="space-y-1.5 md:col-span-2">
-                <Label id="edit-event-type-label">Esemény típusa</Label>
-                <EventTypeSelector
-                  labelId="edit-event-type-label"
-                  value={editEventForm.type}
-                  onChange={(type) => setEditEventForm((prev) => ({ ...prev, type }))}
-                />
-              </div>
-
-              <div className="space-y-1.5 md:col-span-2">
-                <Label htmlFor="edit-event-title">Esemény megnevezése</Label>
-                <Input
-                  id="edit-event-title"
-                  value={editEventForm.title}
-                  onChange={(event) => {
-                    setEditEventForm((prev) => ({ ...prev, title: event.target.value }))
-                    clearEventError("title")
-                  }}
-                  className="h-11"
-                  aria-invalid={!!eventErrors.title}
-                />
-                {eventErrors.title ? <p className="text-sm text-destructive" role="alert">{eventErrors.title}</p> : null}
-              </div>
-
-              <div className="space-y-1.5">
-                <Label htmlFor="edit-event-start-date">Kezdő nap</Label>
-                <DatePicker
-                  id="edit-event-start-date"
-                  value={editEventForm.startDate}
-                  onChange={(value) => {
-                    setEditEventForm((prev) => ({ ...prev, startDate: value }))
-                    clearEventError("startDate")
-                  }}
-                  aria-invalid={!!eventErrors.startDate}
-                />
-                {eventErrors.startDate ? <p className="text-sm text-destructive" role="alert">{eventErrors.startDate}</p> : null}
-                <div className="flex items-center gap-2 pt-1">
-                  <input
-                    id="edit-event-multi-day"
-                    type="checkbox"
-                    checked={!editEventForm.oneDay}
-                    onChange={(event) => {
-                      setEditEventForm((prev) => ({
-                        ...prev,
-                        oneDay: !event.target.checked,
-                        endDate: event.target.checked ? prev.endDate : "",
-                      }))
-                      clearEventError("endDate")
-                    }}
-                    className="h-4 w-4 rounded border-border text-brand-ink focus:ring-brand-ink"
-                  />
-                  <Label htmlFor="edit-event-multi-day" className="cursor-pointer text-sm text-foreground">
-                    Többnapos esemény
-                  </Label>
-                </div>
-              </div>
-
-              {!editEventForm.oneDay ? (
-                <div className="space-y-1.5">
-                  <Label htmlFor="edit-event-end-date">Utolsó nap</Label>
-                  <DatePicker
-                    id="edit-event-end-date"
-                    value={editEventForm.endDate}
-                    onChange={(value) => {
-                      setEditEventForm((prev) => ({ ...prev, endDate: value }))
-                      clearEventError("endDate")
-                    }}
-                    initialMonth={editEventForm.startDate || undefined}
-                    min={editEventForm.startDate || undefined}
-                    aria-invalid={!!eventErrors.endDate}
-                  />
-                  {eventErrors.endDate ? <p className="text-sm text-destructive" role="alert">{eventErrors.endDate}</p> : null}
-                </div>
-              ) : null}
-
-              <div className="space-y-1.5">
-                <Label htmlFor="edit-event-meeting-time">
-                  Találkozó <span className="font-normal text-muted-foreground">(nem kötelező)</span>
-                </Label>
-                <Input
-                  id="edit-event-meeting-time"
-                  type="time"
-                  step={300}
-                  value={editEventForm.meetingTime}
-                  onChange={(event) => setEditEventForm((prev) => ({ ...prev, meetingTime: event.target.value }))}
-                  className="h-11"
-                />
-              </div>
-
-              <div className="space-y-1.5 md:col-span-2">
-                <Label htmlFor="edit-event-location">Helyszín</Label>
-                <Input
-                  id="edit-event-location"
-                  value={editEventForm.location}
-                  onChange={(event) => {
-                    setEditEventForm((prev) => ({ ...prev, location: event.target.value }))
-                    clearEventError("location")
-                  }}
-                  className="h-11"
-                  aria-invalid={!!eventErrors.location}
-                />
-                {eventErrors.location ? <p className="text-sm text-destructive" role="alert">{eventErrors.location}</p> : null}
-              </div>
-
-              <div className="space-y-1.5 md:col-span-2">
-                <Label htmlFor="edit-event-notes">Megjegyzés</Label>
-                <textarea
-                  id="edit-event-notes"
-                  value={editEventForm.notes}
-                  onChange={(event) => setEditEventForm((prev) => ({ ...prev, notes: event.target.value }))}
-                  rows={6}
-                  className="w-full rounded-xl border border-border bg-background px-3 py-2 text-sm text-foreground outline-none placeholder:text-muted-foreground focus:border-brand-ink"
-                />
-              </div>
-              {activeCrewCount > 0 ? (
-                <p className="rounded-xl bg-brand-soft px-3.5 py-3 text-sm leading-relaxed text-foreground/85 md:col-span-2">
-                  Ha a nap, a találkozó vagy a helyszín változik, a csapatod{" "}
-                  {isSoon(editEventForm.startDate) || isSoon(events.find((item) => item.id === editingEventId)?.startDate ?? "")
-                    ? "azonnal levelet kap, mert az esemény 3 napon belül van."
-                    : `a ${nextDigestLabel()} levélben értesül róla.`}
-                </p>
-              ) : null}
-              {openListingOf(editingEventId) ? (
-                <p className="rounded-xl bg-brand-soft px-3.5 py-3 text-sm leading-relaxed text-foreground/85 md:col-span-2">
-                  A hozzá tartozó hirdetésed is átíródik. Ha más lesz a nap vagy a helyszín, a jelentkezők levelet kapnak.
-                </p>
-              ) : null}
-            </div>
-
-            <div className="flex items-center justify-between gap-3 border-t border-border px-6 py-4">
-              <Button
-                type="button"
-                variant="destructive"
-                disabled={eventSaveMode !== null || deletingEventId !== null}
-                onClick={() => editingEventId && setConfirmEventDeleteId(editingEventId)}
-                className="h-9"
-              >
-                Esemény törlése
-              </Button>
-
-              <div className="flex items-center gap-3">
-                <Button type="button" variant="outline" disabled={eventSaveMode !== null} onClick={() => setIsEditEventModalOpen(false)}>
-                  Mégse
-                </Button>
-                <Button type="submit" disabled={eventSaveMode !== null} className="bg-brand! font-semibold text-white! hover:bg-brand/90!">
-                  {eventSaveMode === "edit" ? "Mentés..." : "Mentés"}
-                </Button>
-              </div>
-            </div>
-            {eventErrors.submit ? <p className="px-6 pb-4 text-sm text-destructive" role="alert">{eventErrors.submit}</p> : null}
-          </form>
-        </DialogContent>
-      </Dialog>
+      <EditEventDialog data={data} eventActions={eventActions} />
 
       {sharingListing ? <ShareListingDialog listing={sharingListing} onClose={() => setSharingListing(null)} /> : null}
 
@@ -2404,34 +1574,7 @@ export function SkipperDashboard() {
       />
 
       <SiteFooter />
-      {actionNotice || actionError ? (
-        // Nyitott ablaknál a sikeres művelet üzenete telefonon az ablak gombjait takarná, ezért olyankor nem látszik.
-        <div className={`pointer-events-none fixed inset-x-0 bottom-4 z-[60] flex justify-center px-4 sm:bottom-6 ${actionError ? "" : "[body:has([data-slot=dialog-content])_&]:hidden"}`}>
-          <div
-            role={actionError ? "alert" : "status"}
-            aria-live={actionError ? "assertive" : "polite"}
-            aria-atomic="true"
-            className={`pointer-events-auto flex w-full max-w-lg items-start justify-between gap-3 rounded-xl border px-4 py-3 text-sm shadow-lg ${
-              actionError
-                ? "border-destructive/30 bg-card text-destructive"
-                : "border-brand/30 bg-card text-foreground"
-            }`}
-          >
-            <span>{actionError ?? actionNotice}</span>
-            <button
-              type="button"
-              aria-label="Értesítés bezárása"
-              onClick={() => {
-                setActionNotice(null)
-                setActionError(null)
-              }}
-              className="-mr-1 -mt-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
-            >
-              <X className="h-4 w-4" aria-hidden="true" />
-            </button>
-          </div>
-        </div>
-      ) : null}
+      <ActionToast feedback={feedback} />
     </div>
   )
 }

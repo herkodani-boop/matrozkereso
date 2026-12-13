@@ -27,3 +27,5 @@ export function useJoinRequests(ownBoatId: string | null) {
 
   return { joinRequests, setJoinRequests }
 }
+
+export type JoinRequestsState = ReturnType<typeof useJoinRequests>

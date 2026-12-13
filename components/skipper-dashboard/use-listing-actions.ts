@@ -444,3 +444,5 @@ export function useListingActions(data: DashboardData, view: ListingView, feedba
     addAcceptedApplicantToEvent,
   }
 }
+
+export type ListingActions = ReturnType<typeof useListingActions>

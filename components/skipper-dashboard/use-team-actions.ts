@@ -254,3 +254,5 @@ export function useTeamActions(data: DashboardData, feedback: ActionFeedback, se
     inviteApplicantToTeam,
   }
 }
+
+export type TeamActions = ReturnType<typeof useTeamActions>

@@ -156,3 +156,5 @@ export function useEventAttendance(data: DashboardData, feedback: ActionFeedback
     loadPastEvents,
   }
 }
+
+export type EventAttendance = ReturnType<typeof useEventAttendance>

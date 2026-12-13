@@ -63,3 +63,5 @@ export function useModals() {
     openListingModalFromEvent,
   }
 }
+
+export type Modals = ReturnType<typeof useModals>

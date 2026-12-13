@@ -424,3 +424,5 @@ export function useEventActions(data: DashboardData, feedback: ActionFeedback, u
     deleteEvent,
   }
 }
+
+export type EventActions = ReturnType<typeof useEventActions>
