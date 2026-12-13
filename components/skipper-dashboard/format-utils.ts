@@ -1,4 +1,5 @@
-import type { Applicant, EventItem, Listing, UserRow } from "./types"
+import { daysBetween } from "@/lib/event-format"
+import type { Applicant, EventItem, Listing, TeamMember, UserRow } from "./types"
 
 export function getEventTypeBadgeClass(type: EventItem["type"]) {
   switch (type) {
@@ -98,4 +99,58 @@ export function formatEventDate(dateValue: string | null | undefined) {
   if (Number.isNaN(parsed.getTime())) return dateValue
 
   return `${parsed.getFullYear()}. ${String(parsed.getMonth() + 1).padStart(2, "0")}. ${String(parsed.getDate()).padStart(2, "0")}.`
+}
+
+// Ennyi napon belüli esemény változásáról a csapat azonnal levelet kap (lib/team-digest.ts).
+const URGENT_DAYS = 3
+
+export function getTodayKey() {
+  const today = new Date()
+  return `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`
+}
+
+export function isSoon(dateKey: string) {
+  const days = dateKey ? daysBetween(getTodayKey(), dateKey) : Infinity
+  return days >= 0 && days <= URGENT_DAYS
+}
+
+export function getEventRelativeLabel(event: EventItem, todayKey: string) {
+  const endKey = event.endDate || event.startDate
+  if (!event.startDate || endKey < todayKey) return null
+  if (event.startDate <= todayKey) return event.oneDay || event.startDate === endKey ? "Ma" : "Folyamatban"
+  const dayMs = 24 * 60 * 60 * 1000
+  const diff = Math.round(
+    (new Date(`${event.startDate}T00:00:00`).getTime() - new Date(`${todayKey}T00:00:00`).getTime()) / dayMs,
+  )
+  if (diff === 1) return "Holnap"
+  return diff <= 30 ? `${diff} nap múlva` : null
+}
+
+export function buildEventRoster(event: EventItem, teamMembers: TeamMember[], captainId?: string) {
+  const statusOrder = { confirmed: 0, pending: 1, unset: 2, declined: 3 }
+  const roster = [
+    ...teamMembers
+      .filter((member) => member.userId)
+      .map((member) => ({
+        id: member.userId,
+        name: member.name,
+        avatar: member.avatar,
+        participant: event.participants.find((item) => item.userId === member.userId),
+        source: "team" as "team" | "listing" | "captain",
+      })),
+    ...event.participants
+      .filter((participant) => !teamMembers.some((member) => member.userId === participant.userId))
+      .map((participant) => ({
+        id: participant.userId,
+        name: participant.name,
+        avatar: participant.avatar,
+        participant: participant as EventItem["participants"][number] | undefined,
+        source: (participant.source ?? "listing") as "team" | "listing" | "captain",
+      })),
+  ]
+
+  const rank = (person: (typeof roster)[number]) =>
+    person.id === captainId ? -1 : statusOrder[person.participant?.status ?? "unset"]
+
+  return roster.sort((first, second) => rank(first) - rank(second))
 }

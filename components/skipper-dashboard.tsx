@@ -1,7 +1,7 @@
 "use client"
 
-import { useEffect, useMemo, useRef, useState, type FormEvent } from "react"
 import Image from "next/image"
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react"
 import { useSearchParams } from "next/navigation"
 import { supabase } from "@/lib/supabase"
 import { useAuth } from "@/components/auth-provider"
@@ -36,13 +36,13 @@ import { AuthGateModal } from "@/components/auth-gate-modal"
 import { authorizedFetch } from "@/components/crew/crew-data"
 import { NoteText } from "@/components/crew/crew-ui"
 import { SiteFooter } from "@/components/site-footer"
-import { daysBetween, eventNote, formatMeetingTime, nextDigestLabel, placeName } from "@/lib/event-format"
+import { eventNote, formatMeetingTime, nextDigestLabel, placeName } from "@/lib/event-format"
 import {
+  PRIMARY_BOAT,
   type ApplicantStatus,
   type Listing,
   type UserProfile,
   type Boat,
-  PRIMARY_BOAT,
   type EventItem,
   type TeamMember,
   type UserRow,
@@ -58,11 +58,21 @@ import {
   resolveAvatarUrl,
   resolveCrewTypeLabel,
   formatEventDate,
+  getTodayKey,
+  isSoon,
+  getEventRelativeLabel,
+  buildEventRoster,
 } from "@/components/skipper-dashboard/format-utils"
 import { listingShareTitle, listingPath, splitApplicationMessage } from "@/lib/listing"
 import { canShareNatively, ShareListingDialog, shareNatively } from "@/components/listing/share"
 import { ListingEditDialog } from "@/components/skipper-dashboard/listing-edit-dialog"
-import { applicantsToldText, followEvent, listingWanted, listingWhenAndWhere, toListing } from "@/components/skipper-dashboard/listings"
+import {
+  applicantsToldText,
+  followEvent,
+  listingWanted,
+  listingWhenAndWhere,
+  toListing,
+} from "@/components/skipper-dashboard/listings"
 import { BoatRegistrationModal } from "@/components/skipper-dashboard/boat-registration-modal"
 import { RaceCalendarPicker } from "@/components/skipper-dashboard/race-calendar-picker"
 import { findProfanity, PROFANITY_ERROR } from "@/lib/profanity"
@@ -74,8 +84,6 @@ import { loadJoinRequests, type JoinRequest } from "@/components/skipper-dashboa
 import { buildRaceNotes, type RaceCalendarEntry } from "@/lib/race-calendar"
 
 const PAST_EVENTS_PAGE_SIZE = 10
-// Ennyi napon belüli esemény változásáról a csapat azonnal levelet kap (lib/team-digest.ts).
-const URGENT_DAYS = 3
 
 const EMPTY_EVENT_FORM = {
   type: "Verseny" as EventItem["type"],
@@ -87,11 +95,6 @@ const EMPTY_EVENT_FORM = {
   oneDay: true,
   location: "",
   notes: "",
-}
-
-function isSoon(dateKey: string) {
-  const days = dateKey ? daysBetween(getTodayKey(), dateKey) : Infinity
-  return days >= 0 && days <= URGENT_DAYS
 }
 
 // A mentés után szól a szervernek: ha közeli az esemény, a csapat azonnal levelet kap, és ha más lett a nap vagy a
@@ -109,52 +112,6 @@ async function notifyTeam(boatId: string, crewCount: number): Promise<string> {
     console.error("A csapat értesítési hibája:", error)
     return later
   }
-}
-
-function getTodayKey() {
-  const today = new Date()
-  return `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`
-}
-
-function getEventRelativeLabel(event: EventItem, todayKey: string) {
-  const endKey = event.endDate || event.startDate
-  if (!event.startDate || endKey < todayKey) return null
-  if (event.startDate <= todayKey) return event.oneDay || event.startDate === endKey ? "Ma" : "Folyamatban"
-  const dayMs = 24 * 60 * 60 * 1000
-  const diff = Math.round(
-    (new Date(`${event.startDate}T00:00:00`).getTime() - new Date(`${todayKey}T00:00:00`).getTime()) / dayMs,
-  )
-  if (diff === 1) return "Holnap"
-  return diff <= 30 ? `${diff} nap múlva` : null
-}
-
-function buildEventRoster(event: EventItem, teamMembers: TeamMember[], captainId?: string) {
-  const statusOrder = { confirmed: 0, pending: 1, unset: 2, declined: 3 }
-  const roster = [
-    ...teamMembers
-      .filter((member) => member.userId)
-      .map((member) => ({
-        id: member.userId,
-        name: member.name,
-        avatar: member.avatar,
-        participant: event.participants.find((item) => item.userId === member.userId),
-        source: "team" as "team" | "listing" | "captain",
-      })),
-    ...event.participants
-      .filter((participant) => !teamMembers.some((member) => member.userId === participant.userId))
-      .map((participant) => ({
-        id: participant.userId,
-        name: participant.name,
-        avatar: participant.avatar,
-        participant: participant as EventItem["participants"][number] | undefined,
-        source: (participant.source ?? "listing") as "team" | "listing" | "captain",
-      })),
-  ]
-
-  const rank = (person: (typeof roster)[number]) =>
-    person.id === captainId ? -1 : statusOrder[person.participant?.status ?? "unset"]
-
-  return roster.sort((first, second) => rank(first) - rank(second))
 }
 
 const APPLICANT_PAGE_SIZE = 15
