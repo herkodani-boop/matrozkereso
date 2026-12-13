@@ -214,8 +214,10 @@ export default function PrivacyNoticePage() {
                 kapja meg. A vázlatot az üzemeltető átnézi, és ő dönt az elküldéséről. Ugyancsak Claude ellenőrzi a
                 nyilvános szövegeidet (hirdetés, hajó, esemény, profilnév) és a feltöltött képeidet (profilkép, hajókép),
                 hogy nincs-e bennük trágár, sértő, csaló vagy nem odaillő tartalom; ehhez csak magát a szöveget vagy képet
-                kapja meg. A gyanús tartalomról ember dönt. Az Anthropic az adatokat nem használja a saját modelljei
-                tanítására.
+                kapja meg. A gyanús tartalomról ember dönt. A Matrózkereső Facebook-oldalára szánt posztvázlatokhoz Claude a
+                nyilvános hirdetések adatait (cím, hajó neve és típusa, helyszín, időpont, link) és összesített számokat
+                kap, nevet és elérhetőséget nem; a posztot az üzemeltető hagyja jóvá. Az Anthropic az adatokat nem
+                használja a saját modelljei tanítására.
               </li>
             </ul>
             <p>

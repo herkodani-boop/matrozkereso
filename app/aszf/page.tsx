@@ -143,6 +143,11 @@ export default function AszfPage() {
               Szolgáltató azt a Platform működéséhez szükséges mértékben megjelenítse.
             </p>
             <p>A Felhasználó csak olyan tartalmat tölthet fel, amelyhez joga van (például saját fényképet).</p>
+            <p>
+              A Szolgáltató a nyilvános hirdetéseket (a hirdetés címét, a hajó nevét és típusát, a verseny helyét és
+              időpontját, valamint a hirdetés linkjét) a Matrózkereső saját közösségi oldalain, például a Facebook-oldalán is
+              bemutathatja, a kapitány vagy más Felhasználó neve nélkül; a Felhasználó kérésére a posztot eltávolítja.
+            </p>
           </Section>
 
           <Section title="10. Felelősségkorlátozás">
