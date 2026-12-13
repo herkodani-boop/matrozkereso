@@ -5,7 +5,7 @@ A projekt egyetlen teendőlistája. Elöl az ütemterv és a döntések, utána 
 ## 1. Hol tartunk
 
 - **Kiadás:** december 11-én kiment az élesre (6.2), a próbaüzem és a nyílt indulás funkcióival együtt. A www.matrozkereso.com az új változatot futtatja (utolsó kiadás: december 11., 23:35, a versenynaptár mentett példányával és az új eseményablakkal). A `test` ág újabb változásai a következő kiadással mennek ki; hogy mi vár kiadásra: `git log origin/main..origin/test`.
-- **Adatbázis:** az éles projekten is minden migráció megvan (a 40-esig), előtte mentés készült a `mentes_elesites` sémába. A saját levélküldő, a Site URL és a két magyar levélsablon beállítva.
+- **Adatbázis:** az éles projekten is minden migráció megvan (a 44-esig), előtte mentés készült a `mentes_elesites` sémába. A saját levélküldő, a Site URL és a két magyar levélsablon beállítva.
 - **Próbaüzem funkciói:** a meghívó link, a csapatlevelek, a találkozó és a 4.2 többi pontja kint van az élesen.
 - **Nyílt indulás:** a 4.3 minden pontja kint van az élesen. A szövegek a „Kampányszövegek” dokumentumban vannak a claude.ai-on, csak a te fiókodból nyílik meg.
 - **Éles adatok:** december 11-én a mintaadatok törölve. Az éles adatbázisban csak a te fiókod (admin) és a visszajelzések maradtak, a tárolókban csak a profilképed. Az üres Szabad helyek oldal szűrő nélkül már nem a szűrők lazítását kéri (élesen is, december 11. óta).
@@ -143,7 +143,8 @@ A látványterv: „Belépés Google-lel és Facebookkal” vászon a claude.ai-
 - [ ] Hajós szerepek 2–4. fázis: matróz profil („Mit vállalnál?”) és jelentkezés posztra; poszt a csapattagoknál; a fiók-szerepkör egyszerűsítése.
   - [x] 4. fázis, első lépés (december 13., `test` ágon): **a fiók szerepe a hajót követi.** Külön szerepkapcsoló nincs, mert a felület eddig is a hajótulajdon alapján döntött. Hajófelvételkor a `users.role` kapitány lesz, az utolsó hajó nélkül matróz; a tapasztalati szint megmarad, közvetlenül továbbra sem írható át. A matróz kezdőlapján „Van saját hajód?” kártya, a Profilomban „Kapitány is vagy?” rész; mindkettő a `/kapitany-dashboard?hajo=uj` hajófelvételt nyitja, mentés után a kezdőlap kapitányi Első lépései jönnek. Látványterv: https://claude.ai/artifact/KvRjWQbGEFsZnStaLjbbRN
     - [x] [role-follows-boat-migration.sql](supabase/migrations/role-follows-boat-migration.sql) a teszt DB-n (december 13.; élő próba ideiglenes fiókkal 11/11, a felület 360/390/430/1440 képponton, világosan és sötéten rendben).
-    - [ ] **Élesen a kód kiadása előtt** (a te jóváhagyásoddal): a migráció az éles SQL Editorban, utána a [migration-status.sql](supabase/rollout/migration-status.sql) 44. sora `true`. Kód nélkül is biztonságos: a meglévő hajós fiókokat kapitányra állítja, mást nem változtat.
+    - [x] Élesen is (december 13., 23:40 körül, jóváhagyással): előtte mentés a `mentes_elesites.users_role_20261213` táblába (RLS-sel), a migráció után a trigger él, a 3 fiókból a 2 hajós kapitány lett, a szintek nem változtak. Utána a kód kiadva (`main` = 17e9569).
+    - [x] A Facebook-oldal Regisztráció gombja azóta a `https://www.matrozkereso.com/?auth=register` címre visz (december 13.).
 - [ ] Részvételi statisztika a kapitánynak.
 - [ ] E-mail-cím módosítása a profilban.
 - [ ] Hajó törlése fióktörlés nélkül, és több hajó egy kapitánynak.
