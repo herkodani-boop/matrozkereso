@@ -1,9 +1,6 @@
 "use client"
 
 import Image from "next/image"
-import { useEffect, useMemo, useRef, useState, type FormEvent } from "react"
-import { useSearchParams } from "next/navigation"
-import { supabase } from "@/lib/supabase"
 import { useAuth } from "@/components/auth-provider"
 import {
   Anchor,
@@ -33,21 +30,10 @@ import { DatePicker } from "@/components/ui/date-picker"
 import { Label } from "@/components/ui/label"
 import { Skeleton } from "@/components/ui/skeleton"
 import { AuthGateModal } from "@/components/auth-gate-modal"
-import { authorizedFetch } from "@/components/crew/crew-data"
 import { NoteText } from "@/components/crew/crew-ui"
 import { SiteFooter } from "@/components/site-footer"
-import { eventNote, formatMeetingTime, nextDigestLabel, placeName } from "@/lib/event-format"
-import {
-  PRIMARY_BOAT,
-  type ApplicantStatus,
-  type Listing,
-  type UserProfile,
-  type Boat,
-  type EventItem,
-  type TeamMember,
-  type UserRow,
-  type DashboardTab,
-} from "@/components/skipper-dashboard/types"
+import { formatMeetingTime, nextDigestLabel } from "@/lib/event-format"
+import { PRIMARY_BOAT, type EventItem, type TeamMember } from "@/components/skipper-dashboard/types"
 import {
   getEventTypeBadgeClass,
   calculateAge,
@@ -55,1522 +41,223 @@ import {
   isMatchingListingToEvent,
   resolveAvatarUrl,
   resolveCrewTypeLabel,
-  formatEventDate,
   getTodayKey,
   isSoon,
   getEventRelativeLabel,
   buildEventRoster,
 } from "@/components/skipper-dashboard/format-utils"
-import { listingShareTitle, listingPath, splitApplicationMessage } from "@/lib/listing"
-import { canShareNatively, ShareListingDialog, shareNatively } from "@/components/listing/share"
+import { splitApplicationMessage } from "@/lib/listing"
+import { ShareListingDialog } from "@/components/listing/share"
 import { ListingEditDialog } from "@/components/skipper-dashboard/listing-edit-dialog"
-import {
-  applicantsToldText,
-  followEvent,
-  listingWanted,
-  listingWhenAndWhere,
-  toListing,
-} from "@/components/skipper-dashboard/listings"
+import { applicantsToldText, listingWanted, listingWhenAndWhere, toListing } from "@/components/skipper-dashboard/listings"
 import { BoatRegistrationModal } from "@/components/skipper-dashboard/boat-registration-modal"
 import { RaceCalendarPicker } from "@/components/skipper-dashboard/race-calendar-picker"
-import { findProfanity, PROFANITY_ERROR } from "@/lib/profanity"
-import { requestModeration } from "@/lib/moderation-client"
 import { EventTypeSelector } from "@/components/skipper-dashboard/event-type-selector"
 import { InviteDialog, nameFromEmail } from "@/components/skipper-dashboard/invite-dialog"
 import { JoinRequests } from "@/components/skipper-dashboard/join-requests"
-import { loadJoinRequests, type JoinRequest } from "@/components/skipper-dashboard/join-requests-data"
-import { buildRaceNotes, type RaceCalendarEntry } from "@/lib/race-calendar"
-import { notifyTeam, saveEventAttendeeStatus, buildEventItems, loadBoatEvents } from "@/components/skipper-dashboard/event-data"
-import { loadTeamMembers } from "@/components/skipper-dashboard/team-data"
-import { loadListings, loadApplicants } from "@/components/skipper-dashboard/listing-data"
-
-const PAST_EVENTS_PAGE_SIZE = 10
-
-const EMPTY_EVENT_FORM = {
-  type: "Verseny" as EventItem["type"],
-  title: "",
-  startDate: "",
-  endDate: "",
-  meetingTime: "",
-  // Kézzel főleg edzést és egyéb programot vesznek fel, ezek többnyire egynaposak; a versenynaptár a sajátját állítja be.
-  oneDay: true,
-  location: "",
-  notes: "",
-}
-
-const APPLICANT_PAGE_SIZE = 15
+import { EMPTY_EVENT_FORM, useEventActions } from "@/components/skipper-dashboard/use-event-actions"
+import { useDashboardData } from "@/components/skipper-dashboard/use-dashboard-data"
+import { useActionFeedback } from "@/components/skipper-dashboard/use-action-feedback"
+import { useListingView, APPLICANT_PAGE_SIZE } from "@/components/skipper-dashboard/use-listing-view"
+import { useModals } from "@/components/skipper-dashboard/use-modals"
+import { useEventAttendance } from "@/components/skipper-dashboard/use-event-attendance"
+import { useTeamActions } from "@/components/skipper-dashboard/use-team-actions"
+import { useListingActions } from "@/components/skipper-dashboard/use-listing-actions"
+import { useDeepLinks } from "@/components/skipper-dashboard/use-deep-links"
+import { useJoinRequests } from "@/components/skipper-dashboard/use-join-requests"
+import { useProfileDialog } from "@/components/skipper-dashboard/use-profile-dialog"
 
 export function SkipperDashboard() {
-  const [activeDashboardTab, setActiveDashboardTab] = useState<DashboardTab>("events")
-  const [listings, setListings] = useState<Listing[]>([])
-  const [teamMembers, setTeamMembers] = useState<TeamMember[]>([])
-  const [isInviteModalOpen, setIsInviteModalOpen] = useState(false)
-  const [formerMembers, setFormerMembers] = useState<TeamMember[]>([])
-  const currentMemberEmails = new Set(teamMembers.map((member) => member.email.toLowerCase()))
-  const visibleFormerMembers = formerMembers.filter((member) => !currentMemberEmails.has(member.email.toLowerCase()))
-  const [showFormerMembers, setShowFormerMembers] = useState(false)
-  const [reactivatingMemberId, setReactivatingMemberId] = useState<string | null>(null)
-  const [events, setEvents] = useState<EventItem[]>([])
-  const [expandedEventId, setExpandedEventId] = useState<string | null>(null)
-  const [showPastEvents, setShowPastEvents] = useState(false)
-  const [pastEventsTotal, setPastEventsTotal] = useState(0)
-  const [pastEventsFetched, setPastEventsFetched] = useState(0)
-  const [pastEventsLoading, setPastEventsLoading] = useState(false)
-  const [isNewEventModalOpen, setIsNewEventModalOpen] = useState(false)
-  const [isEditEventModalOpen, setIsEditEventModalOpen] = useState(false)
-  const [eventSaveMode, setEventSaveMode] = useState<"create" | "edit" | null>(null)
-  const [deletingEventId, setDeletingEventId] = useState<string | null>(null)
-  const [editingEventId, setEditingEventId] = useState<string | null>(null)
-  const [newEventForm, setNewEventForm] = useState(EMPTY_EVENT_FORM)
-  const [isRaceCalendarOpen, setIsRaceCalendarOpen] = useState(false)
-  const [selectedCalendarRace, setSelectedCalendarRace] = useState<RaceCalendarEntry | null>(null)
-  const [editEventForm, setEditEventForm] = useState(EMPTY_EVENT_FORM)
-  const [selectedId, setSelectedId] = useState<string>("")
-  const [showPreviousListings, setShowPreviousListings] = useState(false)
-  const [editingListingId, setEditingListingId] = useState<string | null>(null)
-  const [sharingListing, setSharingListing] = useState<{ path: string; shareTitle: string } | null>(null)
-  const [applicantFilter, setApplicantFilter] = useState<ApplicantStatus | null>(null)
-  const [applicantLimit, setApplicantLimit] = useState(APPLICANT_PAGE_SIZE)
-  const [applicantSearch, setApplicantSearch] = useState("")
-  const [pinnedApplicantIds, setPinnedApplicantIds] = useState<string[]>([])
-  const [statuses, setStatuses] = useState<Record<string, ApplicantStatus>>({})
-  const [statusSaving, setStatusSaving] = useState<Record<string, boolean>>({})
-  const [participantSaving, setParticipantSaving] = useState<Record<string, boolean>>({})
-  const participantMutationRef = useRef(new Set<string>())
-  const applicantMutationRef = useRef(new Set<string>())
-  const listingMutationRef = useRef<string | null>(null)
   const { user } = useAuth()
-  const userId = user?.id ?? null
-  const [profile, setProfile] = useState<UserProfile | null>(null)
-  const [boat, setBoat] = useState<Boat | null>(null)
-  const [hasBoat, setHasBoat] = useState(false)
-  const [boatLoading, setBoatLoading] = useState(true)
-  const [boatLoadError, setBoatLoadError] = useState<string | null>(null)
-  const [eventsLoadError, setEventsLoadError] = useState<string | null>(null)
-  const [confirmRemoveMemberId, setConfirmRemoveMemberId] = useState<string | null>(null)
-  const [removingTeamMemberId, setRemovingTeamMemberId] = useState<string | null>(null)
-  const [eventApplicantToRemove, setEventApplicantToRemove] = useState<{
-    eventId: string
-    userId: string
-    name: string
-  } | null>(null)
-  const [confirmRevokeApplicantId, setConfirmRevokeApplicantId] = useState<string | null>(null)
-
-  const [loadingListings, setLoadingListings] = useState(false)
-  const [listingsLoadError, setListingsLoadError] = useState<string | null>(null)
-  const [pendingCountsError, setPendingCountsError] = useState<string | null>(null)
-  const [applicantsLoading, setApplicantsLoading] = useState(false)
-  const [applicantsLoadError, setApplicantsLoadError] = useState<string | null>(null)
-  const [addingTeamMemberApplicantId, setAddingTeamMemberApplicantId] = useState<string | null>(null)
-  const [photoPreview, setPhotoPreview] = useState<{ src: string; name: string } | null>(null)
-  const [profileTarget, setProfileTarget] = useState<{ userId: string; name: string; avatar: string } | null>(null)
-  const [profileDetails, setProfileDetails] = useState<{
-    loading: boolean
-    row: UserRow | null
-    applicationId: string | null
-    applicationStatus: ApplicantStatus | null
-  }>({ loading: false, row: null, applicationId: null, applicationStatus: null })
-  const [listingMutatingId, setListingMutatingId] = useState<string | null>(null)
-  const [pendingCountsMap, setPendingCountsMap] = useState<Record<string, number>>({})
-  const initialTabResolved = useRef(false)
-  // A dashboard csak kliensen renderelődik (RequireAuth mögött), így a localStorage itt olvasható.
-  const [shareContactOnAccept, setShareContactOnAccept] = useState(() => {
-    try {
-      return window.localStorage.getItem("shareContactOnAccept") !== "false"
-    } catch {
-      // A tárolás nem elérhető (pl. privát mód); marad az alapértelmezés.
-      return true
-    }
+  const data = useDashboardData(user)
+  const feedback = useActionFeedback()
+  const view = useListingView(data)
+  const modals = useModals()
+  const eventActions = useEventActions(data, feedback, user)
+  const attendance = useEventAttendance(data, feedback, user)
+  const team = useTeamActions(data, feedback, view.selected)
+  const listingActions = useListingActions(data, view, feedback)
+  const {
+    activeDashboardTab,
+    setActiveDashboardTab,
+    listings,
+    setListings,
+    setSelectedId,
+    loadingListings,
+    listingsLoadError,
+    pendingCountsError,
+    teamMembers,
+    setTeamMembers,
+    formerMembers,
+    setFormerMembers,
+    teamLoading,
+    teamError,
+    setTeamError,
+    teamLoadError,
+    events,
+    eventsLoadError,
+    showPastEvents,
+    setShowPastEvents,
+    pastEventsTotal,
+    pastEventsFetched,
+    profile,
+    boat,
+    setBoat,
+    hasBoat,
+    setHasBoat,
+    boatLoading,
+    boatLoadError,
+    applicantsLoading,
+    applicantsLoadError,
+    statuses,
+    setListingsRefreshKey,
+    initialTabResolvedRef,
+    activeCrewCount,
+  } = data
+  const {
+    actionNotice,
+    setActionNotice,
+    actionError,
+    setActionError,
+  } = feedback
+  const {
+    showPreviousListings,
+    setShowPreviousListings,
+    setApplicantFilter,
+    setApplicantLimit,
+    applicantSearch,
+    setApplicantSearch,
+    setPinnedApplicantIds,
+    selectListingForApplicants,
+    toggleListing,
+    selected,
+    applicantCounts,
+    activeApplicantFilter,
+    normalizedApplicantSearch,
+    filteredApplicants,
+    visibleApplicants,
+    previousListingsCount,
+    displayedListings,
+    livePendingCount,
+    totalPendingCount,
+  } = view
+  const {
+    modalOpen,
+    setModalOpen,
+    modalView,
+    listingPrefill,
+    nonce,
+    isBoatModalOpen,
+    setIsBoatModalOpen,
+    boatModalMode,
+    setBoatModalMode,
+    openModal,
+    openListingModalFromEvent,
+  } = modals
+  const {
+    expandedEventId,
+    setExpandedEventId,
+    isNewEventModalOpen,
+    setIsNewEventModalOpen,
+    isEditEventModalOpen,
+    setIsEditEventModalOpen,
+    eventSaveMode,
+    deletingEventId,
+    editingEventId,
+    setEditingEventId,
+    newEventForm,
+    setNewEventForm,
+    isRaceCalendarOpen,
+    setIsRaceCalendarOpen,
+    selectedCalendarRace,
+    editEventForm,
+    setEditEventForm,
+    confirmEventDeleteId,
+    setConfirmEventDeleteId,
+    eventErrors,
+    setEventErrors,
+    openListingOf,
+    applyRaceFromCalendar,
+    resetNewEventForm,
+    clearEventError,
+    openEditEventModal,
+    handleCreateEvent,
+    handleUpdateEvent,
+    deleteEvent,
+  } = eventActions
+  const {
+    participantSaving,
+    eventApplicantToRemove,
+    setEventApplicantToRemove,
+    pastEventsLoading,
+    setEventParticipantStatus,
+    loadPastEvents,
+  } = attendance
+  const {
+    isInviteModalOpen,
+    setIsInviteModalOpen,
+    showFormerMembers,
+    setShowFormerMembers,
+    reactivatingMemberId,
+    confirmRemoveMemberId,
+    setConfirmRemoveMemberId,
+    removingTeamMemberId,
+    addingTeamMemberApplicantId,
+    resendingEmail,
+    visibleFormerMembers,
+    resendInvitation,
+    showInvitedMember,
+    reactivateFormerMember,
+    handleRemoveTeamMember,
+    confirmRemoveTeamMember,
+    findTeamMember,
+    inviteApplicantToTeam,
+  } = team
+  const {
+    statusSaving,
+    listingMutatingId,
+    deletingId,
+    confirmDeleteId,
+    setConfirmDeleteId,
+    confirmArchiveId,
+    setConfirmArchiveId,
+    archivingId,
+    contactSharingId,
+    editingListingId,
+    setEditingListingId,
+    sharingListing,
+    setSharingListing,
+    confirmRevokeApplicantId,
+    setConfirmRevokeApplicantId,
+    shareContactOnAccept,
+    applicantMutationRef,
+    updateShareContactOnAccept,
+    deleteListing,
+    shareListing,
+    archiveListing,
+    decide,
+    shareCaptainContact,
+    addAcceptedApplicantToEvent,
+  } = listingActions
+  useDeepLinks({
+    setActiveDashboardTab,
+    listings,
+    setSelectedId,
+    setTeamError,
+    events,
+    hasBoat,
+    boatLoading,
+    initialTabResolvedRef,
+    openModal,
+    openListingModalFromEvent,
+    setExpandedEventId,
+    setIsNewEventModalOpen,
+    resetNewEventForm,
+    setIsInviteModalOpen,
+    setApplicantFilter,
   })
-
-  function updateShareContactOnAccept(next: boolean) {
-    setShareContactOnAccept(next)
-    try {
-      window.localStorage.setItem("shareContactOnAccept", String(next))
-    } catch {
-      // A beállítás ilyenkor csak erre a munkamenetre szól.
-    }
-  }
-  const [teamLoading, setTeamLoading] = useState(false)
-  const [teamError, setTeamError] = useState<string | null>(null)
-  const [teamLoadError, setTeamLoadError] = useState<string | null>(null)
-  const [resendingEmail, setResendingEmail] = useState<string | null>(null)
-  const [modalOpen, setModalOpen] = useState(false)
-  const [modalView, setModalView] = useState<"boat" | "listing">("listing")
-  const [listingPrefill, setListingPrefill] = useState<{
-    eventId?: string
-    title?: string
-    location?: string
-    startDate?: string
-    endDate?: string
-    oneDay?: boolean
-  } | null>(null)
-  const [nonce, setNonce] = useState(0)
-  const [listingsRefreshKey, setListingsRefreshKey] = useState(0)
-
-  const selectListingForApplicants = (listingId: string) => {
-    setApplicantFilter(null)
-    setApplicantLimit(APPLICANT_PAGE_SIZE)
-    setApplicantSearch("")
-    setPinnedApplicantIds([])
-    setSelectedId(listingId)
-  }
-
-  const toggleListing = (listingId: string) => {
-    setApplicantFilter(null)
-    setApplicantLimit(APPLICANT_PAGE_SIZE)
-    setApplicantSearch("")
-    setPinnedApplicantIds([])
-    setSelectedId((previous) => (previous === listingId ? "" : listingId))
-  }
-
-  // A bejelentkezés hiányát a RequireAuth kezeli (átirányít).
-  useEffect(() => {
-    if (!userId) return
-
-    let active = true
-
-    const fetchProfile = async () => {
-      const { data: profileData, error: profileError } = await supabase
-        .from("users")
-        .select("full_name, role, avatar_url")
-        .eq("id", userId)
-        .maybeSingle()
-      if (!active) return
-
-      if (profileError) {
-        console.error("Profil lekérdezési hiba:", profileError)
-        setProfile(null)
-        return
-      }
-
-      if (!profileData) {
-        // A felhasználó sorainak létrehozása még zajlik.
-        return
-      }
-
-      setProfile(profileData)
-    }
-
-    void fetchProfile()
-
-    return () => {
-      active = false
-    }
-  }, [userId])
-
-  useEffect(() => {
-    if (!user) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- kijelentkezéskor a hajó adatai törlődnek
-      setBoat(null)
-      setHasBoat(false)
-      setTeamMembers([])
-      return
-    }
-
-    const fetchBoat = async () => {
-      setBoatLoading(true)
-      setBoatLoadError(null)
-
-      try {
-        const { data: boatData, error } = await supabase
-          .from("boats")
-          .select("*")
-          .eq("user_id", user.id)
-          .maybeSingle()
-
-        if (error) {
-          throw error
-        }
-
-        if (boatData) {
-          setBoat(boatData)
-          setHasBoat(true)
-          await loadTeamMembers(boatData.id, {
-            setTeamLoading,
-            setTeamError,
-            setTeamLoadError,
-            setTeamMembers,
-            setFormerMembers,
-          })
-          await loadListings(boatData.id, {
-            setLoadingListings,
-            setListingsLoadError,
-            setPendingCountsError,
-            setListings,
-            setSelectedId,
-            setPendingCountsMap,
-            setActiveDashboardTab,
-            initialTabResolved,
-          })
-          await loadBoatEvents(boatData.id, user.id, {
-            setEventsLoadError,
-            setShowPastEvents,
-            setPastEventsFetched,
-            setEvents,
-            setPastEventsTotal,
-          })
-        } else {
-          setBoat(null)
-          setHasBoat(false)
-          setTeamMembers([])
-          setListings([])
-          setSelectedId("")
-        }
-      } catch (error) {
-        console.error("Hajó lekérdezési hiba:", error)
-        setBoat(null)
-        setHasBoat(false)
-        setBoatLoadError("A hajó adatait nem sikerült betölteni. Ellenőrizd a kapcsolatot, majd próbáld újra.")
-      } finally {
-        setBoatLoading(false)
-      }
-    }
-
-    void fetchBoat()
-  }, [user, listingsRefreshKey])
-
-  const activeListingId = selectedId
-  const activeCrewCount = teamMembers.filter((member) => member.status === "active").length
-
-  useEffect(() => {
-    if (!activeListingId) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- kiválasztott hirdetés nélkül nincs folyamatban betöltés
-      setApplicantsLoading(false)
-      setApplicantsLoadError(null)
-      return
-    }
-
-    let cancelled = false
-
-    void loadApplicants(activeListingId, () => cancelled, {
-      setApplicantsLoading,
-      setApplicantsLoadError,
-      setListings,
-      setStatuses,
-    })
-
-    return () => {
-      cancelled = true
-    }
-  }, [activeListingId, listingsRefreshKey])
-
-  const [isBoatModalOpen, setIsBoatModalOpen] = useState(false)
-  const [boatModalMode, setBoatModalMode] = useState<"create" | "edit">("create")
-
-  const selected = useMemo(
-    () =>
-      listings.find((l) => l.id === selectedId) ??
-      ({ id: "", eventId: null, commitment: "egy-verseny", event: "Válassz hirdetést", location: "", date: "", startDate: null, endDate: null, roles: [], crewNeeded: null, level: "halado", note: "", maxApplicants: null, isActive: true, isCancelled: false, isHistorical: false, applicants: [] } satisfies Listing as Listing),
-    [listings, selectedId],
-  )
-  const applicantCounts = { pending: 0, accepted: 0, rejected: 0 }
-  for (const item of selected.applicants) {
-    applicantCounts[statuses[item.id] ?? "pending"] += 1
-  }
-  const activeApplicantFilter: ApplicantStatus =
-    applicantFilter ??
-    (applicantCounts.pending > 0
-      ? "pending"
-      : applicantCounts.accepted > 0
-        ? "accepted"
-        : applicantCounts.rejected > 0
-          ? "rejected"
-          : "pending")
-  const normalizedApplicantSearch = applicantSearch.trim().toLowerCase()
-  const filteredApplicants = selected.applicants.filter(
-    (item) =>
-      ((statuses[item.id] ?? "pending") === activeApplicantFilter || pinnedApplicantIds.includes(item.id)) &&
-      (!normalizedApplicantSearch || item.name.toLowerCase().includes(normalizedApplicantSearch)),
-  )
-  const visibleApplicants = filteredApplicants.slice(0, applicantLimit)
-  const previousListingsCount = listings.filter((listing) => listing.isHistorical).length
-  const displayedListings = showPreviousListings
-    ? listings
-    : listings.filter((listing) => !listing.isHistorical)
-
-  function pendingCount(listing: Listing) {
-    return listing.applicants.filter((a) => (statuses[a.id] ?? "pending") === "pending").length
-  }
-
-  // Betöltött jelentkezőknél a helyi döntéseket is figyelembe vesszük, egyébként a betöltéskori szám érvényes.
-  function livePendingCount(listing: Listing) {
-    return listing.applicants.length > 0 ? pendingCount(listing) : (pendingCountsMap[listing.id] ?? 0)
-  }
-
-  const totalPendingCount = listings
-    .filter((listing) => !listing.isHistorical)
-    .reduce((sum, listing) => sum + livePendingCount(listing), 0)
-
-  function openModal(
-    view: "boat" | "listing",
-    prefill: {
-      eventId?: string
-      title?: string
-      location?: string
-      startDate?: string
-      endDate?: string
-      oneDay?: boolean
-    } | null = null,
-  ) {
-    setListingPrefill(view === "listing" ? prefill : null)
-    setModalView(view)
-    setNonce((n) => n + 1)
-    setModalOpen(true)
-  }
-
-  // A kezdőlap mélylinkjei, a betöltés végén egyszer feldolgozva:
-  // ?hirdetes=uj, ?esemeny=uj, ?esemeny=<id>, ?jelentkezok=<hirdetés id>,
-  // ?hirdetes-esemenyre=<esemény id>, ?meghivas=uj, ?ful=esemenyek|hirdetesek|csapat
-  // Feldolgozás után kivesszük őket a címből, így egy értesítés linkje a már nyitott oldalon is működik.
-  const searchParams = useSearchParams()
-  useEffect(() => {
-    if (boatLoading) return
-    const params = new URLSearchParams(searchParams)
-    const keys = ["hirdetes", "esemeny", "jelentkezok", "hirdetes-esemenyre", "meghivas", "ful"]
-    if (!keys.some((key) => params.has(key))) return
-    const listingAction = params.get("hirdetes")
-    const eventParam = params.get("esemeny")
-    const applicantsListingId = params.get("jelentkezok")
-    const listingForEventId = params.get("hirdetes-esemenyre")
-    const inviteAction = params.get("meghivas")
-    const tab = params.get("ful")
-    keys.forEach((key) => params.delete(key))
-    const query = params.toString()
-    window.history.replaceState(null, "", `${window.location.pathname}${query ? `?${query}` : ""}`)
-    if (!hasBoat) return
-
-    if (listingAction === "uj") {
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- az URL-paraméter egyszeri feldolgozása, utána törli az URL-ből
-      openModal("listing")
-    } else if (eventParam === "uj") {
-      setActiveDashboardTab("events")
-      resetNewEventForm()
-      setIsNewEventModalOpen(true)
-    } else if (eventParam) {
-      setActiveDashboardTab("events")
-      setExpandedEventId(eventParam)
-    } else if (applicantsListingId && listings.some((listing) => listing.id === applicantsListingId)) {
-      initialTabResolved.current = true
-      setActiveDashboardTab("listings")
-      setApplicantFilter(null)
-      setSelectedId(applicantsListingId)
-    } else if (listingForEventId) {
-      const event = events.find((item) => item.id === listingForEventId)
-      if (event) openListingModalFromEvent(event)
-    } else if (inviteAction === "uj") {
-      setActiveDashboardTab("team")
-      setTeamError(null)
-      setIsInviteModalOpen(true)
-    } else if (tab === "esemenyek" || tab === "hirdetesek" || tab === "csapat") {
-      setActiveDashboardTab(tab === "esemenyek" ? "events" : tab === "hirdetesek" ? "listings" : "team")
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [boatLoading, hasBoat, searchParams])
-
-  // A meghívó linkről érkezett kérések. Visszatéréskor is frissülnek: a kapitány közben a levélből vagy a
-  // csoportból jöhet át.
-  const [joinRequests, setJoinRequests] = useState<JoinRequest[]>([])
-  const ownBoatId = boat?.id ?? null
-  useEffect(() => {
-    if (!ownBoatId) return
-    let active = true
-    const refresh = () => {
-      loadJoinRequests(ownBoatId)
-        .then(({ requests }) => {
-          if (active) setJoinRequests(requests)
-        })
-        .catch((error) => console.error("Csatlakozási kérések betöltési hiba:", error))
-    }
-    refresh()
-    window.addEventListener("focus", refresh)
-    return () => {
-      active = false
-      window.removeEventListener("focus", refresh)
-    }
-  }, [ownBoatId])
-
-  function openListingOf(eventId: string | null) {
-    const event = events.find((item) => item.id === eventId)
-    return event ? listings.find((listing) => !listing.isHistorical && isMatchingListingToEvent(listing, event)) : undefined
-  }
-
-  function openListingModalFromEvent(event: EventItem) {
-    openModal("listing", {
-      eventId: event.id,
-      title: event.title,
-      location: event.location,
-      startDate: event.startDate,
-      endDate: event.endDate,
-      oneDay: event.oneDay,
-    })
-  }
-
-  async function resendInvitation(member: TeamMember) {
-    if (!boat?.id || resendingEmail) return
-    setResendingEmail(member.email)
-    setTeamError(null)
-    setActionNotice(null)
-    try {
-      const response = await authorizedFetch("/api/boat-team/invite", {
-        method: "POST",
-        body: JSON.stringify({ boatId: boat.id, email: member.email, invitedName: member.name }),
-      })
-      const payload = (await response.json().catch(() => ({}))) as { ok?: boolean; error?: string }
-      if (!response.ok || !payload.ok) throw new Error(payload.error || "A meghívót nem sikerült elküldeni. Próbáld újra.")
-      setActionNotice(`Újraküldtük a meghívót: ${member.email}.`)
-    } catch (error) {
-      console.error("Meghívó újraküldési hiba:", error)
-      setTeamError(error instanceof Error ? error.message : "A meghívót nem sikerült elküldeni. Próbáld újra.")
-    } finally {
-      setResendingEmail(null)
-    }
-  }
-
-  // Az elküldött meghívó azonnal látszik a csapatlistában, a "Meghívott" sorok között.
-  function showInvitedMember(person: { userId: string; name: string; email: string; avatar: string }) {
-    const email = person.email.toLowerCase()
-    setFormerMembers((prev) => prev.filter((item) => item.email.toLowerCase() !== email && (!person.userId || item.userId !== person.userId)))
-    setTeamMembers((prev) => [
-      { id: `pending-${email}`, ...person, role: "Meghívott", status: "invited" },
-      ...prev.filter((item) => item.email.toLowerCase() !== email),
-    ])
-  }
-
-  async function reactivateFormerMember(memberId: string) {
-    const former = formerMembers.find((item) => item.id === memberId)
-    if (!former || reactivatingMemberId) return
-
-    setReactivatingMemberId(memberId)
-    setTeamError(null)
-    setActionNotice(null)
-
-    try {
-      const response = await authorizedFetch("/api/boat-team/reactivate", {
-        method: "POST",
-        body: JSON.stringify({ memberId }),
-      })
-      const payload = (await response.json().catch(() => ({}))) as { ok?: boolean; alreadyMember?: boolean; email?: string; error?: string }
-      if (!response.ok || !payload.ok) {
-        throw new Error(payload.error || "A meghívót nem sikerült elküldeni.")
-      }
-
-      if (payload.alreadyMember) {
-        setActionNotice(`${former.name} már csapattag.`)
-        setListingsRefreshKey((key) => key + 1)
-        return
-      }
-      showInvitedMember({ userId: former.userId, name: former.name, email: payload.email ?? former.email, avatar: former.avatar })
-      setActionNotice(`Meghívót küldtünk: ${former.name}. Akkor kerül vissza a csapatba, ha elfogadja.`)
-    } catch (error) {
-      console.error("Korábbi csapattag meghívási hiba:", error)
-      setTeamError(error instanceof Error ? error.message : "A meghívót nem sikerült elküldeni.")
-    } finally {
-      setReactivatingMemberId(null)
-    }
-  }
-
-  function handleRemoveTeamMember(id: string) {
-    setConfirmRemoveMemberId(id)
-  }
-
-  async function confirmRemoveTeamMember() {
-    const memberId = confirmRemoveMemberId
-    if (!memberId || !boat?.id || removingTeamMemberId) return
-
-    setRemovingTeamMemberId(memberId)
-    setTeamError(null)
-
-    try {
-      const member = teamMembers.find((item) => item.id === memberId)
-      if (!member) {
-        setConfirmRemoveMemberId(null)
-        return
-      }
-
-      const memberEmail = member.email?.trim().toLowerCase()
-      if (!memberEmail) {
-        setConfirmRemoveMemberId(null)
-        setTeamError("A csapattag eltávolítása nem sikerült.")
-        return
-      }
-
-      const { data: memberRows, error: lookupError } = await supabase
-        .from("boat_team_members")
-        .select("id")
-        .eq("boat_id", boat.id)
-        .eq("email", memberEmail)
-        .in("status", ["invited", "active"])
-        .limit(20)
-
-      if (lookupError) {
-        console.error("Csapattag keresési hiba:", lookupError)
-        setTeamError("A csapattag eltávolítása nem sikerült.")
-        setConfirmRemoveMemberId(null)
-        return
-      }
-
-      const matchedMemberId = memberRows?.[0]?.id ?? memberId
-
-      const { error } = await supabase
-        .from("boat_team_members")
-        .update({ status: "removed" })
-        .eq("id", matchedMemberId)
-        .eq("boat_id", boat.id)
-        .in("status", ["invited", "active"])
-
-      if (error) {
-        console.error("Csapattag törlési hiba:", error)
-        setTeamError("A csapattag eltávolítása nem sikerült.")
-        setConfirmRemoveMemberId(null)
-        return
-      }
-
-      const { error: invitationCancelError } = await supabase
-        .from("boat_team_invitations")
-        .update({ status: "cancelled" })
-        .eq("boat_id", boat.id)
-        .eq("invitee_email", memberEmail)
-        .in("status", ["pending"])
-
-      setTeamMembers((prev) => prev.filter((item) => item.email.toLowerCase() !== memberEmail && item.id !== memberId))
-      if (member.status === "active" && member.userId) {
-        setFormerMembers((prev) => [
-          { ...member, role: "Korábbi tag", status: "invited" },
-          ...prev.filter((item) => item.email.toLowerCase() !== memberEmail),
-        ])
-      }
-      setConfirmRemoveMemberId(null)
-
-      if (invitationCancelError) {
-        console.error("Csapatmeghívás visszavonási hiba:", invitationCancelError)
-        setTeamError("A tag eltávolítva, de a függő meghívót nem sikerült lezárni. Frissítsd a listát, és ellenőrizd az állapotát.")
-        setListingsRefreshKey((key) => key + 1)
-      }
-    } catch (error) {
-      console.error("Csapattag eltávolítási hiba:", error)
-      setTeamError("A csapattag eltávolítása nem sikerült. Ellenőrizd a kapcsolatot, majd próbáld újra.")
-      setConfirmRemoveMemberId(null)
-    } finally {
-      setRemovingTeamMemberId(null)
-    }
-  }
-
-  const [deletingId, setDeletingId] = useState<string | null>(null)
-  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null)
-  const [confirmEventDeleteId, setConfirmEventDeleteId] = useState<string | null>(null)
-  const [confirmArchiveId, setConfirmArchiveId] = useState<string | null>(null)
-  const [archivingId, setArchivingId] = useState<string | null>(null)
-  const [contactSharingId, setContactSharingId] = useState<string | null>(null)
-  const [actionNotice, setActionNotice] = useState<string | null>(null)
-  const [actionError, setActionError] = useState<string | null>(null)
-  const [eventErrors, setEventErrors] = useState<{
-    title?: string
-    startDate?: string
-    endDate?: string
-    location?: string
-    submit?: string
-  }>({})
-
-  useEffect(() => {
-    if (!actionNotice && !actionError) return
-
-    const timeoutId = window.setTimeout(() => {
-      setActionNotice(null)
-      setActionError(null)
-    }, actionError ? 10000 : 6000)
-
-    return () => window.clearTimeout(timeoutId)
-  }, [actionNotice, actionError])
-
-  function applyRaceFromCalendar(race: RaceCalendarEntry) {
-    // Az előzőleg választott verseny blokkját kivesszük, a kapitány saját megjegyzése marad.
-    const previousRaceNotes = selectedCalendarRace ? buildRaceNotes(selectedCalendarRace) : null
-    const raceNotes = buildRaceNotes(race)
-    setNewEventForm((prev) => {
-      const ownNotes = (previousRaceNotes ? prev.notes.replace(previousRaceNotes, "") : prev.notes).trim()
-      return {
-        ...prev,
-        type: "Verseny",
-        title: race.title,
-        startDate: race.startDate,
-        endDate: race.oneDay ? "" : race.endDate,
-        oneDay: race.oneDay,
-        location: race.location,
-        notes: ownNotes ? `${ownNotes}\n\n${raceNotes}` : raceNotes,
-      }
-    })
-    setEventErrors({})
-    setSelectedCalendarRace(race)
-    setIsRaceCalendarOpen(false)
-  }
-
-  function resetNewEventForm() {
-    setIsRaceCalendarOpen(false)
-    setSelectedCalendarRace(null)
-    setEventErrors({})
-    setNewEventForm(EMPTY_EVENT_FORM)
-  }
-
-  function clearEventError(field: "title" | "startDate" | "endDate" | "location") {
-    setEventErrors((previous) => ({ ...previous, [field]: undefined }))
-  }
-
-  function openEditEventModal(event: EventItem) {
-    setEventErrors({})
-    setEditingEventId(event.id)
-    setEditEventForm({
-      type: event.type,
-      title: event.title,
-      startDate: event.startDate,
-      endDate: event.endDate,
-      meetingTime: event.meetingTime?.slice(0, 5) ?? "",
-      oneDay: event.oneDay,
-      location: event.location,
-      notes: event.details,
-    })
-    setIsEditEventModalOpen(true)
-  }
-
-  // A mentés kész; a csapat levele a háttérben megy el, és utána egészíti ki a visszajelzést.
-  function announceToTeam(message: string) {
-    setActionNotice(message)
-    if (!boat?.id) return
-    void notifyTeam(boat.id, activeCrewCount).then((news) => {
-      if (news) setActionNotice(`${message} ${news}`)
-    })
-  }
-
-  async function handleCreateEvent(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    setEventErrors({})
-    setActionError(null)
-
-    const errors: typeof eventErrors = {}
-    if (!boat?.id) {
-      errors.submit = "Előbb hozzá kell adni a hajót, mielőtt eseményt mentesz."
-    }
-
-    if (!newEventForm.title.trim()) {
-      errors.title = "Az esemény megnevezése kötelező."
-    }
-
-    if (!newEventForm.startDate) {
-      errors.startDate = "Az esemény kezdő napja kötelező."
-    }
-
-    if (newEventForm.startDate && newEventForm.startDate < getTodayKey()) {
-      errors.startDate = "Múltbeli esemény nem hozható létre."
-    }
-
-    if (!newEventForm.oneDay && !newEventForm.endDate) {
-      errors.endDate = "Többnapos eseménynél az utolsó nap is kötelező."
-    }
-
-    if (!newEventForm.oneDay && newEventForm.endDate && newEventForm.endDate < newEventForm.startDate) {
-      errors.endDate = "Az utolsó nap nem lehet korábbi, mint a kezdő nap."
-    }
-
-    if (!newEventForm.location.trim()) {
-      errors.location = "A helyszín megadása kötelező."
-    }
-    // A legdurvább szavakat mentés előtt megállítjuk (lib/profanity.ts); a többit Claude nézi meg utólag.
-    if (findProfanity(newEventForm.title)) errors.title = PROFANITY_ERROR
-    if (findProfanity(newEventForm.location)) errors.location = PROFANITY_ERROR
-    if (findProfanity(newEventForm.notes)) errors.submit = "A megjegyzésben nem megengedett szó van. Kérlek, fogalmazd át."
-
-    if (Object.keys(errors).length > 0) {
-      setEventErrors(errors)
-      return
-    }
-    if (!boat?.id) {
-      setEventErrors({ submit: "Előbb hozzá kell adni a hajót, mielőtt eseményt mentesz." })
-      return
-    }
-
-    const payload = {
-      boat_id: boat.id,
-      title: newEventForm.title.trim(),
-      type: newEventForm.type,
-      start_date: newEventForm.startDate,
-      end_date: newEventForm.oneDay ? null : newEventForm.endDate || null,
-      meeting_time: newEventForm.meetingTime || null,
-      is_one_day: newEventForm.oneDay,
-      location: placeName(newEventForm.location),
-      notes: newEventForm.notes.trim(),
-    }
-
-    if (eventSaveMode) return
-    setEventSaveMode("create")
-    try {
-      const { data, error } = await supabase.from("boat_events").insert(payload).select().single()
-
-      if (error) {
-        console.error("Esemény mentési hiba:", error)
-        setEventErrors({ submit: "Az esemény mentése nem sikerült." })
-        return
-      }
-      requestModeration("event", data?.id ? String(data.id) : null)
-
-      const formattedDate = payload.is_one_day
-        ? formatEventDate(payload.start_date)
-        : `${formatEventDate(payload.start_date)} – ${formatEventDate(payload.end_date)}`
-
-      const createdItem: EventItem = {
-        id: String(data?.id ?? `event-${Date.now()}`),
-        title: data?.title ?? payload.title,
-        date: formattedDate,
-        location: data?.location ?? payload.location,
-        type: (data?.type === "Verseny" || data?.type === "Edzés" || data?.type === "Egyéb") ? data.type : payload.type,
-        details: eventNote(data?.notes ?? payload.notes),
-        meetingTime: data?.meeting_time ?? payload.meeting_time,
-        startDate: String(data?.start_date ?? payload.start_date),
-        endDate: data?.end_date ? String(data.end_date) : (payload.end_date ? String(payload.end_date) : ""),
-        oneDay: Boolean(data?.is_one_day ?? payload.is_one_day),
-        participants: user ? [{
-          userId: user.id,
-          name: profile?.full_name || user.user_metadata?.full_name || user.email || "Kapitány",
-          avatar: profile?.avatar_url || "/placeholder.svg",
-          status: "confirmed",
-          source: "captain",
-        }] : [],
-      }
-
-      const todayKey = getTodayKey()
-      const isUpcoming = (item: EventItem) => (item.endDate || item.startDate) >= todayKey
-      setEvents((prev) => [createdItem, ...prev].sort((first, second) => {
-        if (isUpcoming(first) !== isUpcoming(second)) return isUpcoming(first) ? -1 : 1
-        return isUpcoming(first)
-          ? first.startDate.localeCompare(second.startDate)
-          : second.startDate.localeCompare(first.startDate)
-      }))
-      setExpandedEventId(createdItem.id)
-      if (!isUpcoming(createdItem)) {
-        setPastEventsTotal((total) => total + 1)
-        setShowPastEvents(true)
-      }
-      setActiveDashboardTab("events")
-      setIsNewEventModalOpen(false)
-      resetNewEventForm()
-      announceToTeam("Az új esemény hozzáadva.")
-    } catch (error) {
-      console.error("Esemény mentési hiba:", error)
-      setEventErrors({ submit: "Az esemény mentése nem sikerült. Ellenőrizd a kapcsolatot, majd próbáld újra." })
-    } finally {
-      setEventSaveMode(null)
-    }
-  }
-
-  async function handleUpdateEvent(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    setEventErrors({})
-    setActionError(null)
-
-    if (!editingEventId) {
-      return
-    }
-
-    const errors: typeof eventErrors = {}
-    if (!editEventForm.title.trim()) errors.title = "Az esemény megnevezése kötelező."
-    if (!editEventForm.startDate) errors.startDate = "Az esemény kezdő napja kötelező."
-    if (!editEventForm.oneDay && !editEventForm.endDate) {
-      errors.endDate = "Többnapos eseménynél az utolsó nap is kötelező."
-    }
-    if (!editEventForm.oneDay && editEventForm.endDate && editEventForm.endDate < editEventForm.startDate) {
-      errors.endDate = "Az utolsó nap nem lehet korábbi, mint a kezdő nap."
-    }
-    if (!editEventForm.location.trim()) errors.location = "A helyszín megadása kötelező."
-    if (findProfanity(editEventForm.title)) errors.title = PROFANITY_ERROR
-    if (findProfanity(editEventForm.location)) errors.location = PROFANITY_ERROR
-    if (findProfanity(editEventForm.notes)) errors.submit = "A megjegyzésben nem megengedett szó van. Kérlek, fogalmazd át."
-    if (Object.keys(errors).length > 0) {
-      setEventErrors(errors)
-      return
-    }
-
-    const previous = events.find((item) => item.id === editingEventId)
-    const payload = {
-      title: editEventForm.title.trim(),
-      type: editEventForm.type,
-      start_date: editEventForm.startDate,
-      end_date: editEventForm.oneDay ? null : editEventForm.endDate || null,
-      meeting_time: editEventForm.meetingTime || null,
-      is_one_day: editEventForm.oneDay,
-      location: placeName(editEventForm.location, previous?.location),
-      notes: editEventForm.notes.trim(),
-    }
-    // Levél csak arról megy, ami a csapatnak számít: a megjegyzés javítása nem változás.
-    const teamShouldKnow = Boolean(previous) && (
-      previous?.title !== payload.title ||
-      previous?.startDate !== payload.start_date ||
-      (previous?.endDate || null) !== payload.end_date ||
-      (previous?.meetingTime?.slice(0, 5) ?? null) !== payload.meeting_time ||
-      previous?.location !== payload.location
-    )
-
-    if (eventSaveMode) return
-    setEventSaveMode("edit")
-    try {
-      const { error } = await supabase
-        .from("boat_events")
-        .update(payload)
-        .eq("id", editingEventId)
-        .select()
-        .single()
-
-      if (error) {
-        console.error("Esemény frissítési hiba:", error)
-        setEventErrors({ submit: "Az esemény frissítése nem sikerült." })
-        return
-      }
-      requestModeration("event", editingEventId)
-
-      const nextDate = payload.is_one_day
-        ? formatEventDate(payload.start_date)
-        : `${formatEventDate(payload.start_date)} – ${formatEventDate(payload.end_date)}`
-
-      if ((payload.end_date || payload.start_date) < getTodayKey()) {
-        setPastEventsTotal((total) => total + 1)
-      }
-      if (previous) {
-        setListings((prev) => followEvent(prev, previous, { title: payload.title, location: payload.location, startDate: payload.start_date, endDate: payload.end_date ?? "" }))
-      }
-      setEvents((prev) =>
-        prev.map((item) =>
-          item.id === editingEventId
-            ? {
-                ...item,
-                title: payload.title,
-                date: nextDate,
-                location: payload.location,
-                type: payload.type,
-                details: payload.notes,
-                meetingTime: payload.meeting_time,
-                startDate: String(payload.start_date),
-                endDate: payload.end_date ? String(payload.end_date) : "",
-                oneDay: payload.is_one_day,
-              }
-            : item,
-        ),
-      )
-
-      setIsEditEventModalOpen(false)
-      setEditingEventId(null)
-      setEditEventForm(EMPTY_EVENT_FORM)
-      if (teamShouldKnow) announceToTeam("Az esemény frissítve.")
-      else setActionNotice("Az esemény frissítve.")
-    } catch (error) {
-      console.error("Esemény frissítési hiba:", error)
-      setEventErrors({ submit: "Az esemény frissítése nem sikerült. Ellenőrizd a kapcsolatot, majd próbáld újra." })
-    } finally {
-      setEventSaveMode(null)
-    }
-  }
-
-  async function deleteEvent(id: string) {
-    if (deletingEventId) return
-    setDeletingEventId(id)
-    setActionError(null)
-    setActionNotice(null)
-
-    try {
-      const { error } = await supabase.from("boat_events").delete().eq("id", id)
-
-      if (error) {
-        console.error("Esemény törlési hiba:", error)
-        setActionError("Az esemény törlése nem sikerült.")
-        return
-      }
-
-      const deletedEvent = events.find((event) => event.id === id)
-      if (deletedEvent && (deletedEvent.endDate || deletedEvent.startDate) < getTodayKey()) {
-        setPastEventsTotal((total) => Math.max(0, total - 1))
-        setPastEventsFetched((count) => Math.max(0, count - 1))
-      }
-      setEvents((prev) => prev.filter((event) => event.id !== id))
-      if (deletedEvent && (deletedEvent.endDate || deletedEvent.startDate) >= getTodayKey()) {
-        setListings((prev) => followEvent(prev, deletedEvent, null))
-      }
-      setConfirmEventDeleteId(null)
-      setIsEditEventModalOpen(false)
-      setEditingEventId(null)
-      setEditEventForm(EMPTY_EVENT_FORM)
-      if (deletedEvent && (deletedEvent.endDate || deletedEvent.startDate) >= getTodayKey()) announceToTeam("Az esemény törölve.")
-      else setActionNotice("Az esemény törölve.")
-    } catch (error) {
-      console.error("Esemény törlési hiba:", error)
-      setActionError("Az esemény törlése nem sikerült. Ellenőrizd a kapcsolatot, majd próbáld újra.")
-    } finally {
-      setDeletingEventId(null)
-    }
-  }
-
-  async function setEventParticipantStatus(
-    eventId: string,
-    userId: string,
-    nextStatus: "confirmed" | "pending" | "declined" | "unset" | null,
-  ): Promise<boolean> {
-    if (!userId) return false
-
-    const event = events.find((item) => item.id === eventId)
-    const currentParticipant = event?.participants.find((participant) => participant.userId === userId)
-    const mutationKey = `${eventId}:${userId}`
-
-    if (!event || participantMutationRef.current.has(mutationKey)) return false
-    if ((nextStatus === null && !currentParticipant) || currentParticipant?.status === nextStatus) return false
-
-    participantMutationRef.current.add(mutationKey)
-    setParticipantSaving((prev) => ({ ...prev, [mutationKey]: true }))
-    setActionError(null)
-    setActionNotice(null)
-
-    try {
-      const result = nextStatus === null
-        ? await supabase
-            .from("boat_event_attendees")
-            .delete()
-            .eq("event_id", eventId)
-            .eq("user_id", userId)
-            .select("id")
-            .maybeSingle()
-        : currentParticipant
-        ? await supabase
-            .from("boat_event_attendees")
-            .update({ status: nextStatus })
-            .eq("event_id", eventId)
-            .eq("user_id", userId)
-            .select("id")
-            .maybeSingle()
-        : await saveEventAttendeeStatus(eventId, userId, nextStatus)
-
-      if (result.error || !result.data) {
-        console.error("Esemény résztvevő státusz mentési hiba:", result.error)
-        setActionError(result.error
-          ? nextStatus === null
-            ? "A jelentkező eltávolítása nem sikerült. Próbáld újra."
-            : "A résztvevő státuszának mentése nem sikerült. Próbáld újra."
-          : "A résztvevő állapota időközben megváltozott. Töltsd újra az eseményt.")
-        return false
-      }
-
-      const matchingMember = teamMembers.find((member) => member.userId === userId)
-      setEvents((prev) =>
-        prev.map((item) => {
-          if (item.id !== eventId) return item
-
-          return {
-            ...item,
-            participants: nextStatus === null
-              ? item.participants.filter((participant) => participant.userId !== userId)
-              : currentParticipant
-                ? item.participants.map((participant) =>
-                    participant.userId === userId ? { ...participant, status: nextStatus } : participant,
-                  )
-                : [
-                  ...item.participants,
-                  {
-                    userId,
-                    name: matchingMember?.name || "Résztvevő",
-                    avatar: matchingMember?.avatar || "/placeholder.svg",
-                    status: nextStatus,
-                    source: matchingMember ? "team" : "listing",
-                  },
-                ],
-          }
-        }),
-      )
-      setActionNotice(nextStatus === null ? "A jelentkező eltávolítva az eseményről." : "A részvételi státusz frissítve.")
-      return true
-    } catch (error) {
-      console.error("Esemény résztvevő státusz mentési hiba:", error)
-      setActionError(nextStatus === null
-        ? "A jelentkező eltávolítása nem sikerült. Ellenőrizd a kapcsolatot, majd próbáld újra."
-        : "A résztvevő státuszának mentése nem sikerült. Ellenőrizd a kapcsolatot, majd próbáld újra.")
-      return false
-    } finally {
-      participantMutationRef.current.delete(mutationKey)
-      setParticipantSaving((prev) => ({ ...prev, [mutationKey]: false }))
-    }
-  }
-
-  async function deleteListing(id: string) {
-    if (listingMutationRef.current || applicantMutationRef.current.size > 0) return
-    listingMutationRef.current = id
-    setListingMutatingId(id)
-    setActionError(null)
-    setActionNotice(null)
-    setDeletingId(id)
-
-    try {
-      const {
-        data: { session },
-      } = await supabase.auth.getSession()
-
-      if (!session?.access_token) {
-        throw new Error("A hirdetés törléséhez be kell jelentkezned.")
-      }
-
-      const response = await fetch("/api/listings/archive", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${session.access_token}`,
-        },
-        body: JSON.stringify({ listingId: id, isDeleted: true }),
-      })
-      const result = (await response.json()) as { id?: string; error?: string }
-
-      if (!response.ok || !result.id) {
-        throw new Error(result.error || "A hirdetés törlése nem sikerült.")
-      }
-
-      setListings((prev) => prev.filter((listing) => listing.id !== id))
-      setEditingListingId(null)
-      setSelectedId((prev) => (prev === id ? "" : prev))
-      setActionNotice("A hirdetés törölve.")
-      setConfirmDeleteId(null)
-    } catch (error) {
-      console.error("Hirdetés törlési hiba:", error)
-      setActionError(error instanceof Error ? error.message : "A hirdetés törlése nem sikerült.")
-    } finally {
-      setDeletingId(null)
-      listingMutationRef.current = null
-      setListingMutatingId(null)
-    }
-  }
-
-  // Telefonon a készülék megosztója nyílik, gépen az ablak a képpel és a másolható linkkel.
-  async function shareListing(listing: Listing) {
-    const shared = { path: listingPath({ id: listing.id, title: listing.event }), shareTitle: listingShareTitle({ ...listing, title: listing.event }) }
-    if (canShareNatively() && (await shareNatively(shared))) return
-    setSharingListing(shared)
-  }
-
-  async function archiveListing(id: string) {
-    if (listingMutationRef.current || applicantMutationRef.current.size > 0) return
-    listingMutationRef.current = id
-    setListingMutatingId(id)
-    setActionError(null)
-    setActionNotice(null)
-    setArchivingId(id)
-
-    try {
-      const {
-        data: { session },
-      } = await supabase.auth.getSession()
-
-      if (!session?.access_token) {
-        throw new Error("A lezáráshoz be kell jelentkezned.")
-      }
-
-      const response = await fetch("/api/listings/archive", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${session.access_token}`,
-        },
-        body: JSON.stringify({ listingId: id }),
-      })
-      const result = (await response.json()) as { id?: string; error?: string }
-
-      if (!response.ok || !result.id) {
-        throw new Error(result.error || "A hirdetés lezárása nem sikerült.")
-      }
-
-      setListings((prev) =>
-        prev.map((listing) =>
-          listing.id === id ? { ...listing, isActive: false, isHistorical: true } : listing,
-        ),
-      )
-      setActionNotice("A hirdetés lezárva. Már nem látható a böngészésben, de itt visszanézhető.")
-      setConfirmArchiveId(null)
-    } catch (error) {
-      console.error("Hirdetés lezárási hiba:", error)
-      setActionError(
-        error instanceof Error
-          ? error.message
-          : "A hirdetés lezárása nem sikerült. Ellenőrizd a kapcsolatot, majd próbáld újra.",
-      )
-    } finally {
-      setArchivingId(null)
-      listingMutationRef.current = null
-      setListingMutatingId(null)
-    }
-  }
-
-  async function decide(id: string, status: ApplicantStatus) {
-    if (selected.isHistorical || listingMutationRef.current === selected.id || applicantMutationRef.current.has(id)) return
-    applicantMutationRef.current.add(id)
-    setApplicantFilter(activeApplicantFilter)
-    setPinnedApplicantIds((previous) => (previous.includes(id) ? previous : [...previous, id]))
-    setActionError(null)
-    setActionNotice(null)
-    const previousStatus = statuses[id] ?? "pending"
-    const isRevokingAcceptedContact = status === "pending" && previousStatus === "accepted"
-    const isReopeningRejectedApplication = status === "pending" && previousStatus === "rejected"
-    const expectedStatus = status === "pending" ? previousStatus : "pending"
-
-    if (status === "pending"
-      ? !isRevokingAcceptedContact && !isReopeningRejectedApplication
-      : previousStatus !== expectedStatus) {
-      applicantMutationRef.current.delete(id)
-      setActionError("A jelentkezés állapota időközben megváltozott. Frissítsd az oldalt.")
-      return
-    }
-
-    setStatuses((prev) => ({ ...prev, [id]: status }))
-    setStatusSaving((prev) => ({ ...prev, [id]: true }))
-
-    try {
-      const matchingEvent = isRevokingAcceptedContact
-        ? events.find((event) => isMatchingListingToEvent(selected, event))
-        : undefined
-      let mutationError: string | null = null
-      let mutationSucceeded = false
-      let acceptedWithContact = false
-      let decisionEmailSent = false
-
-      if (status === "accepted") {
-        const { data: { session } } = await supabase.auth.getSession()
-        if (!session?.access_token) {
-          throw new Error("A jelentkezés elfogadásához be kell jelentkezned.")
-        }
-
-        const response = await fetch("/api/applications/accept", {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${session.access_token}`,
-          },
-          body: JSON.stringify({ applicationId: id, shareContact: shareContactOnAccept }),
-        })
-        const payload = (await response.json()) as { ok?: boolean; error?: string; contactShared?: boolean; emailSent?: boolean }
-        if (!response.ok || !payload.ok) {
-          mutationError = payload.error || "A jelentkezést nem sikerült elfogadni."
-        } else {
-          mutationSucceeded = true
-          acceptedWithContact = payload.contactShared === true
-          decisionEmailSent = payload.emailSent === true
-        }
-      } else if (isRevokingAcceptedContact) {
-        const result = await supabase.rpc("revoke_application_contact", {
-          p_application_id: id,
-          p_event_id: matchingEvent?.id ?? null,
-        })
-        if (result.error) {
-          mutationError = result.error.message
-        } else {
-          mutationSucceeded = Boolean(result.data)
-        }
-      } else {
-        const response = await authorizedFetch("/api/applications/decide", {
-          method: "POST",
-          body: JSON.stringify({ applicationId: id, decision: status === "rejected" ? "reject" : "reopen" }),
-        })
-        const payload = (await response.json().catch(() => ({}))) as { ok?: boolean; error?: string; emailSent?: boolean }
-        if (!response.ok || !payload.ok) {
-          mutationError = payload.error || "A döntést nem sikerült menteni."
-        } else {
-          mutationSucceeded = true
-          decisionEmailSent = payload.emailSent === true
-        }
-      }
-
-      if (mutationError || !mutationSucceeded) {
-        if (mutationError) console.error("Jelentkezés státusz mentési hiba:", mutationError)
-        setStatuses((prev) => ({ ...prev, [id]: previousStatus }))
-        setActionError(mutationError ?? "A jelentkezés állapota időközben megváltozott. Frissítsd az oldalt.")
-        return
-      }
-
-      if (acceptedWithContact) {
-        setListings((prev) =>
-          prev.map((listing) => listing.id === selected.id
-            ? {
-                ...listing,
-                applicants: listing.applicants.map((applicant) =>
-                  applicant.id === id ? { ...applicant, contactShared: true } : applicant,
-                ),
-              }
-            : listing,
-          ),
-        )
-      }
-
-      if (status === "pending") {
-        setListings((prev) =>
-          prev.map((listing) => listing.id === selected.id
-            ? {
-                ...listing,
-                applicants: listing.applicants.map((applicant) =>
-                  applicant.id === id ? { ...applicant, contactShared: false } : applicant,
-                ),
-              }
-            : listing,
-          ),
-        )
-        if (matchingEvent) {
-          const applicant = selected.applicants.find((item) => item.id === id)
-          setEvents((prev) =>
-            prev.map((event) => event.id === matchingEvent.id
-              ? {
-                  ...event,
-                  participants: event.participants.filter((participant) => participant.userId !== applicant?.userId),
-                }
-              : event,
-            ),
-          )
-        }
-      }
-
-      setActionNotice(status === "accepted"
-        ? (acceptedWithContact
-          ? "Jelentkező elfogadva, az elérhetőségeitek kölcsönösen láthatók."
-          : "Jelentkező elfogadva, látod az elérhetőségeit. A sajátjaidat alább oszthatod meg vele.")
-          + (decisionEmailSent ? " E-mailben is értesítettük." : "")
-        : status === "pending"
-          ? isReopeningRejectedApplication
-            ? "Az elutasítást visszavontad. A jelentkezés újra elbírálás alatt van."
-            : "Az elfogadást visszavontad. A jelentkezés újra elbírálás alatt van."
-          : decisionEmailSent
-            ? "Jelentkezés elutasítva, e-mailben értesítettük."
-            : "Jelentkezés elutasítva.")
-    } catch (error) {
-      console.error("Jelentkezés státusz mentési hiba:", error)
-      setStatuses((prev) => ({ ...prev, [id]: previousStatus }))
-      setActionError("A döntés mentése nem sikerült. Ellenőrizd a kapcsolatot, majd próbáld újra.")
-    } finally {
-      applicantMutationRef.current.delete(id)
-      setStatusSaving((prev) => ({ ...prev, [id]: false }))
-    }
-  }
-
-  async function shareCaptainContact(applicantId: string) {
-    const applicant = selected.applicants.find((item) => item.id === applicantId)
-    if (!applicant || applicant.contactShared) {
-      return
-    }
-
-    setActionError(null)
-    setActionNotice(null)
-    setContactSharingId(applicantId)
-
-    try {
-      const {
-        data: { session },
-      } = await supabase.auth.getSession()
-
-      if (!session?.access_token) {
-        throw new Error("Az elérhetőségek megosztásához be kell jelentkezned.")
-      }
-
-      const response = await fetch("/api/applications/share-contact", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${session.access_token}`,
-        },
-        body: JSON.stringify({ applicationId: applicant.id }),
-      })
-      const result = (await response.json()) as { ok?: boolean; error?: string; emailSent?: boolean }
-
-      if (!response.ok || !result.ok) {
-        throw new Error(result.error || "Az elérhetőségek megosztása nem sikerült.")
-      }
-
-      setListings((prev) =>
-        prev.map((listing) =>
-          listing.id === selected.id
-            ? {
-                ...listing,
-                applicants: listing.applicants.map((item) =>
-                  item.id === applicantId ? { ...item, contactShared: true } : item,
-                ),
-              }
-            : listing,
-        ),
-      )
-      setActionNotice(result.emailSent
-        ? `Az elérhetőségeid megjelentek ${applicant.name} jelentkezésénél, és e-mailben is elküldtük neki.`
-        : `Az elérhetőségeid megjelentek ${applicant.name} jelentkezésénél.`)
-    } catch (error) {
-      console.error("Kapitányi elérhetőségek megosztási hiba:", error)
-      setActionError(error instanceof Error ? error.message : "Az elérhetőségek megosztása nem sikerült.")
-    } finally {
-      setContactSharingId(null)
-    }
-  }
-
-  async function addAcceptedApplicantToEvent(applicantId: string) {
-    const applicant = selected.applicants.find((item) => item.id === applicantId)
-    if (!applicant || !applicant.userId || !selected.id) {
-      setActionError("A jelentkező adatainak hozzáadása nem lehetséges.")
-      return
-    }
-
-    const matchingEvent = events.find((event) => isMatchingListingToEvent(selected, event))
-    if (!matchingEvent) {
-      setActionError("Ehhez a hirdetéshez nincs megfelelő esemény, ezért a jelentkező nem adható hozzá.")
-      return
-    }
-
-    const { error: attendeeError } = await saveEventAttendeeStatus(matchingEvent.id, applicant.userId, "confirmed")
-
-    if (attendeeError) {
-      console.error("Elfogadott jelentkező eseményhez kötése hiba:", attendeeError)
-      setActionError("A jelentkező hozzáadása az eseményhez nem sikerült.")
-      return
-    }
-
-    setEvents((prev) =>
-      prev.map((eventItem) => {
-        if (eventItem.id !== matchingEvent.id) {
-          return eventItem
-        }
-
-        const existing = eventItem.participants.find((participant) => participant.userId === applicant.userId)
-
-        return {
-          ...eventItem,
-          participants: existing
-            ? eventItem.participants.map((participant) =>
-                participant.userId === applicant.userId
-                  ? { ...participant, status: "confirmed", source: "listing" }
-                  : participant,
-              )
-            : [
-                ...eventItem.participants,
-                {
-                  userId: applicant.userId,
-                  name: applicant.name,
-                  avatar: applicant.avatar || "/placeholder.svg",
-                  status: "confirmed",
-                  source: "listing",
-                },
-              ],
-        }
-      }),
-    )
-
-    setActionNotice(`${applicant.name} hozzáadva az eseményhez.`)
-  }
-
-  async function loadPastEvents() {
-    if (!boat?.id || !user || pastEventsLoading) return
-    setPastEventsLoading(true)
-    try {
-      const todayKey = getTodayKey()
-      const { data, error } = await supabase
-        .from("boat_events")
-        .select("*")
-        .eq("boat_id", boat.id)
-        .or(`end_date.lt.${todayKey},and(end_date.is.null,start_date.lt.${todayKey})`)
-        .order("start_date", { ascending: false })
-        .range(pastEventsFetched, pastEventsFetched + PAST_EVENTS_PAGE_SIZE - 1)
-
-      if (error) throw error
-
-      const rows = data ?? []
-      const { items, participantsFailed } = await buildEventItems(rows, user.id)
-      setPastEventsFetched((count) => count + rows.length)
-      setEvents((previous) => {
-        const knownIds = new Set(previous.map((item) => item.id))
-        return [...previous, ...items.filter((item) => !knownIds.has(item.id))]
-      })
-      if (participantsFailed) {
-        setEventsLoadError("A korábbi események betöltődtek, de a résztvevőket nem sikerült lekérni.")
-      }
-    } catch (error) {
-      console.error("Korábbi események lekérdezési hiba:", error)
-      setEventsLoadError("A korábbi eseményeket nem sikerült betölteni. Próbáld újra.")
-    } finally {
-      setPastEventsLoading(false)
-    }
-  }
-
-  useEffect(() => {
-    if (!profileTarget) return
-    let cancelled = false
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- másik profil választásakor azonnal a betöltés látszik
-    setProfileDetails({ loading: true, row: null, applicationId: null, applicationStatus: null })
-
-    const loadProfile = async () => {
-      const listingIds = listings.map((listing) => listing.id)
-      const [userResult, applicationResult] = await Promise.all([
-        supabase.from("users").select("*").eq("id", profileTarget.userId).maybeSingle(),
-        listingIds.length > 0
-          ? supabase.from("applications").select("id, status").eq("user_id", profileTarget.userId).in("ad_id", listingIds)
-          : Promise.resolve({ data: [] as Array<{ id: string; status?: string }>, error: null }),
-      ])
-      if (cancelled) return
-      if (userResult.error) console.error("Felhasználói profil lekérdezési hiba:", userResult.error)
-      const applications = (applicationResult.data ?? []) as Array<{ id: string; status?: string }>
-      const accepted = applications.find((application) => application.status === "accepted")
-      const chosen = accepted ?? applications[0] ?? null
-      setProfileDetails({
-        loading: false,
-        row: (userResult.data as UserRow | null) ?? null,
-        applicationId: accepted ? String(accepted.id) : null,
-        applicationStatus: chosen
-          ? chosen.status === "accepted" || chosen.status === "rejected" ? chosen.status : "pending"
-          : null,
-      })
-    }
-
-    void loadProfile()
-    return () => {
-      cancelled = true
-    }
-  }, [profileTarget, listings])
-
-  // A meghívottnál a user_id csak az elfogadáskor kerül a sorba, ezért e-mail-cím szerint is keresünk.
-  function findTeamMember(userId: string, email: string) {
-    const normalized = email.trim().toLowerCase()
-    return teamMembers.find(
-      (member) => (userId && member.userId === userId) || (normalized && member.email.toLowerCase() === normalized),
-    )
-  }
-
-  async function inviteApplicantToTeam(
-    applicantId: string,
-    override?: { userId: string; name: string; email: string; avatar: string },
-  ) {
-    const applicant = override ?? selected.applicants.find((item) => item.id === applicantId)
-    if (!applicant) return
-
-    setAddingTeamMemberApplicantId(applicantId)
-    setActionError(null)
-    setActionNotice(null)
-
-    try {
-      const response = await authorizedFetch("/api/boat-team/add-applicant", {
-        method: "POST",
-        body: JSON.stringify({ applicationId: applicantId }),
-      })
-      const payload = (await response.json().catch(() => ({}))) as { ok?: boolean; alreadyMember?: boolean; email?: string; error?: string }
-      if (!response.ok || !payload.ok) {
-        throw new Error(payload.error || "A meghívót nem sikerült elküldeni.")
-      }
-
-      if (payload.alreadyMember) {
-        setActionNotice(`${applicant.name} már csapattag.`)
-        setListingsRefreshKey((key) => key + 1)
-        return
-      }
-      showInvitedMember({
-        userId: applicant.userId,
-        name: applicant.name,
-        email: payload.email ?? applicant.email,
-        avatar: applicant.avatar || "/placeholder.svg",
-      })
-      setActionNotice(`Meghívót küldtünk: ${applicant.name}. Akkor lesz csapattag, ha elfogadja.`)
-    } catch (error) {
-      console.error("Jelentkező csapatba hívási hiba:", error)
-      setActionError(error instanceof Error ? error.message : "A meghívót nem sikerült elküldeni.")
-    } finally {
-      setAddingTeamMemberApplicantId(null)
-    }
-  }
+  const { joinRequests, setJoinRequests } = useJoinRequests(boat?.id ?? null)
+  const { photoPreview, setPhotoPreview, profileTarget, setProfileTarget, profileDetails } = useProfileDialog(listings)
 
   return (
     <div className="flex min-h-screen flex-col bg-secondary/40">
@@ -2410,6 +1097,7 @@ export function SkipperDashboard() {
                   Most nincs nyitott hirdetésed. A korábbiakat lent találod.
                 </div>
               ) : (
+                // eslint-disable-next-line react-hooks/refs -- rajzoláskor olvassuk, mint eddig; a ref minden változását állapotfrissítés is követi
                 displayedListings.map((listing) => {
                 const isOpen = listing.id === selected.id
                 const count = livePendingCount(listing)

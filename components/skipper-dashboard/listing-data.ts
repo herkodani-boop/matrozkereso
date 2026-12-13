@@ -14,7 +14,7 @@ export async function loadListings(
     setSelectedId,
     setPendingCountsMap,
     setActiveDashboardTab,
-    initialTabResolved,
+    initialTabResolvedRef,
   }: {
     setLoadingListings: Setter<boolean>
     setListingsLoadError: Setter<string | null>
@@ -23,7 +23,7 @@ export async function loadListings(
     setSelectedId: Setter<string>
     setPendingCountsMap: Setter<Record<string, number>>
     setActiveDashboardTab: Setter<DashboardTab>
-    initialTabResolved: MutableRefObject<boolean>
+    initialTabResolvedRef: MutableRefObject<boolean>
   },
 ) {
   setLoadingListings(true)
@@ -89,8 +89,8 @@ export async function loadListings(
     setPendingCountsMap(countsMap)
 
     // Első betöltéskor, ha döntésre váró jelentkező van, oda visszük a kapitányt.
-    if (!initialTabResolved.current) {
-      initialTabResolved.current = true
+    if (!initialTabResolvedRef.current) {
+      initialTabResolvedRef.current = true
       const busiestListing = mapped
         .filter((listing) => !listing.isHistorical && (countsMap[listing.id] ?? 0) > 0)
         .sort((first, second) => (countsMap[second.id] ?? 0) - (countsMap[first.id] ?? 0))[0]
