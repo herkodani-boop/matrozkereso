@@ -5,8 +5,6 @@ import { useAuth } from "@/components/auth-provider"
 import {
   Anchor,
   Plus,
-  ShipWheel,
-  MapPin,
   CalendarDays,
   Users,
   Check,
@@ -27,11 +25,10 @@ import { AuthGateModal } from "@/components/auth-gate-modal"
 import { NoteText } from "@/components/crew/crew-ui"
 import { SiteFooter } from "@/components/site-footer"
 import { formatMeetingTime } from "@/lib/event-format"
-import { PRIMARY_BOAT, type EventItem, type TeamMember } from "@/components/skipper-dashboard/types"
+import type { EventItem } from "@/components/skipper-dashboard/types"
 import {
   getEventTypeBadgeClass,
   isMatchingListingToEvent,
-  resolveCrewTypeLabel,
   getTodayKey,
   getEventRelativeLabel,
   buildEventRoster,
@@ -42,7 +39,6 @@ import { ListingEditDialog } from "@/components/skipper-dashboard/listing-edit-d
 import { applicantsToldText, listingWanted, listingWhenAndWhere, toListing } from "@/components/skipper-dashboard/listings"
 import { BoatRegistrationModal } from "@/components/skipper-dashboard/boat-registration-modal"
 import { InviteDialog, nameFromEmail } from "@/components/skipper-dashboard/invite-dialog"
-import { JoinRequests } from "@/components/skipper-dashboard/join-requests"
 import { useDashboardData } from "@/components/skipper-dashboard/use-dashboard-data"
 import { useActionFeedback } from "@/components/skipper-dashboard/use-action-feedback"
 import { useListingView, APPLICANT_PAGE_SIZE } from "@/components/skipper-dashboard/use-listing-view"
@@ -59,6 +55,10 @@ import { ConfirmDialogs } from "@/components/skipper-dashboard/confirm-dialogs"
 import { NewEventDialog } from "@/components/skipper-dashboard/new-event-dialog"
 import { EditEventDialog } from "@/components/skipper-dashboard/edit-event-dialog"
 import { ActionToast } from "@/components/skipper-dashboard/action-toast"
+import { BoatSummary } from "@/components/skipper-dashboard/boat-summary"
+import { DashboardTabs } from "@/components/skipper-dashboard/dashboard-tabs"
+import { TeamPanel } from "@/components/skipper-dashboard/team-panel"
+import { BoatWelcome } from "@/components/skipper-dashboard/boat-welcome"
 
 export function SkipperDashboard() {
   const { user } = useAuth()
@@ -80,20 +80,14 @@ export function SkipperDashboard() {
     listingsLoadError,
     pendingCountsError,
     teamMembers,
-    setTeamMembers,
     formerMembers,
-    setFormerMembers,
-    teamLoading,
-    teamError,
     setTeamError,
-    teamLoadError,
     events,
     eventsLoadError,
     showPastEvents,
     setShowPastEvents,
     pastEventsTotal,
     pastEventsFetched,
-    profile,
     boat,
     setBoat,
     hasBoat,
@@ -105,7 +99,6 @@ export function SkipperDashboard() {
     statuses,
     setListingsRefreshKey,
     initialTabResolvedRef,
-    activeCrewCount,
   } = data
   const { setActionNotice, setActionError } = feedback
   const {
@@ -127,7 +120,6 @@ export function SkipperDashboard() {
     previousListingsCount,
     displayedListings,
     livePendingCount,
-    totalPendingCount,
   } = view
   const {
     modalOpen,
@@ -159,16 +151,8 @@ export function SkipperDashboard() {
   const {
     isInviteModalOpen,
     setIsInviteModalOpen,
-    showFormerMembers,
-    setShowFormerMembers,
-    reactivatingMemberId,
     addingTeamMemberApplicantId,
-    resendingEmail,
-    visibleFormerMembers,
-    resendInvitation,
     showInvitedMember,
-    reactivateFormerMember,
-    handleRemoveTeamMember,
     findTeamMember,
     inviteApplicantToTeam,
   } = team
@@ -210,7 +194,6 @@ export function SkipperDashboard() {
   })
   const requests = useJoinRequests(boat?.id ?? null)
   const profileDialog = useProfileDialog(listings)
-  const { joinRequests, setJoinRequests } = requests
   const { setPhotoPreview, setProfileTarget } = profileDialog
 
   return (
@@ -239,384 +222,11 @@ export function SkipperDashboard() {
             </div>
 
         {/* SECTION A: Boat management */}
-        <section className="mb-6" aria-label="Hajó kezelése">
-          <div className="relative overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
-            <div className="relative aspect-[3/1] min-h-44 w-full overflow-hidden bg-brand-soft">
-             <Image
-                src={(boat?.image_url ?? PRIMARY_BOAT.image) || "/placeholder.svg"}
-                alt={`${(boat?.name ?? PRIMARY_BOAT.name)} vitorlás`}
-                fill
-                priority
-                className="object-cover"
-                sizes="(max-width: 1024px) 100vw, 896px"
-              />
-              <div className="absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-black/65 to-transparent" aria-hidden="true" />
-              <div className="absolute inset-x-0 bottom-0 flex flex-wrap items-center gap-3 p-5">
-                <h3 className="text-2xl font-bold text-white drop-shadow">{boat?.name ?? PRIMARY_BOAT.name}</h3>
-                <Badge className="border-0 bg-white/90 text-brand hover:bg-white/90">Elsődleges hajó</Badge>
-              </div>
-              <button
-                type="button"
-                aria-label="Hajó adatainak szerkesztése"
-                title="Hajó adatainak szerkesztése"
-                onClick={() => {
-                  setBoatModalMode("edit")
-                  setIsBoatModalOpen(true)
-                }}
-                className="absolute right-3 top-3 rounded-full bg-white/90 p-2 text-brand shadow-sm transition-colors hover:bg-white"
-              >
-                <PencilLine className="h-4 w-4" aria-hidden="true" />
-              </button>
-            </div>
-            <div className="flex flex-wrap gap-x-6 gap-y-2 px-5 py-4 text-sm text-foreground">
-              <span className="flex items-center gap-1.5">
-                <ShipWheel className="h-4 w-4 text-brand-ink" aria-hidden="true" />
-                {boat?.type ?? PRIMARY_BOAT.type}
-              </span>
-              <span className="flex items-center gap-1.5">
-                <MapPin className="h-4 w-4 text-brand-ink" aria-hidden="true" />
-                {boat?.harbor ?? PRIMARY_BOAT.harbor}
-              </span>
-              <span className="flex items-center gap-1.5">
-                <Users className="h-4 w-4 text-brand-ink" aria-hidden="true" />
-                Max {boat?.max_crew_size ?? "—"} fő
-              </span>
-              <span className="flex items-center gap-1.5 text-muted-foreground">
-                Csapat: {resolveCrewTypeLabel(boat?.team_type)}
-              </span>
-            </div>
-          </div>
-        </section>
+        <BoatSummary data={data} modals={modals} />
 
-        <div
-          role="tablist"
-          aria-label="Kapitányi dashboard"
-          onKeyDown={(event) => {
-            const tabs = ["team", "events", "listings"] as const
-            const currentIndex = tabs.indexOf(activeDashboardTab)
-            const nextIndex = event.key === "ArrowRight"
-              ? (currentIndex + 1) % tabs.length
-              : event.key === "ArrowLeft"
-                ? (currentIndex - 1 + tabs.length) % tabs.length
-                : event.key === "Home"
-                  ? 0
-                  : event.key === "End"
-                    ? tabs.length - 1
-                    : -1
+        <DashboardTabs data={data} view={view} requests={requests} />
 
-            if (nextIndex < 0) return
-
-            event.preventDefault()
-            const nextTab = tabs[nextIndex]
-            setActiveDashboardTab(nextTab)
-            document.getElementById(`dashboard-tab-${nextTab}`)?.focus()
-          }}
-          className="mb-6 grid grid-cols-3 gap-1 rounded-xl border border-border bg-secondary/70 p-1"
-        >
-          <button
-            id="dashboard-tab-team"
-            type="button"
-            role="tab"
-            aria-selected={activeDashboardTab === "team"}
-            aria-controls="dashboard-panel-team"
-            tabIndex={activeDashboardTab === "team" ? 0 : -1}
-            onClick={() => setActiveDashboardTab("team")}
-            className={`flex min-w-0 flex-col items-center justify-center gap-1 rounded-lg px-2 py-2 text-xs font-medium transition-colors sm:flex-row sm:gap-2 sm:px-4 sm:py-2.5 sm:text-sm ${activeDashboardTab === "team" ? "bg-card font-semibold text-brand-ink shadow-[0_1px_3px_rgba(14,63,87,0.15),inset_0_-4px_0_0_var(--color-brand)]" : "text-muted-foreground hover:bg-secondary/60 hover:text-foreground"}`}
-          >
-            <Users className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span className="whitespace-nowrap">Csapat</span>
-            {joinRequests.length > 0 ? (
-              <span
-                className="rounded-full bg-brand-orange px-1.5 text-[11px] font-semibold leading-5 text-brand-orange-foreground"
-                aria-label={`${joinRequests.length} csatlakozási kérés`}
-              >
-                {joinRequests.length > 9 ? "9+" : joinRequests.length}
-              </span>
-            ) : null}
-          </button>
-          <button
-            id="dashboard-tab-events"
-            type="button"
-            role="tab"
-            aria-selected={activeDashboardTab === "events"}
-            aria-controls="dashboard-panel-events"
-            tabIndex={activeDashboardTab === "events" ? 0 : -1}
-            onClick={() => setActiveDashboardTab("events")}
-            className={`flex min-w-0 flex-col items-center justify-center gap-1 rounded-lg px-2 py-2 text-xs font-medium transition-colors sm:flex-row sm:gap-2 sm:px-4 sm:py-2.5 sm:text-sm ${activeDashboardTab === "events" ? "bg-card font-semibold text-brand-ink shadow-[0_1px_3px_rgba(14,63,87,0.15),inset_0_-4px_0_0_var(--color-brand)]" : "text-muted-foreground hover:bg-secondary/60 hover:text-foreground"}`}
-          >
-            <CalendarDays className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span className="whitespace-nowrap">Események</span>
-          </button>
-          <button
-            id="dashboard-tab-listings"
-            type="button"
-            role="tab"
-            aria-selected={activeDashboardTab === "listings"}
-            aria-controls="dashboard-panel-listings"
-            tabIndex={activeDashboardTab === "listings" ? 0 : -1}
-            onClick={() => setActiveDashboardTab("listings")}
-            className={`flex min-w-0 flex-col items-center justify-center gap-1 rounded-lg px-2 py-2 text-xs font-medium transition-colors sm:flex-row sm:gap-2 sm:px-4 sm:py-2.5 sm:text-sm ${activeDashboardTab === "listings" ? "bg-card font-semibold text-brand-ink shadow-[0_1px_3px_rgba(14,63,87,0.15),inset_0_-4px_0_0_var(--color-brand)]" : "text-muted-foreground hover:bg-secondary/60 hover:text-foreground"}`}
-          >
-            <Anchor className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span className="whitespace-nowrap">Hirdetések</span>
-            {totalPendingCount > 0 ? (
-              <span
-                className="rounded-full bg-brand-orange px-1.5 text-[11px] font-semibold leading-5 text-brand-orange-foreground"
-                aria-label={`${totalPendingCount} új jelentkező`}
-              >
-                {totalPendingCount > 9 ? "9+" : totalPendingCount}
-              </span>
-            ) : null}
-          </button>
-        </div>
-
-        <div
-          id="dashboard-panel-team"
-          role="tabpanel"
-          aria-labelledby="dashboard-tab-team"
-          hidden={activeDashboardTab !== "team"}
-        >
-        <section className="mb-10" aria-labelledby="team-section">
-          <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
-            <div className="flex items-center justify-between gap-3 border-b border-brand-line bg-brand-soft px-5 py-3">
-              <h2 id="team-section" className="text-base font-semibold text-brand-ink">
-                Csapat <span className="font-normal text-muted-foreground">· {activeCrewCount + 1} fő</span>
-              </h2>
-              <Button
-                type="button"
-                className="h-10 bg-brand! font-semibold text-white! hover:bg-brand/90!"
-                onClick={() => {
-                  setTeamError(null)
-                  setIsInviteModalOpen(true)
-                }}
-              >
-                <Plus className="h-4 w-4" aria-hidden="true" />
-                Meghívás
-              </Button>
-            </div>
-
-            {teamError ? (
-              <div role="alert" className="border-b border-destructive/20 bg-destructive/5 px-5 py-3 text-sm text-destructive">
-                {teamError}
-              </div>
-            ) : null}
-
-            {boat?.id ? (
-              <JoinRequests
-                boatId={boat.id}
-                requests={joinRequests}
-                onDecided={(decidedIds, members) => {
-                  const joinedIds = new Set(members.map((member) => member.userId))
-                  const joinedEmails = new Set(members.map((member) => member.email.toLowerCase()))
-                  setJoinRequests((prev) => prev.filter((request) => !decidedIds.includes(request.id)))
-                  setFormerMembers((prev) => prev.filter((member) => !joinedIds.has(member.userId)))
-                  setTeamMembers((prev) => [
-                    ...members.map((member): TeamMember => ({
-                      id: member.id,
-                      userId: member.userId,
-                      name: member.name,
-                      email: member.email,
-                      role: "Csapattag",
-                      avatar: member.avatarUrl || "/placeholder.svg",
-                      phone: member.phone,
-                      status: "active",
-                    })),
-                    ...prev.filter((member) => !joinedIds.has(member.userId) && !joinedEmails.has(member.email.toLowerCase())),
-                  ])
-                  if (members.length > 0) {
-                    setActionNotice(members.length === 1 ? `${members[0].name} mostantól csapattag. Levélben is megírtuk neki.` : `${members.length} új csapattagod van. Levélben is megírtuk nekik.`)
-                  }
-                }}
-              />
-            ) : null}
-
-            {teamLoading ? (
-              <div role="status" className="px-5 py-6 text-sm text-muted-foreground">
-                Csapattagok betöltése...
-              </div>
-            ) : teamLoadError ? (
-              <div role="alert" className="px-5 py-6 text-sm text-destructive">
-                <p>{teamLoadError}</p>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  className="mt-3"
-                  onClick={() => setListingsRefreshKey((key) => key + 1)}
-                >
-                  Újrapróbálás
-                </Button>
-              </div>
-            ) : (
-              <>
-                {[
-                  {
-                    key: "active",
-                    label: null,
-                    members: [
-                      {
-                        id: "captain",
-                        userId: user?.id ?? "",
-                        name: profile?.full_name || user?.user_metadata?.full_name || user?.email?.split("@")[0] || "Kapitány",
-                        email: user?.email ?? "",
-                        role: "Kapitány",
-                        avatar: profile?.avatar_url || "/placeholder.svg",
-                        phone: null,
-                        status: "active",
-                      } as TeamMember,
-                      ...teamMembers.filter((member) => member.status === "active"),
-                    ],
-                  },
-                  { key: "invited", label: "Meghívva", members: teamMembers.filter((member) => member.status !== "active") },
-                ].map((group) =>
-                  group.members.length === 0 ? null : (
-                    <div key={group.key}>
-                      {group.label ? (
-                        <p className="border-t border-border bg-secondary/30 px-5 py-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                          {group.label} · {group.members.length}
-                        </p>
-                      ) : null}
-                      {group.members.map((member) => (
-                        <div
-                          key={member.id}
-                          className="flex items-center gap-4 border-b border-border/70 px-5 py-3.5 last:border-b-0"
-                        >
-                          <span className="relative flex h-10 w-10 shrink-0 overflow-hidden rounded-full border border-border bg-secondary">
-                            <Image
-                              src={member.avatar || "/placeholder.svg"}
-                              alt={member.name}
-                              fill
-                              className="object-cover"
-                              sizes="40px"
-                            />
-                          </span>
-                          <div className="min-w-0 flex-1">
-                            <div className="flex flex-wrap items-center gap-2">
-                              {member.userId ? (
-                                <button
-                                  type="button"
-                                  title="Felhasználó részletei"
-                                  onClick={() => {
-                                    setActionError(null)
-                                    setProfileTarget({ userId: member.userId, name: member.name, avatar: member.avatar })
-                                  }}
-                                  className="truncate rounded text-left text-base font-semibold text-foreground underline-offset-2 outline-none hover:text-brand-ink hover:underline focus-visible:ring-2 focus-visible:ring-brand-ink"
-                                >
-                                  {member.name}
-                                </button>
-                              ) : (
-                                <p className="truncate text-base font-semibold text-foreground">{member.name}</p>
-                              )}
-                              {member.status !== "active" ? (
-                                <Badge className="border-0 bg-amber-100 text-amber-900 dark:bg-amber-400/15 dark:text-amber-200">Meghívó elküldve</Badge>
-                              ) : member.id === "captain" ? (
-                                <Badge className="border-0 bg-brand text-white hover:bg-brand">Kapitány</Badge>
-                              ) : member.role && member.role !== "Csapattag" ? (
-                                <Badge className="border-0 bg-emerald-100 text-emerald-800 dark:bg-success-soft dark:text-success-ink">{member.role}</Badge>
-                              ) : null}
-                            </div>
-                            <div className="mt-0.5 flex flex-wrap items-center gap-x-4 gap-y-0.5 text-sm text-muted-foreground">
-                              <span className="truncate" title={member.email}>{member.email}</span>
-                              {member.status === "active" && member.phone ? (
-                                <a
-                                  href={`tel:${member.phone.replace(/\s/g, "")}`}
-                                  className="inline-flex items-center gap-1 transition-colors hover:text-brand-ink"
-                                  aria-label={`${member.name} telefonszáma: ${member.phone}`}
-                                >
-                                  <Phone className="h-3.5 w-3.5" aria-hidden="true" />
-                                  <span>{member.phone}</span>
-                                </a>
-                              ) : null}
-                            </div>
-                          </div>
-
-                          <div className="flex shrink-0 items-center gap-1.5">
-                            {member.status === "invited" ? (
-                              <Button
-                                type="button"
-                                variant="outline"
-                                size="sm"
-                                className="h-9 border-brand/40 px-3 text-sm font-medium text-brand-ink hover:bg-brand-soft hover:text-brand-ink"
-                                disabled={resendingEmail !== null}
-                                onClick={() => void resendInvitation(member)}
-                              >
-                                {resendingEmail === member.email ? "Küldés..." : "Újraküldés"}
-                              </Button>
-                            ) : null}
-                            {member.id !== "captain" ? (
-                            <button
-                              type="button"
-                              aria-label={`Eltávolítás: ${member.name}`}
-                              title="Tag eltávolítása"
-                              onClick={() => handleRemoveTeamMember(member.id)}
-                              className="flex h-9 w-9 items-center justify-center rounded-lg text-muted-foreground outline-none transition-colors hover:bg-destructive/10 hover:text-destructive focus-visible:ring-2 focus-visible:ring-destructive"
-                            >
-                              <X className="h-4 w-4" aria-hidden="true" />
-                            </button>
-                            ) : null}
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  ),
-                )}
-                {teamMembers.length === 0 ? (
-                  <p className="border-t border-border/70 px-5 py-4 text-sm text-muted-foreground">
-                    Még nincs más csapattag. A Meghívás gombnál egyetlen linkkel az egész csapatodat meghívhatod.
-                  </p>
-                ) : null}
-              </>
-            )}
-
-            {visibleFormerMembers.length > 0 ? (
-              <>
-                <button
-                  type="button"
-                  aria-expanded={showFormerMembers}
-                  onClick={() => setShowFormerMembers((prev) => !prev)}
-                  className="flex w-full items-center justify-between border-t border-border bg-secondary/30 px-5 py-3 text-sm font-medium text-muted-foreground hover:bg-secondary/50"
-                >
-                  <span>Korábbi tagok ({visibleFormerMembers.length})</span>
-                  <ChevronDown className={`h-4 w-4 transition-transform ${showFormerMembers ? "rotate-180" : ""}`} aria-hidden="true" />
-                </button>
-                {showFormerMembers
-                  ? visibleFormerMembers.map((member) => (
-                      <div key={member.id} className="flex items-center gap-4 border-t border-border/70 px-5 py-3 opacity-80">
-                        <span className="relative flex h-9 w-9 shrink-0 overflow-hidden rounded-full border border-border bg-secondary">
-                          <Image src={member.avatar || "/placeholder.svg"} alt={member.name} fill className="object-cover" sizes="36px" />
-                        </span>
-                        <div className="min-w-0 flex-1">
-                          <button
-                            type="button"
-                            title="Felhasználó részletei"
-                            onClick={() => {
-                              setActionError(null)
-                              setProfileTarget({ userId: member.userId, name: member.name, avatar: member.avatar })
-                            }}
-                            className="block max-w-full truncate rounded text-left text-sm font-medium text-foreground underline-offset-2 outline-none hover:text-brand-ink hover:underline focus-visible:ring-2 focus-visible:ring-brand-ink"
-                          >
-                            {member.name}
-                          </button>
-                          <p className="truncate text-xs text-muted-foreground" title={member.email}>{member.email}</p>
-                        </div>
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="sm"
-                          className="h-9 shrink-0 border-brand/40 px-3 text-sm font-medium text-brand-ink hover:bg-brand-soft hover:text-brand-ink"
-                          disabled={reactivatingMemberId !== null}
-                          onClick={() => void reactivateFormerMember(member.id)}
-                        >
-                          {reactivatingMemberId === member.id ? "Küldés..." : "Visszahívás"}
-                        </Button>
-                      </div>
-                    ))
-                  : null}
-              </>
-            ) : null}
-          </div>
-        </section>
-        </div>
+        <TeamPanel data={data} feedback={feedback} team={team} requests={requests} profileDialog={profileDialog} user={user} />
 
         <div
           id="dashboard-panel-events"
@@ -1465,28 +1075,7 @@ export function SkipperDashboard() {
         </div>
       </>
         ) : (
-          <div className="flex min-h-[60vh] items-center justify-center rounded-3xl border border-border bg-card p-10 text-center shadow-sm">
-            <div className="flex flex-col items-center gap-6">
-              <span className="flex h-20 w-20 items-center justify-center rounded-3xl bg-primary/10 text-primary">
-                <ShipWheel className="h-10 w-10" aria-hidden="true" />
-              </span>
-              <div className="space-y-3">
-                <h1 className="text-balance text-3xl font-bold tracking-tight text-foreground">
-                  Üdvözlünk a fedélzeten, Kapitány!
-                </h1>
-                <p className="max-w-xl text-sm leading-7 text-muted-foreground">
-                  A legénység toborzásához először add meg a hajód alapvető adatait.
-                </p>
-              </div>
-              <Button
-                size="lg"
-                className="h-14 bg-brand! text-white! hover:bg-brand/90!"
-                onClick={() => setIsBoatModalOpen(true)}
-              >
-                + Új hajó hozzáadása
-              </Button>
-            </div>
-          </div>
+          <BoatWelcome modals={modals} />
         )}
       </main>
 
