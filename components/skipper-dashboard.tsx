@@ -46,9 +46,7 @@ import {
   type EventItem,
   type TeamMember,
   type UserRow,
-  type TeamMemberRow,
-  type BoatEventRow,
-  type AttendeeRow,
+  type DashboardTab,
 } from "@/components/skipper-dashboard/types"
 import {
   getEventTypeBadgeClass,
@@ -82,6 +80,9 @@ import { InviteDialog, nameFromEmail } from "@/components/skipper-dashboard/invi
 import { JoinRequests } from "@/components/skipper-dashboard/join-requests"
 import { loadJoinRequests, type JoinRequest } from "@/components/skipper-dashboard/join-requests-data"
 import { buildRaceNotes, type RaceCalendarEntry } from "@/lib/race-calendar"
+import { notifyTeam, saveEventAttendeeStatus, buildEventItems, loadBoatEvents } from "@/components/skipper-dashboard/event-data"
+import { loadTeamMembers } from "@/components/skipper-dashboard/team-data"
+import { loadListings, loadApplicants } from "@/components/skipper-dashboard/listing-data"
 
 const PAST_EVENTS_PAGE_SIZE = 10
 
@@ -97,52 +98,10 @@ const EMPTY_EVENT_FORM = {
   notes: "",
 }
 
-// A mentés után szól a szervernek: ha közeli az esemény, a csapat azonnal levelet kap, és ha más lett a nap vagy a
-// helyszín, a hirdetésére jelentkezők is. Visszaadja, mit mondjunk a kapitánynak. A mentés ettől függetlenül kész, ezért
-// hibát nem dob.
-async function notifyTeam(boatId: string, crewCount: number): Promise<string> {
-  const later = crewCount > 0 ? `A csapat a ${nextDigestLabel()} levélben értesül róla.` : ""
-  try {
-    const response = await authorizedFetch("/api/events/notify", { method: "POST", body: JSON.stringify({ boatId }) })
-    const result = (await response.json().catch(() => ({}))) as { ok?: boolean; urgent?: boolean; sent?: number; applicants?: number }
-    if (!response.ok || !result.ok) return later
-    const team = result.sent ? `Levelet küldtünk róla: ${result.sent} fő.` : result.urgent ? "" : later
-    return [team, applicantsToldText(result.applicants ?? 0, team !== "")].filter(Boolean).join(" ")
-  } catch (error) {
-    console.error("A csapat értesítési hibája:", error)
-    return later
-  }
-}
-
 const APPLICANT_PAGE_SIZE = 15
 
-// Upsert helyett: a hitelesített szerepnek csak a status oszlopra van UPDATE joga, az upsert
-// ON CONFLICT DO UPDATE ága viszont az event_id és user_id oszlopot is írná, ezért mindig elutasítás lenne.
-async function saveEventAttendeeStatus(eventId: string, userId: string, status: "confirmed" | "pending" | "declined" | "unset") {
-  const updateStatus = () =>
-    supabase
-      .from("boat_event_attendees")
-      .update({ status })
-      .eq("event_id", eventId)
-      .eq("user_id", userId)
-      .select("id")
-      .maybeSingle()
-
-  const updated = await updateStatus()
-  if (updated.error || updated.data) return updated
-
-  const inserted = await supabase
-    .from("boat_event_attendees")
-    .insert({ event_id: eventId, user_id: userId, status })
-    .select("id")
-    .maybeSingle()
-
-  // Ha közben más létrehozta a sort, a státuszt frissítjük.
-  return inserted.error?.code === "23505" ? updateStatus() : inserted
-}
-
 export function SkipperDashboard() {
-  const [activeDashboardTab, setActiveDashboardTab] = useState<"team" | "events" | "listings">("events")
+  const [activeDashboardTab, setActiveDashboardTab] = useState<DashboardTab>("events")
   const [listings, setListings] = useState<Listing[]>([])
   const [teamMembers, setTeamMembers] = useState<TeamMember[]>([])
   const [isInviteModalOpen, setIsInviteModalOpen] = useState(false)
@@ -309,102 +268,6 @@ export function SkipperDashboard() {
       return
     }
 
-    const fetchTeamMembers = async (boatId: string) => {
-      setTeamLoading(true)
-      setTeamError(null)
-      setTeamLoadError(null)
-
-      const { data, error } = await supabase
-        .from("boat_team_members")
-        .select("*")
-        .eq("boat_id", boatId)
-        .in("status", ["active", "invited"])
-        .order("invited_at", { ascending: false })
-
-      if (error) {
-        console.error("Csapat tagok lekérdezési hiba:", error)
-        setTeamMembers([])
-        setTeamLoadError("A csapattagok betöltése nem sikerült. Próbáld újra később.")
-        setTeamLoading(false)
-        return
-      }
-
-      const memberRows = data ?? []
-      const userIds = Array.from(new Set(memberRows.map((member: TeamMemberRow) => member.user_id).filter(Boolean)))
-      const profilesByUserId = new Map<string, UserRow>()
-
-      if (userIds.length > 0) {
-        const { data: profilesData } = await supabase
-          .from("users")
-          .select("id, full_name, avatar_url, phone")
-          .in("id", userIds)
-
-        ;(profilesData ?? []).forEach((profile: UserRow) => {
-          profilesByUserId.set(profile.id, profile)
-        })
-      }
-
-      const mapped = memberRows.map((member: TeamMemberRow) => {
-        const profile = member.user_id ? profilesByUserId.get(member.user_id) : null
-        const resolvedName = member.display_name || profile?.full_name || member.email?.split("@")[0] || "Csapattag"
-        const resolvedStatus: TeamMember["status"] = member.status === "active" ? "active" : "invited"
-        const resolvedRole = member.status === "active" ? "Csapattag" : member.role === "Új tag" ? "Meghívott" : member.role || "Meghívott"
-
-        return {
-          id: String(member.id),
-          userId: member.user_id ? String(member.user_id) : "",
-          name: resolvedName,
-          email: member.email || "",
-          role: resolvedRole,
-          avatar: profile?.avatar_url || "/placeholder.svg",
-          phone: profile?.phone || null,
-          status: resolvedStatus,
-        }
-      })
-
-      setTeamMembers(mapped)
-
-      const { data: removedRows } = await supabase
-        .from("boat_team_members")
-        .select("*")
-        .eq("boat_id", boatId)
-        .eq("status", "removed")
-        .not("user_id", "is", null)
-        .order("invited_at", { ascending: false })
-
-      const currentEmails = new Set(mapped.map((member: TeamMember) => member.email.toLowerCase()))
-      const removedUserIds = Array.from(new Set((removedRows ?? []).map((row: TeamMemberRow) => row.user_id).filter(Boolean)))
-      const removedProfiles = new Map<string, UserRow>()
-      if (removedUserIds.length > 0) {
-        const { data: removedProfileRows } = await supabase
-          .from("users")
-          .select("id, full_name, avatar_url, phone")
-          .in("id", removedUserIds)
-        ;(removedProfileRows ?? []).forEach((profile: UserRow) => removedProfiles.set(profile.id, profile))
-      }
-
-      const seenEmails = new Set<string>()
-      const former: TeamMember[] = []
-      ;(removedRows ?? []).forEach((row: TeamMemberRow) => {
-        const email = String(row.email || "").toLowerCase()
-        if (!email || currentEmails.has(email) || seenEmails.has(email)) return
-        seenEmails.add(email)
-        const profile = row.user_id ? removedProfiles.get(row.user_id) : null
-        former.push({
-          id: String(row.id),
-          userId: String(row.user_id),
-          name: row.display_name || profile?.full_name || email.split("@")[0] || "Csapattag",
-          email: row.email || "",
-          role: "Korábbi tag",
-          avatar: profile?.avatar_url || "/placeholder.svg",
-          phone: profile?.phone || null,
-          status: "invited",
-        })
-      })
-      setFormerMembers(former)
-      setTeamLoading(false)
-    }
-
     const fetchBoat = async () => {
       setBoatLoading(true)
       setBoatLoadError(null)
@@ -423,9 +286,30 @@ export function SkipperDashboard() {
         if (boatData) {
           setBoat(boatData)
           setHasBoat(true)
-          await fetchTeamMembers(boatData.id)
-          await fetchListings(boatData.id)
-          await fetchBoatEvents(boatData.id)
+          await loadTeamMembers(boatData.id, {
+            setTeamLoading,
+            setTeamError,
+            setTeamLoadError,
+            setTeamMembers,
+            setFormerMembers,
+          })
+          await loadListings(boatData.id, {
+            setLoadingListings,
+            setListingsLoadError,
+            setPendingCountsError,
+            setListings,
+            setSelectedId,
+            setPendingCountsMap,
+            setActiveDashboardTab,
+            initialTabResolved,
+          })
+          await loadBoatEvents(boatData.id, user.id, {
+            setEventsLoadError,
+            setShowPastEvents,
+            setPastEventsFetched,
+            setEvents,
+            setPastEventsTotal,
+          })
         } else {
           setBoat(null)
           setHasBoat(false)
@@ -441,125 +325,6 @@ export function SkipperDashboard() {
       } finally {
         setBoatLoading(false)
       }
-    }
-
-    const fetchBoatEvents = async (boatId: string) => {
-      setEventsLoadError(null)
-      setShowPastEvents(false)
-      setPastEventsFetched(0)
-      const todayKey = getTodayKey()
-
-      const [upcomingResult, pastCountResult] = await Promise.all([
-        supabase
-          .from("boat_events")
-          .select("*")
-          .eq("boat_id", boatId)
-          .or(`end_date.gte.${todayKey},and(end_date.is.null,start_date.gte.${todayKey})`)
-          .order("start_date", { ascending: true }),
-        supabase
-          .from("boat_events")
-          .select("id", { count: "exact", head: true })
-          .eq("boat_id", boatId)
-          .or(`end_date.lt.${todayKey},and(end_date.is.null,start_date.lt.${todayKey})`),
-      ])
-
-      if (upcomingResult.error) {
-        console.error("Események lekérdezési hiba:", upcomingResult.error)
-        setEvents([])
-        setPastEventsTotal(0)
-        setEventsLoadError("Az eseményeket nem sikerült betölteni. Ellenőrizd a kapcsolatot, majd próbáld újra.")
-        return
-      }
-
-      setPastEventsTotal(pastCountResult.count ?? 0)
-      const { items, participantsFailed } = await buildEventItems(upcomingResult.data ?? [], user.id)
-      setEvents(items)
-      if (participantsFailed) {
-        setEventsLoadError("Az események betöltődtek, de a résztvevőket nem sikerült lekérni. Próbáld újra.")
-      }
-    }
-    const fetchListings = async (boatId: string) => {
-      setLoadingListings(true)
-      setListingsLoadError(null)
-      setPendingCountsError(null)
-      // Először próbáljunk egy egyszerűbb lekérdezést
-      const { data: adsData, error: adsError } = await supabase
-        .from("ads")
-        .select("*")
-        .eq("boat_id", boatId)
-        .order("created_at", { ascending: false })
-
-      if (adsError) {
-        console.error("Hirdetések lekérdezési hiba:", adsError)
-        console.error("Error details:", {
-          message: adsError?.message,
-          code: adsError?.code,
-          details: adsError?.details,
-          hint: adsError?.hint,
-        })
-        setListings([])
-        setSelectedId("")
-        setListingsLoadError("A hirdetéseket nem sikerült betölteni. Ellenőrizd a kapcsolatot, majd próbáld újra.")
-        setLoadingListings(false)
-        return
-      }
-
-      // A törölt hirdetés a dashboardról is eltűnik; a lezárt a korábbiak között marad.
-      const allAds = (adsData ?? []).filter((ad) => ad.is_deleted !== true)
-
-      if (allAds.length > 0) {
-        const mapped: Listing[] = allAds.map((ad) => toListing(ad))
-
-        mapped.sort((a, b) => Number(a.isHistorical) - Number(b.isHistorical))
-
-        setListings((prev) => {
-          const previousById = new Map(prev.map((listing) => [listing.id, listing]))
-          return mapped.map((listing) => ({
-            ...listing,
-            applicants: previousById.get(listing.id)?.applicants ?? [],
-          }))
-        })
-
-        setSelectedId((prev) => (prev && mapped.some((listing) => listing.id === prev) ? prev : ""))
-
-        // Pending számok lekérése az összes hirdetéshez
-        const adIds = allAds.map((ad) => ad.id)
-        const { data: pendingApps, error: pendingAppsError } = await supabase
-          .from("applications")
-          .select("ad_id")
-          .in("ad_id", adIds)
-          .eq("status", "pending")
-
-        if (pendingAppsError) {
-          console.error("Függő jelentkezések számolási hiba:", pendingAppsError)
-          setPendingCountsMap({})
-          setPendingCountsError("A függő jelentkezések száma nem tölthető be.")
-        } else {
-        const countsMap: Record<string, number> = {}
-        pendingApps?.forEach((app: { ad_id: string }) => {
-          countsMap[app.ad_id] = (countsMap[app.ad_id] ?? 0) + 1
-        })
-        setPendingCountsMap(countsMap)
-
-        // Első betöltéskor, ha döntésre váró jelentkező van, oda visszük a kapitányt.
-        if (!initialTabResolved.current) {
-          initialTabResolved.current = true
-          const busiestListing = mapped
-            .filter((listing) => !listing.isHistorical && (countsMap[listing.id] ?? 0) > 0)
-            .sort((first, second) => (countsMap[second.id] ?? 0) - (countsMap[first.id] ?? 0))[0]
-          if (busiestListing) {
-            setActiveDashboardTab("listings")
-            setSelectedId((prev) => prev || busiestListing.id)
-          }
-        }
-        }
-      } else {
-        setListings([])
-        setSelectedId("")
-        setPendingCountsMap({})
-        setPendingCountsError(null)
-      }
-      setLoadingListings(false)
     }
 
     void fetchBoat()
@@ -578,105 +343,12 @@ export function SkipperDashboard() {
 
     let cancelled = false
 
-    const fetchApplicants = async () => {
-      setApplicantsLoading(true)
-      setApplicantsLoadError(null)
-      const { data, error } = await supabase
-        .from("applications")
-        .select("id, user_id, status, message, captain_contact_shared_at")
-        .eq("ad_id", activeListingId)
-        .order("created_at", { ascending: false })
-
-      if (error) {
-        console.error("Jelentkezők lekérdezési hiba:", error)
-        if (!cancelled) {
-          setApplicantsLoadError("A jelentkezőket nem sikerült betölteni. Ellenőrizd a kapcsolatot, majd próbáld újra.")
-          setApplicantsLoading(false)
-        }
-        return
-      }
-
-      if (cancelled) {
-        return
-      }
-
-      const applications = (data ?? []) as Array<{
-        id: string
-        user_id: string
-        status?: ApplicantStatus
-        message?: string | null
-        captain_contact_shared_at?: string | null
-      }>
-      const userIds = Array.from(new Set(applications.map((application) => application.user_id).filter(Boolean)))
-
-      const profilesByUserId = new Map<string, UserRow>()
-
-      if (userIds.length > 0) {
-        const { data: usersById, error: usersByIdError } = await supabase
-          .from("users")
-          .select("*")
-          .in("id", userIds)
-
-        if (usersByIdError) {
-          console.error("Felhasználók lekérdezési hiba:", usersByIdError)
-        } else {
-          ;(usersById ?? []).forEach((userRow: UserRow) => {
-            if (userRow?.id) {
-              profilesByUserId.set(userRow.id, userRow)
-            }
-          })
-        }
-      }
-
-      const nextStatuses: Record<string, ApplicantStatus> = {}
-      const rawApplicants = applications.map((application) => {
-        const userData = profilesByUserId.get(application.user_id)
-        const status: ApplicantStatus =
-          application.status === "accepted" || application.status === "rejected" ? application.status : "pending"
-        nextStatuses[String(application.id)] = status
-
-        const birthdateValue =
-          userData?.birthdate ??
-          userData?.birth_date ??
-          userData?.date_of_birth
-
-        return {
-          id: String(application.id),
-          userId: String(application.user_id),
-          name: userData?.full_name ?? "Ismeretlen jelentkező",
-          age: birthdateValue ? calculateAge(String(birthdateValue)) : undefined,
-          phone: userData?.phone ?? "Nincs megadva",
-          email: userData?.email ?? "Nincs megadva",
-          avatar: resolveAvatarUrl(userData),
-            level: experienceLevelLabel(userData?.level),
-          contactShared: Boolean(application.captain_contact_shared_at),
-          applicationMessage:
-            typeof application.message === "string" && application.message.trim().length > 0
-              ? application.message.trim()
-              : null,
-        }
-      })
-
-      setListings((prev) =>
-        prev.map((listing) => {
-          if (listing.id !== activeListingId) {
-            return listing
-          }
-
-          return {
-            ...listing,
-            applicants: rawApplicants.map((applicant) => ({
-              ...applicant,
-            })),
-          }
-        }),
-      )
-
-      setStatuses((prev) => ({ ...prev, ...nextStatuses }))
-      setApplicantsLoading(false)
-    }
-
-    void fetchApplicants()
+    void loadApplicants(activeListingId, () => cancelled, {
+      setApplicantsLoading,
+      setApplicantsLoadError,
+      setListings,
+      setStatuses,
+    })
 
     return () => {
       cancelled = true
@@ -1781,82 +1453,6 @@ export function SkipperDashboard() {
     )
 
     setActionNotice(`${applicant.name} hozzáadva az eseményhez.`)
-  }
-
-  async function buildEventItems(rows: BoatEventRow[], userId: string) {
-    const mappedEvents: EventItem[] = rows.map((row) => {
-      const type = row.type === "Edzés" || row.type === "Verseny" || row.type === "Egyéb" ? row.type : "Egyéb"
-      const startDate = row.start_date ? String(row.start_date) : ""
-      const endDate = row.end_date ? String(row.end_date) : ""
-      const oneDay = Boolean(row.is_one_day)
-      const dateValue = oneDay ? formatEventDate(startDate) : `${formatEventDate(startDate)} – ${formatEventDate(endDate)}`
-
-      return {
-        id: String(row.id),
-        title: row.title,
-        date: dateValue,
-        location: row.location,
-        type,
-        details: eventNote(row.notes),
-        startDate,
-        endDate,
-        meetingTime: row.meeting_time ?? null,
-        oneDay,
-        participants: [],
-      }
-    })
-
-    const eventIds = mappedEvents.map((event) => event.id)
-    if (eventIds.length === 0) return { items: mappedEvents, participantsFailed: false }
-
-    const { data: attendeeRows, error: attendeeError } = await supabase
-      .from("boat_event_attendees")
-      .select("event_id, user_id, status")
-      .in("event_id", eventIds)
-
-    if (attendeeError) {
-      console.error("Esemény résztvevők lekérdezési hiba:", attendeeError)
-      return { items: mappedEvents, participantsFailed: true }
-    }
-
-    const userIds = Array.from(new Set((attendeeRows ?? []).map((row: AttendeeRow) => row.user_id).filter(Boolean)))
-    const profilesByUserId = new Map<string, UserRow>()
-
-    if (userIds.length > 0) {
-      const { data: profileRows } = await supabase
-        .from("visible_event_participant_profiles")
-        .select("id, full_name, avatar_url")
-        .in("id", userIds)
-
-      ;(profileRows ?? []).forEach((profile: UserRow) => {
-        if (profile?.id) {
-          profilesByUserId.set(profile.id, profile)
-        }
-      })
-    }
-
-    const attendeesByEventId = new Map<string, EventItem["participants"]>()
-    ;(attendeeRows ?? []).forEach((row: AttendeeRow) => {
-      const profile = row.user_id ? profilesByUserId.get(row.user_id) : null
-      const status: EventItem["participants"][number]["status"] = row.status === "pending" || row.status === "declined" || row.status === "confirmed" || row.status === "unset"
-        ? row.status
-        : "unset"
-      const attendee = {
-        userId: row.user_id ? String(row.user_id) : "",
-        name: profile?.full_name || "Résztvevő",
-        avatar: resolveAvatarUrl(profile),
-        status,
-        source: row.user_id && String(row.user_id) === userId ? "captain" as const : undefined,
-      }
-
-      const current = attendeesByEventId.get(String(row.event_id)) ?? []
-      attendeesByEventId.set(String(row.event_id), [...current, attendee])
-    })
-
-    return {
-      items: mappedEvents.map((event) => ({ ...event, participants: attendeesByEventId.get(event.id) ?? [] })),
-      participantsFailed: false,
-    }
   }
 
   async function loadPastEvents() {

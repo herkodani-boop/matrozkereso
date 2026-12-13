@@ -1,3 +1,4 @@
+import type { Dispatch, SetStateAction } from "react"
 import type { Level } from "@/lib/mock-data"
 
 export type ApplicantStatus = "pending" | "accepted" | "rejected"
@@ -141,3 +142,7 @@ export type AttendeeRow = {
   user_id: string | null
   status: string | null
 }
+
+export type DashboardTab = "team" | "events" | "listings"
+
+export type Setter<T> = Dispatch<SetStateAction<T>>
