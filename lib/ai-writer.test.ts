@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import Anthropic from "@anthropic-ai/sdk"
-import { plainText, redactForAi, writeWithClaude } from "@/lib/ai-writer"
+import { plainText, redactForAi, writeJsonWithClaude, writeWithClaude } from "@/lib/ai-writer"
 
 // Az SDK helyett egy kitalált kliens: a próba nem megy ki a hálózatra.
 const { create } = vi.hoisted(() => ({ create: vi.fn() }))
@@ -68,6 +68,37 @@ describe("writeWithClaude", () => {
     create.mockRejectedValueOnce(new (Anthropic as unknown as { APIError: new (status: number, message: string) => Error }).APIError(529, "overloaded"))
     expect(await writeWithClaude({ system: "s", prompt: "p" })).toBeNull()
     expect(errorSpy).toHaveBeenCalledWith("Claude API hiba (529): összefoglaló", "overloaded")
+    errorSpy.mockRestore()
+  })
+})
+
+describe("writeJsonWithClaude", () => {
+  beforeEach(() => {
+    create.mockReset()
+    vi.stubEnv("ANTHROPIC_API_KEY", "teszt-kulcs")
+  })
+  afterEach(() => {
+    vi.unstubAllEnvs()
+  })
+
+  const schema = { type: "object", properties: { drafts: { type: "array" } }, required: ["drafts"], additionalProperties: false }
+
+  it("asks for the schema and returns the parsed answer", async () => {
+    create.mockResolvedValue({ stop_reason: "end_turn", content: [{ type: "text", text: '{"drafts":[{"text":"Szia"}]}' }], usage: { input_tokens: 900, output_tokens: 300 } })
+    expect(await writeJsonWithClaude({ system: "s", prompt: "p", schema, where: "marketing" })).toEqual({ value: { drafts: [{ text: "Szia" }] }, inputTokens: 900, outputTokens: 300 })
+    expect(create).toHaveBeenCalledWith(expect.objectContaining({ model: "claude-opus-5-5", fallbacks: "default", output_config: { effort: "low", format: { type: "json_schema", schema } } }))
+  })
+
+  it("returns null without a key, on a cut-off answer, and logs API errors under its name", async () => {
+    vi.stubEnv("ANTHROPIC_API_KEY", "")
+    expect(await writeJsonWithClaude({ system: "s", prompt: "p", schema, where: "marketing" })).toBeNull()
+    vi.stubEnv("ANTHROPIC_API_KEY", "teszt-kulcs")
+    create.mockResolvedValueOnce({ stop_reason: "max_tokens", content: [{ type: "text", text: '{"dra' }], usage: { input_tokens: 1, output_tokens: 1 } })
+    expect(await writeJsonWithClaude({ system: "s", prompt: "p", schema, where: "marketing" })).toBeNull()
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {})
+    create.mockRejectedValueOnce(new (Anthropic as unknown as { APIError: new (status: number, message: string) => Error }).APIError(402, "billing"))
+    expect(await writeJsonWithClaude({ system: "s", prompt: "p", schema, where: "marketing" })).toBeNull()
+    expect(errorSpy).toHaveBeenCalledWith("Claude API hiba (402): marketing – elfogyott a keret", "billing")
     errorSpy.mockRestore()
   })
 })

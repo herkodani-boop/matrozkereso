@@ -30,12 +30,12 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   }
 
   // A bejelentésekről szóló levél linkje: /admin?terulet=bejelentesek; az esti jelentésé: /admin?terulet=ugyfelszolgalat
-  // és /admin?terulet=moderalas
+  // és /admin?terulet=moderalas, szerdánként /admin?terulet=marketing
   const { terulet } = await searchParams
   return (
     <AdminDashboard
       initialArea={terulet === "bejelentesek" ? "reports" : undefined}
-      initialSection={terulet === "ugyfelszolgalat" ? "support" : terulet === "moderalas" ? "moderation" : undefined}
+      initialSection={terulet === "ugyfelszolgalat" ? "support" : terulet === "moderalas" ? "moderation" : terulet === "marketing" ? "marketing" : undefined}
     />
   )
 }

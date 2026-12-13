@@ -33,10 +33,11 @@ import {
 } from "@/components/ui/dialog"
 import { reportTypeLabel } from "@/lib/listing-report"
 import { AdminStatistics } from "./admin-statistics"
+import { MarketingDrafts } from "./marketing-drafts"
 import { ModerationQueue } from "./moderation-queue"
 import { SupportInbox } from "./support-inbox"
 
-export type AdminSection = "statistics" | "support" | "moderation" | "platform"
+export type AdminSection = "statistics" | "support" | "moderation" | "marketing" | "platform"
 export type PlatformArea = "users" | "boats" | "listings" | "events" | "reports"
 type ListStatus =
   | "all"
@@ -66,6 +67,7 @@ const sections: { id: AdminSection; label: string; icon: LucideIcon }[] = [
   { id: "statistics", label: "Statisztikák", icon: BarChart3 },
   { id: "support", label: "Ügyfélszolgálat", icon: MessageSquareText },
   { id: "moderation", label: "Moderálás", icon: ShieldAlert },
+  { id: "marketing", label: "Marketing", icon: Megaphone },
   { id: "platform", label: "Platformkezelés", icon: Users },
 ]
 
@@ -231,6 +233,8 @@ export function AdminDashboard({ initialArea, initialSection }: { initialArea?: 
             <SupportInbox />
           ) : activeSection === "moderation" ? (
             <ModerationQueue />
+          ) : activeSection === "marketing" ? (
+            <MarketingDrafts />
           ) : (
             <PlatformManagement
               activeArea={activePlatformArea}

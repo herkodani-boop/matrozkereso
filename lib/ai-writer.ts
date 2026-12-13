@@ -42,6 +42,35 @@ export async function writeWithClaude({ system, prompt, deadline }: { system: st
   }
 }
 
+export type AiJson<T> = { value: T; inputTokens: number; outputTokens: number }
+
+// Mint a writeWithClaude, de a válasz a megadott JSON-sémát követi (strukturált kimenet). where: a hibanaplóba kerülő
+// név. Kulcs nélkül, kevés időnél, elutasításnál vagy hibánál null.
+export async function writeJsonWithClaude<T>({ system, prompt, schema, deadline, where, maxWaitMs = MAX_WAIT_MS }: { system: string; prompt: string; schema: Record<string, unknown>; deadline?: number; where: string; maxWaitMs?: number }): Promise<AiJson<T> | null> {
+  if (!process.env.ANTHROPIC_API_KEY) return null
+  const timeout = Math.min(maxWaitMs, (deadline ?? Number.POSITIVE_INFINITY) - Date.now() - RESERVE_MS)
+  if (timeout < 5_000) return null
+
+  const client = new Anthropic({ maxRetries: 0, timeout })
+  try {
+    const response = await client.beta.messages.create({
+      model: MODEL,
+      max_tokens: 8000,
+      betas: ["server-side-fallback-2026-07-01"],
+      fallbacks: "default",
+      output_config: { effort: "low", format: { type: "json_schema", schema } },
+      system,
+      messages: [{ role: "user", content: prompt }],
+    })
+    if (response.stop_reason === "refusal" || response.stop_reason === "max_tokens") return null
+    const text = response.content.flatMap((block) => (block.type === "text" ? [block.text] : [])).join("")
+    return { value: JSON.parse(text) as T, inputTokens: response.usage.input_tokens, outputTokens: response.usage.output_tokens }
+  } catch (error) {
+    await logClaudeError(where, error)
+    return null
+  }
+}
+
 // A levélbe sima szöveg kell: ha a válaszban mégis maradt Markdown-jelölés (csillag, kettőskereszt), kivesszük.
 export function plainText(text: string) {
   return text

@@ -113,4 +113,13 @@ describe("sendOperatorReport", () => {
     expect(message.text).toContain("Ügyfélszolgálat (2)\n\n2 válaszvázlat vár jóváhagyásra.\nJóváhagyás: ")
     expect(message.text).toContain("/admin?terulet=ugyfelszolgalat")
   })
+
+  it("szerdán szól a váró posztvázlatokról, csak linkkel", async () => {
+    mailer.sendMails.mockClear()
+    expect(await sendOperatorReport(quietClient(), "2026-12-10T16:00:00.000Z", [], undefined, 0, 0, 4)).toEqual({ errors: 0, feedback: 0, reports: 0, warnings: 0, ai: false })
+    const [message] = mailer.sendMails.mock.calls[0][0] as { subject: string; text: string }[]
+    expect(message.subject).toBe("Matrózkereső napi jelentés: 4 posztvázlat")
+    expect(message.text).toContain("Marketing (4)\n\n4 posztvázlat vár.\nÁtnézés: ")
+    expect(message.text).toContain("/admin?terulet=marketing")
+  })
 })

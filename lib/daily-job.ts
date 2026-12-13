@@ -13,6 +13,7 @@ import { notifyCaptainOfRequests } from "@/lib/team-letters"
 import { isWeeklyReportDay, sendWeeklyReport, type WeeklyReport } from "@/lib/weekly-report"
 import { countDraftsAwaitingApproval, draftPendingSupportReplies } from "@/lib/support-agent"
 import { countOpenFlags, moderateBacklog } from "@/lib/moderation"
+import { runWeeklyMarketing } from "@/lib/marketing-agent"
 import { loadPeople, loadPreferences, loadTeams, loadUpcomingEvents, selectAll, toEventUpdate, UPDATE_COLUMNS } from "@/lib/team-mail-data"
 import { renderDigest } from "@/lib/team-mail"
 
@@ -29,7 +30,7 @@ const DEFAULT_MAIL_CAP = 80
 const KEEP_DAYS = { event_updates: 30, app_errors: 30, email_log: 90 }
 
 type DigestResult = { ok: true; sent: number; unsent: Record<string, string> }
-export type DailyResult = { skipped: "already-ran" } | { digest: DigestResult | { ok: false }; captains: number; applicants: number; calendar: RaceCalendarSync["counts"] | null; savedRows: number | null; moderation: { checked: number; waiting: number; open: number }; support: { waiting: number; drafted: number; awaiting: number }; report: OperatorReport; weekly: WeeklyReport | null; failedSteps: string[] }
+export type DailyResult = { skipped: "already-ran" } | { digest: DigestResult | { ok: false }; captains: number; applicants: number; calendar: RaceCalendarSync["counts"] | null; savedRows: number | null; moderation: { checked: number; waiting: number; open: number }; support: { waiting: number; drafted: number; awaiting: number }; marketing: { due: boolean; drafted: number; waiting: number }; report: OperatorReport; weekly: WeeklyReport | null; failedSteps: string[] }
 
 // A Vercel 60 másodperc után leállítja a futást (app/api/cron/daily); az MI-összefoglalók csak ezen belül készülnek.
 const TIME_BUDGET_MS = 50_000
@@ -209,6 +210,8 @@ export async function runDailyJob(adminClient: SupabaseClient, { now = new Date(
     async () => ({ ...(await moderateBacklog(adminClient, { deadline: deadline - 20_000, now })), open: await countOpenFlags(adminClient) }),
     { checked: 0, waiting: 0, open: 0 },
   )
+  // Marketing: szerdán (pótlásként vasárnapig) posztvázlatok a Facebook-oldalra; a jelentés megírja, hány vár.
+  const marketing = await step("marketing", () => runWeeklyMarketing(adminClient, { deadline, now }), { due: false, drafted: 0, waiting: 0 })
   // Ügyfélszolgálat: ha a beküldéskor nem készült vázlat (például nem volt kulcs), itt pótoljuk, amíg az idő engedi; a
   // jelentés megírja, hány válasz vár jóváhagyásra.
   const support = await step(
@@ -216,12 +219,12 @@ export async function runDailyJob(adminClient: SupabaseClient, { now = new Date(
     async () => ({ ...(await draftPendingSupportReplies(adminClient, { deadline, now })), awaiting: await countDraftsAwaitingApproval(adminClient) }),
     { waiting: 0, drafted: 0, awaiting: 0 },
   )
-  const report = await step("jelentés", () => sendOperatorReport(adminClient, since, warnings, deadline, support.awaiting, moderation.open), { errors: 0, feedback: 0, reports: 0, warnings: 0 })
+  const report = await step("jelentés", () => sendOperatorReport(adminClient, since, warnings, deadline, support.awaiting, moderation.open, marketing.due ? marketing.waiting : 0), { errors: 0, feedback: 0, reports: 0, warnings: 0 })
   const weeklyReport = (weekly ?? isWeeklyReportDay(todayKey))
     ? await step<WeeklyReport | null>("heti jelentés", () => sendWeeklyReport(adminClient, now, deadline), null)
     : null
 
-  const result = { digest, captains, applicants, calendar: calendar?.counts ?? null, savedRows, moderation, support, report, weekly: weeklyReport, failedSteps }
+  const result = { digest, captains, applicants, calendar: calendar?.counts ?? null, savedRows, moderation, support, marketing, report, weekly: weeklyReport, failedSteps }
   const { error: finishError } = await adminClient.from("job_runs").update({ finished_at: new Date().toISOString(), result }).eq("job", JOB).eq("run_on", todayKey)
   if (finishError) console.error("A napi futás lezárási hibája:", finishError)
   return result
