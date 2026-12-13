@@ -145,7 +145,7 @@ A látványterv: „Belépés Google-lel és Facebookkal” vászon a claude.ai-
 - [ ] E-mail-cím módosítása a profilban.
 - [ ] Hajó törlése fióktörlés nélkül, és több hajó egy kapitánynak.
 - [ ] Karbantartás: a használatlan fájlok és a [séma mentése](supabase/rollout/schema-export.sql) a repóba.
-  - [x] A 4200 soros kapitányi felület felbontva (december 13.): a fő fájl ([skipper-dashboard.tsx](components/skipper-dashboard.tsx)) 253 sor, a részek a `components/skipper-dashboard/` mappában vannak (adatbetöltés, műveletek hookokban, fülek és ablakok külön), egyik sem hosszabb 600 sornál. A kinézet és a viselkedés nem változott. A teszten kint van, az élesen még nincs.
+  - [x] A 4200 soros kapitányi felület felbontva (december 13.): a fő fájl ([skipper-dashboard.tsx](components/skipper-dashboard.tsx)) 253 sor, a részek a `components/skipper-dashboard/` mappában vannak (adatbetöltés, műveletek hookokban, fülek és ablakok külön), egyik sem hosszabb 600 sornál. A kinézet és a viselkedés nem változott. December 13-án kiadva élesre.
   - [x] A régi lint-hibák javítva (december 13.), a lint a CI része. A kockázatos helyeken soronkénti, indokolt kivétel maradt.
   - [x] A teszt-adatbázis ébren tartása: a reggeli ellenőrzés a teszt `/api/health` címét is meghívja, riasztás nélkül. December 13-án kiadva élesre (az ütemezett futás a `main` ágról indul).
 
