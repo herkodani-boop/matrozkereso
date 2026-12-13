@@ -62,6 +62,10 @@ describe("unknownNumbers", () => {
   it("lists numbers that were not in Claude's input, ignoring links", () => {
     expect(unknownNumbers("Már 140 tag és 500 hajó! https://x.hu/a-123", "felhasználó: 140")).toEqual(["500"])
   })
+
+  it("ignores the seconds and scene numbers of a Reel script", () => {
+    expect(unknownNumbers("Jelenetek (kb. 20 mp):\n1. (0–4 mp) Fotó.\n2. (4–10 mp) Lista, 300 hely.", "")).toEqual(["300"])
+  })
 })
 
 describe("marketingPrompt", () => {

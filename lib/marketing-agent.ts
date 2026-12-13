@@ -204,7 +204,11 @@ export function marketingPrompt(input: MarketingInput, extra?: string) {
 // A szövegben szereplő számok közül azok, amelyek a bemenetben nem fordulnak elő (az üzemeltetőnek figyelmeztetés).
 export function unknownNumbers(text: string, source: string) {
   const known = new Set(source.match(/\d+/g) ?? [])
-  const withoutLinks = text.replace(/https?:\/\/\S+/g, " ")
+  // A link, a Reel forgatókönyvének másodpercei („4–10 mp”, „20 mp”) és a jelenetek sorszáma nem állítás.
+  const withoutLinks = text
+    .replace(/https?:\/\/\S+/g, " ")
+    .replace(/\d+\s*(?:[–-]\s*\d+\s*)?mp\b/g, " ")
+    .replace(/^\s*\d+\.\s/gm, " ")
   return Array.from(new Set((withoutLinks.match(/\d+/g) ?? []).filter((number) => !known.has(number))))
 }
 

@@ -207,7 +207,7 @@ function DraftCard({ draft, aiReady, facebook, onChange }: { draft: MarketingDra
           <textarea
             value={body}
             onChange={(event) => setBody(event.target.value)}
-            rows={isPost ? 7 : 10}
+            rows={isPost ? 9 : 12}
             className="w-full rounded-xl border border-border bg-background px-3 py-2.5 text-[15px] font-normal leading-relaxed outline-none focus-visible:ring-2 focus-visible:ring-brand-ink"
           />
         </label>
