@@ -16,6 +16,8 @@ import { ImageUploadErrorDialog } from "@/components/image-upload-error-dialog"
 import { clearHungarianValidationMessage, setHungarianValidationMessage } from "@/lib/hungarian-form-validation"
 import { placeName } from "@/lib/event-format"
 import { BoatTypeInput } from "@/components/boat-type-input"
+import { findProfanity, PROFANITY_ERROR } from "@/lib/profanity"
+import { requestModeration } from "@/lib/moderation-client"
 
 /*
 CREATE TABLE boats (
@@ -118,6 +120,10 @@ export function BoatRegistrationModal({
     if (!harbor.trim()) {
       newErrors.harbor = "Bázis kikötő megadása kötelező."
     }
+
+    if (findProfanity(name)) newErrors.name = PROFANITY_ERROR
+    if (findProfanity(type)) newErrors.type = PROFANITY_ERROR
+    if (findProfanity(harbor)) newErrors.harbor = PROFANITY_ERROR
 
     if (!Number.isInteger(crewSizeValue) || crewSizeValue <= 0) {
       newErrors.crewSize = "Pozitív egész legénységi létszámot adj meg."
@@ -237,6 +243,7 @@ export function BoatRegistrationModal({
         }
       }
 
+      requestModeration("boat", savedBoat.id)
       onBoatSaved(savedBoat)
       onOpenChange(false)
     } catch (error) {

@@ -13,6 +13,8 @@ import { RequireAuth } from "@/components/require-auth"
 import { useAuth } from "@/components/auth-provider"
 import type { User } from "@supabase/supabase-js"
 import { supabase } from "@/lib/supabase"
+import { findProfanity, PROFANITY_ERROR } from "@/lib/profanity"
+import { requestModeration } from "@/lib/moderation-client"
 import { ImageUploadErrorDialog } from "@/components/image-upload-error-dialog"
 import { MailPreferences } from "@/components/mail-preferences"
 import { birthdateError } from "@/lib/age"
@@ -249,6 +251,7 @@ export default function ProfilPage() {
 
     const errors: typeof profileErrors = {}
     if (!fullName.trim()) errors.fullName = "A teljes név megadása kötelező."
+    else if (findProfanity(fullName)) errors.fullName = PROFANITY_ERROR
     if (!phone.trim()) errors.phone = "A telefonszám megadása kötelező."
     else if (!isValidPhoneNumber(phone)) errors.phone = "Adj meg egy érvényes telefonszámot (7–15 számjegy)."
     const birthdateProblem = birthdateError(birthdate)
@@ -323,6 +326,7 @@ export default function ProfilPage() {
         URL.revokeObjectURL(previewUrl)
         setPreviewUrl(null)
       }
+      requestModeration("profile", userId)
       setNotice("Profil sikeresen frissítve.")
     } finally {
       setSaving(false)

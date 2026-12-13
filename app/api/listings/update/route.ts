@@ -1,8 +1,10 @@
-import { NextResponse, type NextRequest } from "next/server"
+import { after, NextResponse, type NextRequest } from "next/server"
 import { apiError, readJsonBody, readUuid, requireUser } from "@/lib/api-request"
 import { placeName } from "@/lib/event-format"
 import { checkListingForm, listingDateText, readListingForm, toCommitment } from "@/lib/listing"
 import { scheduleListingLetters } from "@/lib/listing-letters"
+import { moderate } from "@/lib/moderation"
+import { findProfanity, PROFANITY_ERROR } from "@/lib/profanity"
 
 // Ha változik a nap vagy a helyszín, a jelentkezők levele fél perccel a mentés után megy ki.
 export const maxDuration = 60
@@ -35,6 +37,7 @@ export async function POST(request: NextRequest) {
   const form = readListingForm(body)
   const errors = checkListingForm(form, ad)
   if (Object.keys(errors).length > 0) return NextResponse.json({ error: "Nézd át a megjelölt mezőket.", errors }, { status: 400 })
+  if (findProfanity(form.title, form.location, form.note)) return NextResponse.json({ error: PROFANITY_ERROR, errors: {} }, { status: 400 })
 
   const endDate = form.endDate && (toCommitment(ad.commitment) === "szezon" || form.endDate !== form.startDate) ? form.endDate : null
   const { data: saved, error: saveError } = await adminClient
@@ -59,6 +62,10 @@ export async function POST(request: NextRequest) {
     return apiError("A hirdetést most nem sikerült menteni. Próbáld újra.", 500)
   }
   if (!saved) return apiError("Ezt a hirdetést közben lezárták, már nem szerkeszthető.", 409)
+
+  // Claude a háttérben megnézi az új szöveget (lib/moderation.ts).
+  const deadline = Date.now() + 55_000
+  after(() => moderate(adminClient, "listing", listingId, { deadline }))
 
   return NextResponse.json({ ok: true, listing: saved, applicants: await scheduleListingLetters(adminClient, String(ad.boat_id)) })
 }

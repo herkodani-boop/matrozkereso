@@ -117,7 +117,10 @@ with checks (sorrend, migracio, ellenorzes, megvan) as (
       and exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'applications' and column_name = 'known_facts')
       and exists (select 1 from pg_trigger where tgname = 'boat_events_close_listings' and not tgisinternal)),
     (41, 'support-tickets-migration.sql', 'support_tickets tábla (ügyfélszolgálat: Claude válaszvázlatai, az új kód enélkül nem működik)',
-      to_regclass('public.support_tickets') is not null)
+      to_regclass('public.support_tickets') is not null),
+    (42, 'moderation-migration.sql', 'moderation_checks tábla (Claude ellenőrzi a nyilvános szövegeket és képeket, az új kód enélkül nem működik)',
+      to_regclass('public.moderation_checks') is not null
+      and exists (select 1 from pg_trigger where tgname = 'prevent_ad_reactivation_by_user' and not tgisinternal))
 )
 select sorrend, migracio, megvan, ellenorzes
 from checks

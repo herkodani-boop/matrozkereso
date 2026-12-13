@@ -81,6 +81,7 @@ const reportTime = new Intl.DateTimeFormat("hu-HU", { month: "short", day: "nume
 const MAX_FEEDBACK = 50
 // Az admin oldal Ügyfélszolgálat része (app/admin/page.tsx).
 export const SUPPORT_PATH = "/admin?terulet=ugyfelszolgalat"
+const MODERATION_PATH = "/admin?terulet=moderalas"
 
 // Az üzemeltető címe: ide jön a napi jelentés és az új bejelentések levele.
 export function getOperatorEmail() {
@@ -106,8 +107,9 @@ export function triagePrompt(warnings: string[], groups: { count: number; messag
 
 // Egy levél az üzemeltetőnek, ha az adott időpont óta volt hiba vagy visszajelzés, bejelentés vár elbírálásra, vagy a
 // napi futásnak figyelmeztetése van (warnings, például a versenynaptár letöltése). Visszaadja a darabszámukat.
-// supportDrafts: ennyi ügyfélszolgálati válaszvázlat vár jóváhagyásra (lib/support-agent.ts).
-export async function sendOperatorReport(adminClient: SupabaseClient, since: string, warnings: string[] = [], deadline?: number, supportDrafts = 0): Promise<OperatorReport> {
+// supportDrafts: ennyi ügyfélszolgálati válaszvázlat vár jóváhagyásra (lib/support-agent.ts); moderationOpen: ennyi
+// moderálási jelzésről kell dönteni (lib/moderation.ts).
+export async function sendOperatorReport(adminClient: SupabaseClient, since: string, warnings: string[] = [], deadline?: number, supportDrafts = 0, moderationOpen = 0): Promise<OperatorReport> {
   const [errorsResult, feedbackResult, reportsResult] = await Promise.all([
     adminClient
       .from("app_errors")
@@ -126,7 +128,7 @@ export async function sendOperatorReport(adminClient: SupabaseClient, since: str
     title: String(row.message),
     meta: [row.user_email ?? "névtelen", row.page_path, reportTime.format(new Date(row.created_at))].filter(Boolean).join(" · "),
   }))
-  if (total === 0 && feedback.length === 0 && pendingReports === 0 && warnings.length === 0 && supportDrafts === 0) return { errors: 0, feedback: 0, reports: 0, warnings: 0 }
+  if (total === 0 && feedback.length === 0 && pendingReports === 0 && warnings.length === 0 && supportDrafts === 0 && moderationOpen === 0) return { errors: 0, feedback: 0, reports: 0, warnings: 0 }
 
   const groups = groupErrors((errorsResult.data ?? []) as ErrorRow[]).slice(0, REPORT_GROUPS)
   // Rövid értékelés csak hiba vagy figyelmeztetés esetén kell; a visszajelzést és a bejelentést úgyis el kell olvasni.
@@ -149,13 +151,14 @@ export async function sendOperatorReport(adminClient: SupabaseClient, since: str
     ...(ai ? [{ title: "Röviden (Claude értékelése)", color: "#2b7189", rows: [{ title: ai.text, meta: "" }], note: "Claude a kitakart hibaüzenetekből írta; a visszajelzések szövegét nem kapta meg." }] : []),
     { title: `Figyelmeztetések (${warnings.length})`, color: "#8a5a00", rows: warnings.map((text) => ({ title: text, meta: "" })), note: "" },
     { title: `Elbírálatlan bejelentések (${pendingReports})`, color: "#8a3f12", rows: reports, note: "" },
+    { title: `Moderálás (${moderationOpen})`, color: "#8a3f12", rows: moderationOpen > 0 ? [{ title: `${moderationOpen} gyanús tartalomról kell döntened.`, meta: `Döntés: ${getAppBaseUrl()}${MODERATION_PATH}` }] : [], note: "" },
     { title: `Ügyfélszolgálat (${supportDrafts})`, color: "#2b7189", rows: supportDrafts > 0 ? [{ title: `${supportDrafts} válaszvázlat vár jóváhagyásra.`, meta: `Jóváhagyás: ${getAppBaseUrl()}${SUPPORT_PATH}` }] : [], note: "" },
     { title: `Visszajelzések (${feedback.length})`, color: "#0e3f57", rows: feedback, note: "" },
     { title: `Hibák (${total})`, color: "#a3211b", rows: lines, note: "A részletek az adatbázis app_errors táblájában vannak, 30 napig." },
   ].filter((section) => section.rows.length > 0)
   await sendMails([{
     to: getOperatorEmail(),
-    subject: `Matrózkereső napi jelentés: ${[warnings.length > 0 ? `${warnings.length} figyelmeztetés` : null, pendingReports > 0 ? `${pendingReports} bejelentés` : null, supportDrafts > 0 ? `${supportDrafts} válasz jóváhagyásra` : null, feedback.length > 0 ? `${feedback.length} visszajelzés` : null, total > 0 ? `${total} hiba` : null].filter(Boolean).join(", ")}`,
+    subject: `Matrózkereső napi jelentés: ${[warnings.length > 0 ? `${warnings.length} figyelmeztetés` : null, pendingReports > 0 ? `${pendingReports} bejelentés` : null, moderationOpen > 0 ? `${moderationOpen} moderálás` : null, supportDrafts > 0 ? `${supportDrafts} válasz jóváhagyásra` : null, feedback.length > 0 ? `${feedback.length} visszajelzés` : null, total > 0 ? `${total} hiba` : null].filter(Boolean).join(", ")}`,
     html: `<div style="font-family:Arial,sans-serif;max-width:640px;margin:0 auto;padding:20px;color:#0c192a">${sections
       .map((section) => `<h2 style="margin:20px 0 10px;font-size:18px">${section.title}</h2>${section.rows.map((row) => `<p style="margin:0 0 12px;padding:10px 14px;border-left:3px solid ${section.color};background:#f8fafc;white-space:pre-line"><strong>${escapeHtml(row.title)}</strong>${row.meta ? `<br><span style="font-size:13px;color:#525c69">${escapeHtml(row.meta)}</span>` : ""}</p>`).join("")}${section.note ? `<p style="font-size:13px;color:#525c69">${section.note}</p>` : ""}`)
       .join("")}</div>`,

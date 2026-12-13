@@ -61,6 +61,8 @@ import { ListingEditDialog } from "@/components/skipper-dashboard/listing-edit-d
 import { applicantsToldText, followEvent, listingWanted, listingWhenAndWhere, toListing } from "@/components/skipper-dashboard/listings"
 import { BoatRegistrationModal } from "@/components/skipper-dashboard/boat-registration-modal"
 import { RaceCalendarPicker } from "@/components/skipper-dashboard/race-calendar-picker"
+import { findProfanity, PROFANITY_ERROR } from "@/lib/profanity"
+import { requestModeration } from "@/lib/moderation-client"
 import { EventTypeSelector } from "@/components/skipper-dashboard/event-type-selector"
 import { InviteDialog, nameFromEmail } from "@/components/skipper-dashboard/invite-dialog"
 import { JoinRequests } from "@/components/skipper-dashboard/join-requests"
@@ -1136,6 +1138,10 @@ export function SkipperDashboard() {
     if (!newEventForm.location.trim()) {
       errors.location = "A helyszín megadása kötelező."
     }
+    // A legdurvább szavakat mentés előtt megállítjuk (lib/profanity.ts); a többit Claude nézi meg utólag.
+    if (findProfanity(newEventForm.title)) errors.title = PROFANITY_ERROR
+    if (findProfanity(newEventForm.location)) errors.location = PROFANITY_ERROR
+    if (findProfanity(newEventForm.notes)) errors.submit = "A megjegyzésben nem megengedett szó van. Kérlek, fogalmazd át."
 
     if (Object.keys(errors).length > 0) {
       setEventErrors(errors)
@@ -1168,6 +1174,7 @@ export function SkipperDashboard() {
         setEventErrors({ submit: "Az esemény mentése nem sikerült." })
         return
       }
+      requestModeration("event", data?.id ? String(data.id) : null)
 
       const formattedDate = payload.is_one_day
         ? formatEventDate(payload.start_date)
@@ -1237,6 +1244,9 @@ export function SkipperDashboard() {
       errors.endDate = "Az utolsó nap nem lehet korábbi, mint a kezdő nap."
     }
     if (!editEventForm.location.trim()) errors.location = "A helyszín megadása kötelező."
+    if (findProfanity(editEventForm.title)) errors.title = PROFANITY_ERROR
+    if (findProfanity(editEventForm.location)) errors.location = PROFANITY_ERROR
+    if (findProfanity(editEventForm.notes)) errors.submit = "A megjegyzésben nem megengedett szó van. Kérlek, fogalmazd át."
     if (Object.keys(errors).length > 0) {
       setEventErrors(errors)
       return
@@ -1277,6 +1287,7 @@ export function SkipperDashboard() {
         setEventErrors({ submit: "Az esemény frissítése nem sikerült." })
         return
       }
+      requestModeration("event", editingEventId)
 
       const nextDate = payload.is_one_day
         ? formatEventDate(payload.start_date)

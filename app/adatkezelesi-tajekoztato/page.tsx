@@ -211,8 +211,11 @@ export default function PrivacyNoticePage() {
                 üzenetedre válaszvázlatot ír, és az üzemeltetőnek szóló jelentéseket összefoglalja. Ehhez megkapja az
                 üzenetedet, a korábbi visszajelzéseidet és a fiókod néhány összesített adatát (például hogy kapitány vagy-e,
                 van-e hajód, hány hirdetésed és jelentkezésed van). A nevedet, az e-mail-címedet és a telefonszámodat nem
-                kapja meg. A vázlatot az üzemeltető átnézi, és ő dönt az elküldéséről; az Anthropic az adatokat nem
-                használja a saját modelljei tanítására.
+                kapja meg. A vázlatot az üzemeltető átnézi, és ő dönt az elküldéséről. Ugyancsak Claude ellenőrzi a
+                nyilvános szövegeidet (hirdetés, hajó, esemény, profilnév) és a feltöltött képeidet (profilkép, hajókép),
+                hogy nincs-e bennük trágár, sértő, csaló vagy nem odaillő tartalom; ehhez csak magát a szöveget vagy képet
+                kapja meg. A gyanús tartalomról ember dönt. Az Anthropic az adatokat nem használja a saját modelljei
+                tanítására.
               </li>
             </ul>
             <p>

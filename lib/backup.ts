@@ -28,6 +28,7 @@ const TABLES: Record<string, string> = {
   admin_users: "user_id",
   test_feedback: "id",
   support_tickets: "id",
+  moderation_checks: "id",
 }
 
 async function loadAccounts(adminClient: SupabaseClient) {

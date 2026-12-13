@@ -1,5 +1,6 @@
 import { birthdateError } from "@/lib/age"
 import { isValidPhoneNumber, PHONE_ERROR } from "@/lib/phone"
+import { findProfanity, PROFANITY_ERROR } from "@/lib/profanity"
 
 // A Google- vagy Facebook-belépés után bekért adatok. Ugyanazok, mint az e-mail-címes regisztrációnál; a böngésző
 // és a szerver is ezzel ellenőriz, hogy a kötelező adatok és az ÁSZF elfogadása ne maradhasson ki.
@@ -40,6 +41,7 @@ export function readCompletionInput(body: Record<string, unknown>): CompletionIn
 export function validateCompletion(input: CompletionInput): CompletionErrors {
   const errors: CompletionErrors = {}
   if (!input.fullName) errors.fullName = "A teljes név megadása kötelező."
+  else if (findProfanity(input.fullName)) errors.fullName = PROFANITY_ERROR
   if (!input.phone) errors.phone = "A telefonszám megadása kötelező."
   else if (!isValidPhoneNumber(input.phone)) errors.phone = PHONE_ERROR
   const birthdateProblem = birthdateError(input.birthdate)

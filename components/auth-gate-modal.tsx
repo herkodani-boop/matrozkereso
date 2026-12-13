@@ -24,6 +24,8 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { DatePicker } from "@/components/ui/date-picker"
 import { BoatTypeInput } from "@/components/boat-type-input"
+import { findProfanity, PROFANITY_ERROR } from "@/lib/profanity"
+import { requestModeration } from "@/lib/moderation-client"
 
 import { BoatCard, type ListingRow } from "@/components/browse-boats"
 import { readPendingApplication, type PendingApplication } from "@/components/listing/application"
@@ -461,6 +463,7 @@ export function AuthGateModal({
     setAuthErrors({})
     const errors: AuthFieldErrors = {}
     if (!fullName.trim()) errors.fullName = "A teljes név megadása kötelező."
+    else if (findProfanity(fullName)) errors.fullName = PROFANITY_ERROR
     if (!email.trim()) errors.email = "Az e-mail cím megadása kötelező."
     else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) errors.email = "Adj meg egy érvényes e-mail címet."
     if (password.length < 8) errors.password = "A jelszónak legalább 8 karakter hosszúnak kell lennie."
@@ -537,6 +540,9 @@ export function AuthGateModal({
     if (!boatNameValue.trim()) errors.boatName = "A hajó neve kötelező."
     if (!boatClassValue.trim()) errors.boatClass = "A hajó típusa kötelező."
     if (!boatHarbor.trim()) errors.boatHarbor = "A bázis kikötő megadása kötelező."
+    if (findProfanity(boatNameValue)) errors.boatName = PROFANITY_ERROR
+    if (findProfanity(boatClassValue)) errors.boatClass = PROFANITY_ERROR
+    if (findProfanity(boatHarbor)) errors.boatHarbor = PROFANITY_ERROR
     if (!boatCrewSize || !Number.isInteger(Number(boatCrewSize)) || Number(boatCrewSize) < 1 || Number(boatCrewSize) > 30) {
       errors.boatCrewSize = "1 és 30 közötti egész legénységi létszámot adj meg."
     }
@@ -562,6 +568,10 @@ export function AuthGateModal({
     if (!listingLocation.trim()) {
       newErrors.location = "Helyszín megadása kötelező."
     }
+
+    if (findProfanity(listingTitle)) newErrors.title = PROFANITY_ERROR
+    if (findProfanity(listingLocation)) newErrors.location = PROFANITY_ERROR
+    if (findProfanity(listingNote)) newErrors.submit = "A kapitányi megjegyzésben nem megengedett szó van. Kérlek, fogalmazd át."
 
     const season = listingCommitment === "szezon"
     if (!listingStartDate) {
@@ -639,6 +649,7 @@ export function AuthGateModal({
         return
       }
 
+      requestModeration("listing", String(saved.id))
       onListingCreated?.()
       setPublished({
         path: listingPath({ id: String(saved.id), title: listingPayload.title }),

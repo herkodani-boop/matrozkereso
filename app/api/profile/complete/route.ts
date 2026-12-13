@@ -1,8 +1,11 @@
-import { NextResponse, type NextRequest } from "next/server"
+import { after, NextResponse, type NextRequest } from "next/server"
 import { apiError, readJsonBody, requireUser } from "@/lib/api-request"
 import { readCompletionInput, validateCompletion } from "@/lib/profile-completion"
+import { moderate } from "@/lib/moderation"
 import { copyProviderAvatar } from "@/lib/provider-avatar"
 import { sendWelcomeOnce } from "@/lib/welcome-email"
+
+export const maxDuration = 60
 
 // A Google- vagy Facebook-belépéssel létrejött fiók regisztrációs adatai (telefonszám, születési dátum,
 // tapasztalat, ÁSZF). A szerver is ellenőriz, és csak ő jelölheti késznek a profilt (app_metadata), így a
@@ -62,6 +65,13 @@ export async function POST(request: NextRequest) {
     console.error("Profil kiegészítés jelölési hiba:", accountError)
     return apiError("A profilodat most nem sikerült elmenteni. Próbáld újra.", 500)
   }
+
+  // Claude a háttérben megnézi a nevet és a Google-ból átvett profilképet (lib/moderation.ts).
+  const deadline = Date.now() + 55_000
+  after(async () => {
+    await moderate(adminClient, "profile", user.id, { deadline })
+    await moderate(adminClient, "avatar", user.id, { deadline })
+  })
 
   // Aki egy csapat meghívó linkjéről érkezett, hamarosan a csapattól kap levelet; neki nem kell külön üdvözlés.
   const next = typeof body.next === "string" ? body.next : ""

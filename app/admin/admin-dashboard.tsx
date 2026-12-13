@@ -13,6 +13,7 @@ import {
   RotateCcw,
   Search,
   Sailboat,
+  ShieldAlert,
   Save,
   Trash2,
   Users,
@@ -32,9 +33,10 @@ import {
 } from "@/components/ui/dialog"
 import { reportTypeLabel } from "@/lib/listing-report"
 import { AdminStatistics } from "./admin-statistics"
+import { ModerationQueue } from "./moderation-queue"
 import { SupportInbox } from "./support-inbox"
 
-export type AdminSection = "statistics" | "support" | "platform"
+export type AdminSection = "statistics" | "support" | "moderation" | "platform"
 export type PlatformArea = "users" | "boats" | "listings" | "events" | "reports"
 type ListStatus =
   | "all"
@@ -63,6 +65,7 @@ const reportColumns = [
 const sections: { id: AdminSection; label: string; icon: LucideIcon }[] = [
   { id: "statistics", label: "Statisztikák", icon: BarChart3 },
   { id: "support", label: "Ügyfélszolgálat", icon: MessageSquareText },
+  { id: "moderation", label: "Moderálás", icon: ShieldAlert },
   { id: "platform", label: "Platformkezelés", icon: Users },
 ]
 
@@ -206,6 +209,8 @@ export function AdminDashboard({ initialArea, initialSection }: { initialArea?: 
             />
           ) : activeSection === "support" ? (
             <SupportInbox />
+          ) : activeSection === "moderation" ? (
+            <ModerationQueue />
           ) : (
             <PlatformManagement
               activeArea={activePlatformArea}

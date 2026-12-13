@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest"
+import { PROFANITY_ERROR } from "@/lib/profanity"
 import { readCompletionInput, TERMS_ERROR, validateCompletion } from "@/lib/profile-completion"
 
 const adult = `${new Date().getFullYear() - 30}-05-14`
@@ -26,6 +27,10 @@ describe("validateCompletion", () => {
     const errors = validateCompletion({ fullName: "Szabó Anna", phone: "12", birthdate: child, level: "kezdo", skipper: false, terms: true })
     expect(errors.birthdate).toBeUndefined()
     expect(errors.phone).toBe("Adj meg egy érvényes telefonszámot (7–15 számjegy).")
+  })
+
+  it("a trágár nevet nem fogadja el", () => {
+    expect(validateCompletion({ fullName: "Kurva Anyád", phone: "+36 30 123 4567", birthdate: adult, level: "kezdo", skipper: false, terms: true }).fullName).toBe(PROFANITY_ERROR)
   })
 
   it("a kapitánytól nem kér tapasztalati szintet", () => {
