@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto"
 import Anthropic from "@anthropic-ai/sdk"
+import { logClaudeError } from "@/lib/claude-error"
 import type { SupabaseClient } from "@supabase/supabase-js"
 import { getOperatorEmail } from "@/lib/error-log"
 import { sendMails } from "@/lib/mailer"
@@ -101,7 +102,7 @@ async function askClaude(content: Content, timeout: number): Promise<Verdict | n
     const text = response.content.flatMap((block) => (block.type === "text" ? [block.text] : [])).join("")
     return parseVerdict(text)
   } catch (error) {
-    console.error("A moderálás nem futott le:", error instanceof Anthropic.APIError ? `${error.status} ${error.message}` : error)
+    await logClaudeError("moderálás", error)
     return null
   }
 }

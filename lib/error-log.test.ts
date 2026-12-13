@@ -13,6 +13,19 @@ function quietClient() {
   return { from: () => query } as unknown as SupabaseClient
 }
 
+// A megadott hibasorokkal; a többi tábla üres.
+function clientWithErrors(rows: Record<string, unknown>[]) {
+  const make = (data: unknown[]) => {
+    const query: Record<string, unknown> = {}
+    for (const method of ["select", "gte", "order", "limit", "eq"]) query[method] = () => query
+    query.then = (resolve: (value: unknown) => void) => resolve({ data, count: data.length, error: null })
+    return query
+  }
+  const errors = make(rows)
+  const quiet = make([])
+  return { from: (table: string) => (table === "app_errors" ? errors : quiet) } as unknown as SupabaseClient
+}
+
 describe("error log", () => {
   it("hides addresses, phone numbers, tokens and personal links", () => {
     expect(maskPersonalData("Key (email)=(kiss.anna@pelda.hu) already exists")).toBe("Key (email)=([e-mail]) already exists")
@@ -63,6 +76,33 @@ describe("sendOperatorReport", () => {
     expect(message.text).toBe(`Figyelmeztetések (1)\n\n${warning}`)
     expect(message.html).toContain("<strong>A 2027. évi versenynaptár letöltése nem sikerült")
     expect(message.html).not.toContain("<br><span")
+  })
+
+  it("a Claude-hibából figyelmeztetést ír, és a hibák közt nem sorolja fel", async () => {
+    mailer.sendMails.mockClear()
+    const rows = [
+      { source: "server", message: "Claude API hiba (402): moderálás – elfogyott a keret", page_path: null, created_at: "2026-12-13T10:00:00Z" },
+      { source: "server", message: "Claude API hiba (402): ügyfélszolgálat – elfogyott a keret", page_path: null, created_at: "2026-12-13T11:00:00Z" },
+    ]
+    // Nincs kulcs, ezért Claude értékelése nélkül, csak a figyelmeztetés miatt megy levél.
+    expect(await sendOperatorReport(clientWithErrors(rows), "2026-12-12T16:00:00.000Z")).toEqual({ errors: 0, feedback: 0, reports: 0, warnings: 1, ai: false })
+    const [message] = mailer.sendMails.mock.calls[0][0] as { subject: string; text: string }[]
+    expect(message.subject).toBe("Matrózkereső napi jelentés: 1 figyelmeztetés")
+    expect(message.text).toBe("Figyelmeztetések (1)\n\nClaude nem érhető el (402), valószínűleg elfogyott a keret – töltsd fel a Console-ban.")
+  })
+
+  it("a napi futás saját figyelmeztetései mellé teszi a Claude-ét, a többi hibát megtartja", async () => {
+    mailer.sendMails.mockClear()
+    const rows = [
+      { source: "server", message: "Claude API hiba (529): moderálás", page_path: null, created_at: "2026-12-13T10:00:00Z" },
+      { source: "server", message: "Más hiba", page_path: "/a", created_at: "2026-12-13T11:00:00Z" },
+    ]
+    expect(await sendOperatorReport(clientWithErrors(rows), "2026-12-12T16:00:00.000Z", ["A versenynaptár nem sikerült."])).toEqual({ errors: 1, feedback: 0, reports: 0, warnings: 2, ai: false })
+    const [message] = mailer.sendMails.mock.calls[0][0] as { subject: string; text: string }[]
+    expect(message.subject).toBe("Matrózkereső napi jelentés: 2 figyelmeztetés, 1 hiba")
+    expect(message.text).toContain("A versenynaptár nem sikerült.\n\nClaude nem érhető el (529). Ha holnap is")
+    expect(message.text).toContain("1× Más hiba")
+    expect(message.text).not.toContain("Claude API hiba")
   })
 
   it("szól, ha ügyfélszolgálati válasz vár jóváhagyásra", async () => {

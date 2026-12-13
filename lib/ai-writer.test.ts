@@ -67,7 +67,7 @@ describe("writeWithClaude", () => {
     const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {})
     create.mockRejectedValueOnce(new (Anthropic as unknown as { APIError: new (status: number, message: string) => Error }).APIError(529, "overloaded"))
     expect(await writeWithClaude({ system: "s", prompt: "p" })).toBeNull()
-    expect(errorSpy).toHaveBeenCalledWith("A Claude-összefoglaló nem készült el:", "529 overloaded")
+    expect(errorSpy).toHaveBeenCalledWith("Claude API hiba (529): összefoglaló", "overloaded")
     errorSpy.mockRestore()
   })
 })

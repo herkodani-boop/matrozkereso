@@ -3,37 +3,12 @@ import { escapeHtml, getAppBaseUrl, getReplyToEmail } from "@/lib/email-html"
 import { ADMIN_REPORTS_PATH } from "@/lib/listing-report"
 import { sendMails } from "@/lib/mailer"
 import { redactForAi, writeWithClaude } from "@/lib/ai-writer"
+import { claudeWarning, isClaudeError } from "@/lib/claude-error"
 
 // Saját hibanapló: a szerver és a böngésző hibái az app_errors táblába kerülnek, és a napi futás egy levélben
 // összefoglalja az újakat, a felhasználók visszajelzéseivel együtt. Személyes adatot nem tárolunk, ezért az e-mail-címet és a telefonszámot kitakarjuk.
 
-export type ErrorEntry = { source: "server" | "browser"; message: string; detail?: string | null; pagePath?: string | null }
-
-const MAX_MESSAGE = 300
-const MAX_DETAIL = 2000
-
-export function maskPersonalData(text: string) {
-  return text
-    .replace(/[^\s@"'<>(),;:=]+@[^\s@"'<>(),;:]+\.[a-z]{2,}/gi, "[e-mail]")
-    .replace(/(?:\+|\b00)\d[\d\s()/-]{7,}\d/g, "[telefon]")
-    .replace(/\beyJ[\w-]{10,}(?:\.[\w-]+)*/g, "[token]")
-    // A levelekben lévő személyes linkek.
-    .replace(/\/(valasz|levelek|csatlakozas|jelentkezes)\/[\w-]+/g, "/$1/…")
-}
-
-export function toErrorRow(entry: ErrorEntry) {
-  const clean = (value: string | null | undefined, length: number) => {
-    const text = maskPersonalData(value?.trim() ?? "")
-    return text ? text.slice(0, length) : null
-  }
-  return {
-    source: entry.source,
-    message: clean(entry.message, MAX_MESSAGE) ?? "Ismeretlen hiba",
-    detail: clean(entry.detail, MAX_DETAIL),
-    // A lekérdezés részében azonosítók lehetnek; a hiba helyéhez az útvonal is elég.
-    page_path: clean(entry.pagePath?.split(/[?#]/)[0], 200),
-  }
-}
+export { maskPersonalData, toErrorRow, type ErrorEntry } from "@/lib/error-row"
 
 // A console.error hívás részei egy üzenetté és részletekké.
 export function describeConsoleError(parts: unknown[]): { message: string; detail: string | null } {
@@ -121,17 +96,23 @@ export async function sendOperatorReport(adminClient: SupabaseClient, since: str
     adminClient.from("ad_reports").select("created_at", { count: "exact" }).eq("evaluation_status", "pending").eq("is_deleted", false).order("created_at").limit(1),
   ])
   if (errorsResult.error ?? feedbackResult.error ?? reportsResult.error) throw errorsResult.error ?? feedbackResult.error ?? reportsResult.error
-  const total = errorsResult.count ?? 0
+  // A Claude-hibák külön figyelmeztetésként jönnek, ezért a hibák között és az értékelésben nem szerepelnek.
+  const allRows = (errorsResult.data ?? []) as ErrorRow[]
+  const claudeRows = allRows.filter((row) => isClaudeError(row.message))
+  const claudeNote = claudeWarning(claudeRows)
+  const notices = claudeNote ? [...warnings, claudeNote] : warnings
+  const total = Math.max(0, (errorsResult.count ?? 0) - claudeRows.length)
   const pendingReports = reportsResult.count ?? 0
   const oldestReport = reportsResult.data?.[0]?.created_at as string | undefined
   const feedback = (feedbackResult.data ?? []).map((row) => ({
     title: String(row.message),
     meta: [row.user_email ?? "névtelen", row.page_path, reportTime.format(new Date(row.created_at))].filter(Boolean).join(" · "),
   }))
-  if (total === 0 && feedback.length === 0 && pendingReports === 0 && warnings.length === 0 && supportDrafts === 0 && moderationOpen === 0) return { errors: 0, feedback: 0, reports: 0, warnings: 0 }
+  if (total === 0 && feedback.length === 0 && pendingReports === 0 && notices.length === 0 && supportDrafts === 0 && moderationOpen === 0) return { errors: 0, feedback: 0, reports: 0, warnings: 0 }
 
-  const groups = groupErrors((errorsResult.data ?? []) as ErrorRow[]).slice(0, REPORT_GROUPS)
+  const groups = groupErrors(allRows.filter((row) => !isClaudeError(row.message))).slice(0, REPORT_GROUPS)
   // Rövid értékelés csak hiba vagy figyelmeztetés esetén kell; a visszajelzést és a bejelentést úgyis el kell olvasni.
+  // Ha csak a Claude nem érhető el, nincs mit értékeltetni vele.
   const ai = total > 0 || warnings.length > 0
     ? await writeWithClaude({
         system: TRIAGE_SYSTEM,
@@ -149,7 +130,7 @@ export async function sendOperatorReport(adminClient: SupabaseClient, since: str
     : []
   const sections = [
     ...(ai ? [{ title: "Röviden (Claude értékelése)", color: "#2b7189", rows: [{ title: ai.text, meta: "" }], note: "Claude a kitakart hibaüzenetekből írta; a visszajelzések szövegét nem kapta meg." }] : []),
-    { title: `Figyelmeztetések (${warnings.length})`, color: "#8a5a00", rows: warnings.map((text) => ({ title: text, meta: "" })), note: "" },
+    { title: `Figyelmeztetések (${notices.length})`, color: "#8a5a00", rows: notices.map((text) => ({ title: text, meta: "" })), note: "" },
     { title: `Elbírálatlan bejelentések (${pendingReports})`, color: "#8a3f12", rows: reports, note: "" },
     { title: `Moderálás (${moderationOpen})`, color: "#8a3f12", rows: moderationOpen > 0 ? [{ title: `${moderationOpen} gyanús tartalomról kell döntened.`, meta: `Döntés: ${getAppBaseUrl()}${MODERATION_PATH}` }] : [], note: "" },
     { title: `Ügyfélszolgálat (${supportDrafts})`, color: "#2b7189", rows: supportDrafts > 0 ? [{ title: `${supportDrafts} válaszvázlat vár jóváhagyásra.`, meta: `Jóváhagyás: ${getAppBaseUrl()}${SUPPORT_PATH}` }] : [], note: "" },
@@ -158,11 +139,11 @@ export async function sendOperatorReport(adminClient: SupabaseClient, since: str
   ].filter((section) => section.rows.length > 0)
   await sendMails([{
     to: getOperatorEmail(),
-    subject: `Matrózkereső napi jelentés: ${[warnings.length > 0 ? `${warnings.length} figyelmeztetés` : null, pendingReports > 0 ? `${pendingReports} bejelentés` : null, moderationOpen > 0 ? `${moderationOpen} moderálás` : null, supportDrafts > 0 ? `${supportDrafts} válasz jóváhagyásra` : null, feedback.length > 0 ? `${feedback.length} visszajelzés` : null, total > 0 ? `${total} hiba` : null].filter(Boolean).join(", ")}`,
+    subject: `Matrózkereső napi jelentés: ${[notices.length > 0 ? `${notices.length} figyelmeztetés` : null, pendingReports > 0 ? `${pendingReports} bejelentés` : null, moderationOpen > 0 ? `${moderationOpen} moderálás` : null, supportDrafts > 0 ? `${supportDrafts} válasz jóváhagyásra` : null, feedback.length > 0 ? `${feedback.length} visszajelzés` : null, total > 0 ? `${total} hiba` : null].filter(Boolean).join(", ")}`,
     html: `<div style="font-family:Arial,sans-serif;max-width:640px;margin:0 auto;padding:20px;color:#0c192a">${sections
       .map((section) => `<h2 style="margin:20px 0 10px;font-size:18px">${section.title}</h2>${section.rows.map((row) => `<p style="margin:0 0 12px;padding:10px 14px;border-left:3px solid ${section.color};background:#f8fafc;white-space:pre-line"><strong>${escapeHtml(row.title)}</strong>${row.meta ? `<br><span style="font-size:13px;color:#525c69">${escapeHtml(row.meta)}</span>` : ""}</p>`).join("")}${section.note ? `<p style="font-size:13px;color:#525c69">${section.note}</p>` : ""}`)
       .join("")}</div>`,
     text: sections.flatMap((section) => [section.title, ...section.rows.map((row) => [row.title, row.meta].filter(Boolean).join("\n")), section.note]).filter(Boolean).join("\n\n"),
   }])
-  return { errors: total, feedback: feedback.length, reports: pendingReports, warnings: warnings.length, ai: Boolean(ai) }
+  return { errors: total, feedback: feedback.length, reports: pendingReports, warnings: notices.length, ai: Boolean(ai) }
 }

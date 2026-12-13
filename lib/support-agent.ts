@@ -1,4 +1,5 @@
 import Anthropic from "@anthropic-ai/sdk"
+import { logClaudeError } from "@/lib/claude-error"
 import { betaTool } from "@anthropic-ai/sdk/helpers/beta/json-schema"
 import type { SupabaseClient } from "@supabase/supabase-js"
 import { redactForAi } from "@/lib/ai-writer"
@@ -271,7 +272,7 @@ export async function runSupportAgent(adminClient: SupabaseClient, feedback: Fee
     return { triage: result.triage, calls, inputTokens, outputTokens, ...(result.triage ? {} : { error: "Claude nem adta le az eredményt." }) }
   } catch (error) {
     const message = error instanceof Anthropic.APIError ? `${error.status} ${error.message}` : error instanceof Error ? error.message : String(error)
-    console.error("Az ügyfélszolgálati agent nem futott le:", message)
+    await logClaudeError("ügyfélszolgálat", error)
     return { triage: result.triage, calls, inputTokens, outputTokens, error: message }
   }
 }

@@ -1,4 +1,5 @@
 import { after } from "next/server"
+import { isClaudeError } from "@/lib/claude-error"
 import { describeConsoleError, isRuntimeWarning, toErrorRow, type ErrorEntry } from "@/lib/error-log"
 
 // A szerver hibáinak naplózása: minden console.error bekerül az app_errors táblába is. Az instrumentation.ts
@@ -47,6 +48,8 @@ export function captureServerErrors() {
     // A kezeletlen hibát a Next.js is kiírja, azt az onRequestError naplózza, az oldal címével együtt.
     if (typeof parts[0] === "string" && parts[0].includes("⨯")) return
     if (isRuntimeWarning(parts)) return
+    // A Claude-hibákat a lib/claude-error.ts maga írja be, állandó üzenettel.
+    if (typeof parts[0] === "string" && isClaudeError(parts[0])) return
     recordServerError(describeConsoleError(parts))
   }
 }

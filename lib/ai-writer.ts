@@ -1,4 +1,5 @@
 import Anthropic from "@anthropic-ai/sdk"
+import { logClaudeError } from "@/lib/claude-error"
 
 // Rövid magyar szövegek az üzemeltetőnek (esti jelentés, heti jelentés) Claude-dal. Ha nincs ANTHROPIC_API_KEY
 // (például a teszten), kevés az idő, vagy a hívás nem sikerül, null az eredmény: a jelentés MI nélkül is kimegy.
@@ -36,7 +37,7 @@ export async function writeWithClaude({ system, prompt, deadline }: { system: st
       .trim()
     return text ? { text: plainText(text), inputTokens: response.usage.input_tokens, outputTokens: response.usage.output_tokens } : null
   } catch (error) {
-    console.error("A Claude-összefoglaló nem készült el:", error instanceof Anthropic.APIError ? `${error.status} ${error.message}` : error)
+    await logClaudeError("összefoglaló", error)
     return null
   }
 }
