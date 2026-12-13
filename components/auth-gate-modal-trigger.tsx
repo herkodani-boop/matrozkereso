@@ -17,6 +17,7 @@ export function AuthGateModalTrigger() {
 
   useEffect(() => {
     if (!inviteToken) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- token nélkül a korábbi meghívó címe törlődik
       setInviteEmail(null)
       return
     }
@@ -43,6 +44,7 @@ export function AuthGateModalTrigger() {
     const tokenValue = searchParams.get("token")
 
     if (tokenValue) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- a token az URL-ből jön, de a bezárás is törli, ezért állapot
       setInviteToken(tokenValue)
     } else {
       setInviteToken(null)

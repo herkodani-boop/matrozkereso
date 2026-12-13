@@ -32,7 +32,6 @@ export async function proxy(request: NextRequest) {
 
   const {
     data: { user },
-    error: userError,
   } = await supabase.auth.getUser()
 
   if (request.nextUrl.pathname.startsWith("/api/")) {

@@ -1,7 +1,6 @@
 "use client"
 
 import { useEffect, useState } from "react"
-import { useRouter } from "next/navigation"
 import { CheckCircle2, LogIn, UserPlus, XCircle } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import {
@@ -28,7 +27,6 @@ export function TeamInviteDialog({
   onRequestAuth: (view: "login" | "register") => void
   onAccepted?: () => void
 }) {
-  const router = useRouter()
   const [status, setStatus] = useState<"idle" | "loading" | "success" | "signed-out" | "email-mismatch" | "error">("idle")
   const [message, setMessage] = useState("A meghívás feldolgozása folyamatban...")
 
@@ -118,6 +116,7 @@ export function TeamInviteDialog({
     }
 
     void acceptInvite()
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- a később megérkező invitedEmail ne fogadtassa el újra a meghívást
   }, [open, token])
 
   const handleClose = () => {

@@ -48,6 +48,7 @@ function isActivePath(pathname: string, href: string) {
 
 function ProfileAvatar({ profile, className }: { profile: UserProfile; className: string }) {
   if (profile.avatar_url) {
+    // eslint-disable-next-line @next/next/no-img-element -- külső profilkép kis méretben, a next/image-hez tárhelylista kellene
     return <img src={profile.avatar_url} alt="" className={`${className} rounded-full object-cover`} />
   }
   return (

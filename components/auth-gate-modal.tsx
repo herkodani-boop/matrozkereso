@@ -307,6 +307,7 @@ export function AuthGateModal({
       return
     }
 
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- megnyitáskor az űrlap alaphelyzetbe áll
     resetFormState()
     setPublished(null)
     setView(initialView ?? (mode === "skipper" ? "register" : "login"))
@@ -327,6 +328,7 @@ export function AuthGateModal({
     } else {
       setIsEventPrefilledListing(false)
     }
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- a később megérkező inviteEmail ne törölje a kitöltött űrlapot
   }, [open, mode, initialView, prefill])
 
   async function handleForgotPassword(e: React.FormEvent) {

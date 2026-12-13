@@ -45,6 +45,10 @@ import {
   PRIMARY_BOAT,
   type EventItem,
   type TeamMember,
+  type UserRow,
+  type TeamMemberRow,
+  type BoatEventRow,
+  type AttendeeRow,
 } from "@/components/skipper-dashboard/types"
 import {
   getEventTypeBadgeClass,
@@ -246,7 +250,7 @@ export function SkipperDashboard() {
   const [profileTarget, setProfileTarget] = useState<{ userId: string; name: string; avatar: string } | null>(null)
   const [profileDetails, setProfileDetails] = useState<{
     loading: boolean
-    row: Record<string, any> | null
+    row: UserRow | null
     applicationId: string | null
     applicationStatus: ApplicantStatus | null
   }>({ loading: false, row: null, applicationId: null, applicationStatus: null })
@@ -341,6 +345,7 @@ export function SkipperDashboard() {
 
   useEffect(() => {
     if (!user) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- kijelentkezéskor a hajó adatai törlődnek
       setBoat(null)
       setHasBoat(false)
       setTeamMembers([])
@@ -368,8 +373,8 @@ export function SkipperDashboard() {
       }
 
       const memberRows = data ?? []
-      const userIds = Array.from(new Set(memberRows.map((member: any) => member.user_id).filter(Boolean)))
-      let profilesByUserId = new Map<string, any>()
+      const userIds = Array.from(new Set(memberRows.map((member: TeamMemberRow) => member.user_id).filter(Boolean)))
+      const profilesByUserId = new Map<string, UserRow>()
 
       if (userIds.length > 0) {
         const { data: profilesData } = await supabase
@@ -377,12 +382,12 @@ export function SkipperDashboard() {
           .select("id, full_name, avatar_url, phone")
           .in("id", userIds)
 
-        ;(profilesData ?? []).forEach((profile: any) => {
+        ;(profilesData ?? []).forEach((profile: UserRow) => {
           profilesByUserId.set(profile.id, profile)
         })
       }
 
-      const mapped = memberRows.map((member: any) => {
+      const mapped = memberRows.map((member: TeamMemberRow) => {
         const profile = member.user_id ? profilesByUserId.get(member.user_id) : null
         const resolvedName = member.display_name || profile?.full_name || member.email?.split("@")[0] || "Csapattag"
         const resolvedStatus: TeamMember["status"] = member.status === "active" ? "active" : "invited"
@@ -411,19 +416,19 @@ export function SkipperDashboard() {
         .order("invited_at", { ascending: false })
 
       const currentEmails = new Set(mapped.map((member: TeamMember) => member.email.toLowerCase()))
-      const removedUserIds = Array.from(new Set((removedRows ?? []).map((row: any) => row.user_id).filter(Boolean)))
-      const removedProfiles = new Map<string, any>()
+      const removedUserIds = Array.from(new Set((removedRows ?? []).map((row: TeamMemberRow) => row.user_id).filter(Boolean)))
+      const removedProfiles = new Map<string, UserRow>()
       if (removedUserIds.length > 0) {
         const { data: removedProfileRows } = await supabase
           .from("users")
           .select("id, full_name, avatar_url, phone")
           .in("id", removedUserIds)
-        ;(removedProfileRows ?? []).forEach((profile: any) => removedProfiles.set(profile.id, profile))
+        ;(removedProfileRows ?? []).forEach((profile: UserRow) => removedProfiles.set(profile.id, profile))
       }
 
       const seenEmails = new Set<string>()
       const former: TeamMember[] = []
-      ;(removedRows ?? []).forEach((row: any) => {
+      ;(removedRows ?? []).forEach((row: TeamMemberRow) => {
         const email = String(row.email || "").toLowerCase()
         if (!email || currentEmails.has(email) || seenEmails.has(email)) return
         seenEmails.add(email)
@@ -561,7 +566,7 @@ export function SkipperDashboard() {
         setSelectedId((prev) => (prev && mapped.some((listing) => listing.id === prev) ? prev : ""))
 
         // Pending számok lekérése az összes hirdetéshez
-        const adIds = allAds.map((ad: any) => ad.id)
+        const adIds = allAds.map((ad) => ad.id)
         const { data: pendingApps, error: pendingAppsError } = await supabase
           .from("applications")
           .select("ad_id")
@@ -574,7 +579,7 @@ export function SkipperDashboard() {
           setPendingCountsError("A függő jelentkezések száma nem tölthető be.")
         } else {
         const countsMap: Record<string, number> = {}
-        pendingApps?.forEach((app: any) => {
+        pendingApps?.forEach((app: { ad_id: string }) => {
           countsMap[app.ad_id] = (countsMap[app.ad_id] ?? 0) + 1
         })
         setPendingCountsMap(countsMap)
@@ -608,6 +613,7 @@ export function SkipperDashboard() {
 
   useEffect(() => {
     if (!activeListingId) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- kiválasztott hirdetés nélkül nincs folyamatban betöltés
       setApplicantsLoading(false)
       setApplicantsLoadError(null)
       return
@@ -646,7 +652,7 @@ export function SkipperDashboard() {
       }>
       const userIds = Array.from(new Set(applications.map((application) => application.user_id).filter(Boolean)))
 
-      const profilesByUserId = new Map<string, any>()
+      const profilesByUserId = new Map<string, UserRow>()
 
       if (userIds.length > 0) {
         const { data: usersById, error: usersByIdError } = await supabase
@@ -657,7 +663,7 @@ export function SkipperDashboard() {
         if (usersByIdError) {
           console.error("Felhasználók lekérdezési hiba:", usersByIdError)
         } else {
-          ;(usersById ?? []).forEach((userRow: any) => {
+          ;(usersById ?? []).forEach((userRow: UserRow) => {
             if (userRow?.id) {
               profilesByUserId.set(userRow.id, userRow)
             }
@@ -806,6 +812,7 @@ export function SkipperDashboard() {
     if (!hasBoat) return
 
     if (listingAction === "uj") {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- az URL-paraméter egyszeri feldolgozása, utána törli az URL-ből
       openModal("listing")
     } else if (eventParam === "uj") {
       setActiveDashboardTab("events")
@@ -1275,7 +1282,7 @@ export function SkipperDashboard() {
     if (eventSaveMode) return
     setEventSaveMode("edit")
     try {
-      const { data, error } = await supabase
+      const { error } = await supabase
         .from("boat_events")
         .update(payload)
         .eq("id", editingEventId)
@@ -1819,8 +1826,8 @@ export function SkipperDashboard() {
     setActionNotice(`${applicant.name} hozzáadva az eseményhez.`)
   }
 
-  async function buildEventItems(rows: any[], userId: string) {
-    const mappedEvents: EventItem[] = rows.map((row: any) => {
+  async function buildEventItems(rows: BoatEventRow[], userId: string) {
+    const mappedEvents: EventItem[] = rows.map((row) => {
       const type = row.type === "Edzés" || row.type === "Verseny" || row.type === "Egyéb" ? row.type : "Egyéb"
       const startDate = row.start_date ? String(row.start_date) : ""
       const endDate = row.end_date ? String(row.end_date) : ""
@@ -1855,8 +1862,8 @@ export function SkipperDashboard() {
       return { items: mappedEvents, participantsFailed: true }
     }
 
-    const userIds = Array.from(new Set((attendeeRows ?? []).map((row: any) => row.user_id).filter(Boolean)))
-    const profilesByUserId = new Map<string, any>()
+    const userIds = Array.from(new Set((attendeeRows ?? []).map((row: AttendeeRow) => row.user_id).filter(Boolean)))
+    const profilesByUserId = new Map<string, UserRow>()
 
     if (userIds.length > 0) {
       const { data: profileRows } = await supabase
@@ -1864,7 +1871,7 @@ export function SkipperDashboard() {
         .select("id, full_name, avatar_url")
         .in("id", userIds)
 
-      ;(profileRows ?? []).forEach((profile: any) => {
+      ;(profileRows ?? []).forEach((profile: UserRow) => {
         if (profile?.id) {
           profilesByUserId.set(profile.id, profile)
         }
@@ -1872,9 +1879,9 @@ export function SkipperDashboard() {
     }
 
     const attendeesByEventId = new Map<string, EventItem["participants"]>()
-    ;(attendeeRows ?? []).forEach((row: any) => {
+    ;(attendeeRows ?? []).forEach((row: AttendeeRow) => {
       const profile = row.user_id ? profilesByUserId.get(row.user_id) : null
-      const status = row.status === "pending" || row.status === "declined" || row.status === "confirmed" || row.status === "unset"
+      const status: EventItem["participants"][number]["status"] = row.status === "pending" || row.status === "declined" || row.status === "confirmed" || row.status === "unset"
         ? row.status
         : "unset"
       const attendee = {
@@ -1931,6 +1938,7 @@ export function SkipperDashboard() {
   useEffect(() => {
     if (!profileTarget) return
     let cancelled = false
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- másik profil választásakor azonnal a betöltés látszik
     setProfileDetails({ loading: true, row: null, applicationId: null, applicationStatus: null })
 
     const loadProfile = async () => {
@@ -1939,7 +1947,7 @@ export function SkipperDashboard() {
         supabase.from("users").select("*").eq("id", profileTarget.userId).maybeSingle(),
         listingIds.length > 0
           ? supabase.from("applications").select("id, status").eq("user_id", profileTarget.userId).in("ad_id", listingIds)
-          : Promise.resolve({ data: [] as any[], error: null }),
+          : Promise.resolve({ data: [] as Array<{ id: string; status?: string }>, error: null }),
       ])
       if (cancelled) return
       if (userResult.error) console.error("Felhasználói profil lekérdezési hiba:", userResult.error)
@@ -1948,7 +1956,7 @@ export function SkipperDashboard() {
       const chosen = accepted ?? applications[0] ?? null
       setProfileDetails({
         loading: false,
-        row: (userResult.data as Record<string, any> | null) ?? null,
+        row: (userResult.data as UserRow | null) ?? null,
         applicationId: accepted ? String(accepted.id) : null,
         applicationStatus: chosen
           ? chosen.status === "accepted" || chosen.status === "rejected" ? chosen.status : "pending"

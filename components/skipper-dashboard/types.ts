@@ -94,3 +94,50 @@ export type TeamMember = {
   phone?: string | null
   status: "active" | "invited"
 }
+
+// Az adatbázisból olvasott sorok; csak a felületen használt mezők.
+export type UserRow = {
+  id: string
+  full_name?: string | null
+  email?: string | null
+  phone?: string | null
+  level?: string | null
+  birthdate?: string | null
+  birth_date?: string | null
+  date_of_birth?: string | null
+  bio?: string | null
+  about?: string | null
+  description?: string | null
+  avatar_url?: string | null
+  avatar?: string | null
+  profile_image?: string | null
+  profile_image_url?: string | null
+  image_url?: string | null
+}
+
+export type TeamMemberRow = {
+  id: string | number
+  user_id: string | null
+  email: string | null
+  display_name?: string | null
+  role: string | null
+  status: string
+}
+
+export type BoatEventRow = {
+  id: string
+  title: string
+  location: string
+  type: string | null
+  start_date: string | null
+  end_date: string | null
+  is_one_day: boolean | null
+  meeting_time: string | null
+  notes: string | null
+}
+
+export type AttendeeRow = {
+  event_id: string
+  user_id: string | null
+  status: string | null
+}

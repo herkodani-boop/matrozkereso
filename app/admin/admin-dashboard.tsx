@@ -309,6 +309,7 @@ function PlatformManagement({
   }, [activeArea, deletionReason, direction, page, search, sort, status])
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- adatlekérés: a betöltésjelzőt a loadRows állítja
     void loadRows()
   }, [activeArea, loadRows])
 

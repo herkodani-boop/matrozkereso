@@ -34,6 +34,7 @@ export function ImageCropDialog({
 
   useEffect(() => {
     if (!file) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- a fájl elvételekor a betöltött kép törlődik
       setImage(null)
       setSrc(null)
       return

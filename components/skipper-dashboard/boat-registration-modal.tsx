@@ -82,6 +82,7 @@ export function BoatRegistrationModal({
     if (!open) return
 
     if (mode === "edit" && existingBoat) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- megnyitáskor az űrlap a szerkesztett hajóval töltődik
       setName(existingBoat.name ?? "")
       setType(existingBoat.type ?? "")
       setHarbor(existingBoat.harbor ?? "")

@@ -1,4 +1,4 @@
-import type { Applicant, EventItem, Listing } from "./types"
+import type { Applicant, EventItem, Listing, UserRow } from "./types"
 
 export function getEventTypeBadgeClass(type: EventItem["type"]) {
   switch (type) {
@@ -26,7 +26,7 @@ export function calculateAge(birthdate: string) {
   return age
 }
 
-export function experienceLevelLabel(level?: string): Applicant["level"] {
+export function experienceLevelLabel(level?: string | null): Applicant["level"] {
   switch (level) {
     case "kezdo":
       return "Kezdő"
@@ -65,7 +65,7 @@ export function isMatchingListingToEvent(listing: Listing | undefined, event: Ev
   return titleMatches && locationMatches && dateMatches
 }
 
-export function resolveAvatarUrl(userData: any): string {
+export function resolveAvatarUrl(userData: UserRow | null | undefined): string {
   const directAvatar =
     userData?.avatar_url ??
     userData?.avatar ??
