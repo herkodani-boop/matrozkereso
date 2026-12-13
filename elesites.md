@@ -133,7 +133,7 @@ A látványterv: „Belépés Google-lel és Facebookkal” vászon a claude.ai-
   - December 13.: a meglévő „Matrózkereső” alkalmazásban (2255900992031080) nincs a sima „Facebook-belépés” használati eset, csak a posztolás és a „Facebook Login for Business”. A belépéshez valószínűleg második alkalmazás kell, `public_profile` és `email` joggal. Ehhez App Review nem kell; hogy a haladó hozzáféréshez üzleti ellenőrzés kell-e, abban a Meta leírásai ellentmondanak, az alkalmazás vezérlőpultján derül ki.
 - [x] Google márka (december 13.): név, logó, kezdőlap, adatvédelmi és ÁSZF-link, `matrozkereso.com` engedélyezett domain mentve.
 - [x] Google márkaellenőrzés (december 13.): sikerült.
-- [ ] „Publish branding” a Branding oldalon, hogy a név és a logó megjelenjen (7 napon belül, különben az ellenőrzés lejár).
+- [x] „Publish branding” (december 13.): a Google belépőablaka a „Matrózkereső” nevet és a logót mutathatja.
 - A Google ablakában eleinte a Supabase címe (…supabase.co) látszhat a Matrózkereső neve helyett. Megoldás: a Google márkaellenőrzése, vagy saját belépési cím (fizetős Supabase-kiegészítő).
 
 ### 4.4 Később, a tapasztalatok alapján
@@ -230,7 +230,7 @@ Géppel, amit lehet; telefonon, két valódi e-mail-címmel (**te**):
 - [ ] 3 napig naponta hibaellenőrzés (Claude).
 - [ ] Facebook Sharing Debugger: „Scrape Again” a www.matrozkereso.com-ra, és egy hirdetés linkjének előnézete.
 - [x] Google Search Console (december 13., a matrozkereso@gmail.com fiókban): `matrozkereso.com` domain tulajdon igazolva GoDaddy TXT rekorddal (a rekordot ne töröld), sitemap beküldve, a kezdőlapra és a Szabad helyekre indexelés kérve (mindkettő már benne volt a Google-ban).
-- [ ] A sitemap 2 „Invalid date” hibája: javítva a `test` ágon, kiadás után a Search Console-ban újraolvasás.
+- [x] A sitemap 2 „Invalid date” hibája javítva és kiadva (`main` = 81422a8), a Search Console-ban az állapot „Success”, 7 oldal.
   5. Egy hét múlva az Oldalak jelentésben: a kezdőlap, a Szabad helyek és a hirdetések indexelve vannak, a test.matrozkereso.com nincs benne.
 
   Nem kötelező: Bing Webmaster Tools → importálás a Search Console-ból, 2 perc.
