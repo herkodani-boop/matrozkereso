@@ -331,6 +331,12 @@ export function AuthGateModal({
   // eslint-disable-next-line react-hooks/exhaustive-deps -- a később megérkező inviteEmail ne törölje a kitöltött űrlapot
   }, [open, mode, initialView, prefill])
 
+  // A meghívott címe lekérdezés után érkezik, így az ablak addigra már nyitva lehet: külön is beírjuk, a többi mező marad.
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- a később megérkező cím kerül a mezőbe
+    if (open && inviteEmail) setEmail(inviteEmail)
+  }, [open, inviteEmail])
+
   async function handleForgotPassword(e: React.FormEvent) {
     e.preventDefault()
     setFormError(null)

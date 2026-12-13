@@ -150,6 +150,19 @@ describe("bejelentkezés", () => {
   })
 })
 
+describe("csapatmeghívó", () => {
+  it("a nyitás után megérkező meghívott cím is bekerül a mezőbe, a már kitöltött mezők megmaradnak", () => {
+    const { rerender } = render(<AuthGateModal open onOpenChange={vi.fn()} initialView="register" teamInvite />)
+    fireEvent.change(screen.getByLabelText("Teljes név"), { target: { value: "Kiss Anna" } })
+
+    rerender(<AuthGateModal open onOpenChange={vi.fn()} initialView="register" teamInvite inviteEmail="tag@example.hu" />)
+
+    expect(screen.getByLabelText("E-mail cím")).toHaveValue("tag@example.hu")
+    expect(screen.getByLabelText("E-mail cím")).toHaveAttribute("readonly")
+    expect(screen.getByLabelText("Teljes név")).toHaveValue("Kiss Anna")
+  })
+})
+
 describe("belépés Google-lel és Facebookkal", () => {
   beforeEach(() => {
     window.localStorage.clear()
