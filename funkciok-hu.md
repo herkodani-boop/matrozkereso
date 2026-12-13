@@ -55,8 +55,9 @@ A kezdőlap három változatban jelenik meg:
 ## Felhasználói szerepek
 
 - Mancsaft / legénységi felhasználó.
-- Kapitány / skipper felhasználó.
-- A szerep alapján más funkciók és nézetek jelennek meg.
+- Kapitány / skipper felhasználó: akinek hajója van.
+- A szerep a hajót követi: hajófelvételkor kapitány lesz, az utolsó hajó nélkül újra matróz; a tapasztalati szint megmarad. A felület a hajótulajdon alapján mutatja a kapitányi vagy a matróz nézetet.
+- A matróz bármikor felveheti a hajóját: a kezdőlap „Van saját hajód?” kártyájáról, a Profilom „Kapitány is vagy?” részéből vagy a profilmenüből.
 
 ## Bejelentkezés és regisztráció
 
@@ -163,7 +164,7 @@ A kezdőlap három változatban jelenik meg:
 ## Profilkezelés
 
 - Felhasználói profil mentése Supabase users táblába.
-- Név, email, telefonszám, születési dátum, szerep és avatar kezelése.
+- Név, email, telefonszám, születési dátum, tapasztalati szint és avatar kezelése; a saját hajó („Kapitány is vagy?” / „Hajóm”).
 - Fióktörlés a profilban: a profil, a profilkép, a hajók (képeikkel és eseményeikkel), a hirdetések, a jelentkezések, a csapattagságok és az eseményekre adott válaszok azonnal törlődnek.
 - Levelek a csapatokról: a napi összefoglaló és a sürgős levél külön ki- és bekapcsolható.
 - A fejlécben a bejelentkezett felhasználó adatai jelennek meg.

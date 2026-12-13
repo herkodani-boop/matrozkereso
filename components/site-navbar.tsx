@@ -13,6 +13,7 @@ import { NotificationsMenu } from "@/components/notifications-menu"
 import { stepBackToBrowse } from "@/components/listing/browse-memory"
 import { useSwipeToClose } from "@/components/use-swipe-to-close"
 import { useCrewData } from "@/components/crew/crew-data"
+import { NEW_BOAT_HREF } from "@/components/crew/own-boat-card"
 import { supabase } from "@/lib/supabase"
 import { isTestMode } from "@/lib/test-mode"
 import { clearHungarianValidationMessage, setHungarianValidationMessage } from "@/lib/hungarian-form-validation"
@@ -226,7 +227,7 @@ export function SiteNavbar() {
     if (!userId) return
     let active = true
     // Több hajónál a maybeSingle hibát adna; a kezdőlaphoz hasonlóan a legelsőt vesszük.
-    supabase
+    const fetchBoat = () => supabase
       .from("boats")
       .select("id, name")
       .eq("user_id", userId)
@@ -241,8 +242,13 @@ export function SiteNavbar() {
         const ownBoat = data?.[0]
         setBoatState(ownBoat?.id ? { userId, id: String(ownBoat.id), name: ownBoat.name ?? "Hajó" } : { userId, id: null, name: null })
       })
+    void fetchBoat()
+    // A kapitányi pulton felvett első hajó után (skipper-dashboard: boats-updated).
+    const handleBoatsUpdated = () => void fetchBoat()
+    window.addEventListener("boats-updated", handleBoatsUpdated)
     return () => {
       active = false
+      window.removeEventListener("boats-updated", handleBoatsUpdated)
     }
   }, [userId, pathname])
 
@@ -363,7 +369,7 @@ export function SiteNavbar() {
                           Profilom
                         </Link>
                         {boat && !isCaptain ? (
-                          <Link href="/kapitany-dashboard" role="menuitem" className={menuItemClass} onClick={() => setMenuOpen(false)}>
+                          <Link href={NEW_BOAT_HREF} role="menuitem" className={menuItemClass} onClick={() => setMenuOpen(false)}>
                             <Sailboat className="h-[18px] w-[18px] text-muted-foreground" aria-hidden="true" />
                             Saját hajóm van – felveszem
                           </Link>

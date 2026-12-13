@@ -22,6 +22,7 @@ import { authErrorMessage } from "@/lib/auth-messages"
 import { optimizeAvatarImage } from "@/lib/avatar-image-optimization"
 import { isSocialProvider, PROVIDER_NAMES } from "@/lib/social-login"
 import { FacebookLogo, GoogleLogo } from "@/components/social-login-buttons"
+import { OwnBoatSection } from "@/components/own-boat-section"
 
 type ProfileRow = {
   full_name: string
@@ -563,6 +564,8 @@ export default function ProfilPage() {
           {profileErrors.submit ? <p className="text-sm text-destructive" role="alert">{profileErrors.submit}</p> : null}
         </form>
       </section>
+
+      {userId ? <OwnBoatSection userId={userId} /> : null}
 
       <section id="levelek" className="mt-6 scroll-mt-20 rounded-2xl border border-border bg-card p-6 shadow-sm sm:p-8">
         <header className="mb-4">

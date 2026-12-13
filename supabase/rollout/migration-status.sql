@@ -122,7 +122,13 @@ with checks (sorrend, migracio, ellenorzes, megvan) as (
       to_regclass('public.moderation_checks') is not null
       and exists (select 1 from pg_trigger where tgname = 'prevent_ad_reactivation_by_user' and not tgisinternal)),
     (43, 'supabase/marketing-drafts-migration.sql', 'marketing_drafts tábla (Claude heti Facebook-posztvázlatai, admin Marketing rész)',
-      to_regclass('public.marketing_drafts') is not null)
+      to_regclass('public.marketing_drafts') is not null),
+    (44, 'role-follows-boat-migration.sql', 'a fiók szerepe a hajót követi (hajófelvételkor kapitány, az utolsó hajó nélkül matróz)',
+      exists (select 1 from pg_trigger where tgname = 'boats_sync_owner_role' and not tgisinternal)
+      and exists (
+        select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+        where n.nspname = 'public' and p.proname = 'prevent_user_identity_change' and p.prosrc like '%pg_trigger_depth%'
+      ))
 )
 select sorrend, migracio, megvan, ellenorzes
 from checks

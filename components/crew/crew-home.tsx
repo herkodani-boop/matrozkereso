@@ -13,6 +13,7 @@ import { useInvitations, useProfile } from "./crew-data"
 import { CrewOverview, crewSummary, useCrewOverviewData } from "./crew-overview"
 import { InvitationCard, PendingJoins, ProfileBanner, capitalize, primaryButton, secondaryButton, weekday } from "./crew-ui"
 import { OpenListings } from "./open-listings"
+import { OwnBoatCard } from "./own-boat-card"
 
 // Az új matróz köszöntése és az ajánlott helyek a profilban megadott szintje szerint: kezdőnek a kezdőbarát helyek,
 // haladónak és profinak elöl a tapasztaltaknak szólók (lib/open-listings).
@@ -95,6 +96,8 @@ export function CrewHome() {
                 level={level}
               />
             ) : null}
+            {/* Akinek már van csapata vagy jelentkezése, annak a lap alján: elöl a saját vitorlázásai maradnak. */}
+            <OwnBoatCard />
           </>
         )}
       </main>
@@ -133,36 +136,36 @@ function CrewGettingStarted({ profileDone }: { profileDone: boolean }) {
 
   return (
     <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
-      <section aria-labelledby="crew-steps" className="overflow-hidden rounded-2xl border border-border bg-card">
-        <div className="flex items-center justify-between gap-3 border-b border-border/70 px-5 py-4">
-          <h2 id="crew-steps" className="text-base font-semibold">Első lépések</h2>
-          <span className="text-sm text-muted-foreground">{steps.filter((step) => step.done).length} / {steps.length} kész</span>
-        </div>
-        <ol>
-          {steps.map((step, index) => (
-            <li key={step.title} className="flex flex-wrap items-center gap-x-4 gap-y-3 border-b border-border/70 px-5 py-4">
-              <span
-                className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-sm font-bold ${
-                  step.done ? "bg-brand-soft text-brand-ink" : index === nextIndex ? "bg-brand text-white" : "bg-secondary text-muted-foreground"
-                }`}
-              >
-                {step.done ? <Check className="h-5 w-5" aria-hidden="true" /> : index + 1}
-                <span className="sr-only">{step.done ? "Kész" : `${index + 1}. lépés`}</span>
-              </span>
-              <div className="min-w-0 flex-[999_1_240px]">
-                <p className={`font-semibold ${step.done ? "text-muted-foreground" : ""}`}>{step.title}</p>
-                {!step.done ? <p className="mt-0.5 text-sm text-muted-foreground">{step.text}</p> : null}
-              </div>
-              {!step.done ? (
-                <Link href={step.href} className={index === nextIndex ? primaryButton : secondaryButton}>{step.action}</Link>
-              ) : null}
-            </li>
-          ))}
-        </ol>
-        <p className="px-5 py-3.5 text-sm text-muted-foreground">
-          Van saját hajód? <Link href="/kapitany-dashboard" className="font-semibold text-brand-ink underline-offset-4 hover:underline">Vedd fel</Link>, és legénységet is kereshetsz.
-        </p>
-      </section>
+      <div className="flex flex-col gap-5">
+        <section aria-labelledby="crew-steps" className="overflow-hidden rounded-2xl border border-border bg-card">
+          <div className="flex items-center justify-between gap-3 border-b border-border/70 px-5 py-4">
+            <h2 id="crew-steps" className="text-base font-semibold">Első lépések</h2>
+            <span className="text-sm text-muted-foreground">{steps.filter((step) => step.done).length} / {steps.length} kész</span>
+          </div>
+          <ol>
+            {steps.map((step, index) => (
+              <li key={step.title} className="flex flex-wrap items-center gap-x-4 gap-y-3 border-b border-border/70 px-5 py-4 last:border-b-0">
+                <span
+                  className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-sm font-bold ${
+                    step.done ? "bg-brand-soft text-brand-ink" : index === nextIndex ? "bg-brand text-white" : "bg-secondary text-muted-foreground"
+                  }`}
+                >
+                  {step.done ? <Check className="h-5 w-5" aria-hidden="true" /> : index + 1}
+                  <span className="sr-only">{step.done ? "Kész" : `${index + 1}. lépés`}</span>
+                </span>
+                <div className="min-w-0 flex-[999_1_240px]">
+                  <p className={`font-semibold ${step.done ? "text-muted-foreground" : ""}`}>{step.title}</p>
+                  {!step.done ? <p className="mt-0.5 text-sm text-muted-foreground">{step.text}</p> : null}
+                </div>
+                {!step.done ? (
+                  <Link href={step.href} className={index === nextIndex ? primaryButton : secondaryButton}>{step.action}</Link>
+                ) : null}
+              </li>
+            ))}
+          </ol>
+        </section>
+        <OwnBoatCard />
+      </div>
 
       <aside aria-labelledby="crew-flow" className="overflow-hidden rounded-2xl border border-border bg-card">
         <h2 id="crew-flow" className="border-b border-border/70 px-5 py-4 text-base font-semibold">Így jutsz fel egy hajóra</h2>

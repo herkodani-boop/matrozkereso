@@ -39,12 +39,15 @@ export function BoatRegistrationModal({
   existingBoat,
   onOpenChange,
   onBoatSaved,
+  fromCrew = false,
 }: {
   open: boolean
   mode: "create" | "edit"
   existingBoat: Boat | null
   onOpenChange: (open: boolean) => void
   onBoatSaved: (boat: Boat) => void
+  // Matrózként nyitotta (Profilom, kezdőlap: ?hajo=uj): elmondjuk, mi változik a fiókján.
+  fromCrew?: boolean
 }) {
   const { user: authenticatedUser } = useAuth()
   const [name, setName] = useState("")
@@ -331,9 +334,14 @@ export function BoatRegistrationModal({
         <div className="flex flex-col gap-6 p-6 sm:p-8">
           <DialogHeader className="gap-1.5">
             <DialogTitle className="text-balance text-xl font-bold tracking-tight text-foreground sm:text-2xl">
-              {mode === "edit" ? "Hajó adatok szerkesztése" : "Hajó regisztrációja"}
+              {mode === "edit" ? "Hajó adatok szerkesztése" : "Hajó felvétele"}
             </DialogTitle>
-            {mode === "create" ? (
+            {mode === "create" && fromCrew ? (
+              <DialogDescription render={<div />} className="mt-3 flex flex-col gap-1 rounded-xl border border-brand-line bg-brand-soft px-4 py-3.5 text-sm leading-relaxed text-foreground">
+                <span className="font-semibold text-brand-ink">Ezzel kapitány is leszel.</span>
+                <span>Szabad helyet hirdethetsz és csapatot szervezhetsz. Más hajókra ugyanúgy jelentkezhetsz, a tapasztalati szinted megmarad.</span>
+              </DialogDescription>
+            ) : mode === "create" ? (
               <DialogDescription className="text-pretty leading-relaxed">
                 Add meg a hajód adatait. Mentés után visszatérsz a kapitányi felületre, ahol külön adhatod fel az első hirdetést.
               </DialogDescription>

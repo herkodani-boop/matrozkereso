@@ -24,6 +24,7 @@ export function useDeepLinks({
   resetNewEventForm,
   setIsInviteModalOpen,
   setApplicantFilter,
+  openCrewBoatForm,
 }: {
   setActiveDashboardTab: DashboardData["setActiveDashboardTab"]
   listings: DashboardData["listings"]
@@ -40,16 +41,18 @@ export function useDeepLinks({
   resetNewEventForm: ReturnType<typeof useEventActions>["resetNewEventForm"]
   setIsInviteModalOpen: ReturnType<typeof useTeamActions>["setIsInviteModalOpen"]
   setApplicantFilter: ListingView["setApplicantFilter"]
+  // ?hajo=uj: a hajó nélküli fiók (matróz) hajófelvétele, a Profilomból és a kezdőlapról.
+  openCrewBoatForm: () => void
 }) {
   // A kezdőlap mélylinkjei, a betöltés végén egyszer feldolgozva:
   // ?hirdetes=uj, ?esemeny=uj, ?esemeny=<id>, ?jelentkezok=<hirdetés id>,
-  // ?hirdetes-esemenyre=<esemény id>, ?meghivas=uj, ?ful=esemenyek|hirdetesek|csapat
+  // ?hirdetes-esemenyre=<esemény id>, ?meghivas=uj, ?ful=esemenyek|hirdetesek|csapat, ?hajo=uj (csak hajó nélkül)
   // Feldolgozás után kivesszük őket a címből, így egy értesítés linkje a már nyitott oldalon is működik.
   const searchParams = useSearchParams()
   useEffect(() => {
     if (boatLoading) return
     const params = new URLSearchParams(searchParams)
-    const keys = ["hirdetes", "esemeny", "jelentkezok", "hirdetes-esemenyre", "meghivas", "ful"]
+    const keys = ["hirdetes", "esemeny", "jelentkezok", "hirdetes-esemenyre", "meghivas", "ful", "hajo"]
     if (!keys.some((key) => params.has(key))) return
     const listingAction = params.get("hirdetes")
     const eventParam = params.get("esemeny")
@@ -57,10 +60,14 @@ export function useDeepLinks({
     const listingForEventId = params.get("hirdetes-esemenyre")
     const inviteAction = params.get("meghivas")
     const tab = params.get("ful")
+    const boatAction = params.get("hajo")
     keys.forEach((key) => params.delete(key))
     const query = params.toString()
     window.history.replaceState(null, "", `${window.location.pathname}${query ? `?${query}` : ""}`)
-    if (!hasBoat) return
+    if (!hasBoat) {
+      if (boatAction === "uj") openCrewBoatForm()
+      return
+    }
 
     if (listingAction === "uj") {
       openModal("listing")

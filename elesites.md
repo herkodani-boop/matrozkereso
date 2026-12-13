@@ -141,6 +141,9 @@ A látványterv: „Belépés Google-lel és Facebookkal” vászon a claude.ai-
 - [ ] Társkapitány: más is kezelheti a csapatot.
 - [ ] Ismétlődő esemény, például heti edzés.
 - [ ] Hajós szerepek 2–4. fázis: matróz profil („Mit vállalnál?”) és jelentkezés posztra; poszt a csapattagoknál; a fiók-szerepkör egyszerűsítése.
+  - [x] 4. fázis, első lépés (december 13., `test` ágon): **a fiók szerepe a hajót követi.** Külön szerepkapcsoló nincs, mert a felület eddig is a hajótulajdon alapján döntött. Hajófelvételkor a `users.role` kapitány lesz, az utolsó hajó nélkül matróz; a tapasztalati szint megmarad, közvetlenül továbbra sem írható át. A matróz kezdőlapján „Van saját hajód?” kártya, a Profilomban „Kapitány is vagy?” rész; mindkettő a `/kapitany-dashboard?hajo=uj` hajófelvételt nyitja, mentés után a kezdőlap kapitányi Első lépései jönnek. Látványterv: https://claude.ai/artifact/KvRjWQbGEFsZnStaLjbbRN
+    - [x] [role-follows-boat-migration.sql](supabase/migrations/role-follows-boat-migration.sql) a teszt DB-n (december 13.; élő próba ideiglenes fiókkal 11/11, a felület 360/390/430/1440 képponton, világosan és sötéten rendben).
+    - [ ] **Élesen a kód kiadása előtt** (a te jóváhagyásoddal): a migráció az éles SQL Editorban, utána a [migration-status.sql](supabase/rollout/migration-status.sql) 44. sora `true`. Kód nélkül is biztonságos: a meglévő hajós fiókokat kapitányra állítja, mást nem változtat.
 - [ ] Részvételi statisztika a kapitánynak.
 - [ ] E-mail-cím módosítása a profilban.
 - [ ] Hajó törlése fióktörlés nélkül, és több hajó egy kapitánynak.

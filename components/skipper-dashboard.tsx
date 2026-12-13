@@ -1,5 +1,7 @@
 "use client"
 
+import { useState } from "react"
+import { useRouter } from "next/navigation"
 import { useAuth } from "@/components/auth-provider"
 import { Button } from "@/components/ui/button"
 import { AuthGateModal } from "@/components/auth-gate-modal"
@@ -35,6 +37,8 @@ import { ListingsPanel } from "@/components/skipper-dashboard/listings-panel"
 
 export function SkipperDashboard() {
   const { user } = useAuth()
+  const router = useRouter()
+  const [boatFromCrew, setBoatFromCrew] = useState(false)
   const data = useDashboardData(user)
   const feedback = useActionFeedback()
   const view = useListingView(data)
@@ -102,6 +106,11 @@ export function SkipperDashboard() {
     resetNewEventForm,
     setIsInviteModalOpen,
     setApplicantFilter,
+    openCrewBoatForm: () => {
+      setBoatModalMode("create")
+      setBoatFromCrew(true)
+      setIsBoatModalOpen(true)
+    },
   })
   const requests = useJoinRequests(boat?.id ?? null)
   const profileDialog = useProfileDialog(listings)
@@ -171,11 +180,18 @@ export function SkipperDashboard() {
           setIsBoatModalOpen(open)
           if (!open) {
             setBoatModalMode("create")
+            setBoatFromCrew(false)
           }
         }}
+        fromCrew={boatFromCrew}
         onBoatSaved={(savedBoat) => {
+          const created = !hasBoat
           setBoat(savedBoat)
           setHasBoat(true)
+          // A fejléc ("Hajóm" menüpont) oldalváltás nélkül is frissüljön.
+          if (created) window.dispatchEvent(new Event("boats-updated"))
+          // Aki matrózként vette fel a hajóját, a kezdőlapra megy: ott a kapitányi Első lépések vezetik tovább.
+          if (created && boatFromCrew) router.push("/")
         }}
       />
 
