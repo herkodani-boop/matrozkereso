@@ -120,7 +120,9 @@ with checks (sorrend, migracio, ellenorzes, megvan) as (
       to_regclass('public.support_tickets') is not null),
     (42, 'moderation-migration.sql', 'moderation_checks tábla (Claude ellenőrzi a nyilvános szövegeket és képeket, az új kód enélkül nem működik)',
       to_regclass('public.moderation_checks') is not null
-      and exists (select 1 from pg_trigger where tgname = 'prevent_ad_reactivation_by_user' and not tgisinternal))
+      and exists (select 1 from pg_trigger where tgname = 'prevent_ad_reactivation_by_user' and not tgisinternal)),
+    (43, 'supabase/marketing-drafts-migration.sql', 'marketing_drafts tábla (Claude heti Facebook-posztvázlatai, admin Marketing rész)',
+      to_regclass('public.marketing_drafts') is not null)
 )
 select sorrend, migracio, megvan, ellenorzes
 from checks
