@@ -3,6 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js"
 import { firstRow } from "@/lib/api-request"
 import { loadCaptainDigests, markDigestsTold, type CaptainDigest } from "@/lib/attendance-letters"
 import { saveBackup } from "@/lib/backup"
+import { checkFacebookToken } from "@/lib/facebook-page"
 import { sendOperatorReport, type OperatorReport } from "@/lib/error-log"
 import { budapestDateKey } from "@/lib/event-format"
 import { sendListingLetters } from "@/lib/listing-letters"
@@ -195,10 +196,12 @@ export async function runDailyJob(adminClient: SupabaseClient, { now = new Date(
   const calendar = await step<RaceCalendarSync | null>("versenynaptár", () => syncRaceCalendars(adminClient, Number(todayKey.slice(0, 4)), now), null)
   const savedRows = await step<number | null>("mentés", () => saveBackup(adminClient, todayKey), null)
   await step("takarítás", () => cleanUp(adminClient, now), undefined)
+  const facebookWarning = await step<string | null>("Facebook-token", () => checkFacebookToken(), null)
   // A lépések hibái csak a futás után kerülnek a hibanaplóba, ezért a jelentés külön megírja őket.
   const warnings = [
     ...(failedSteps.length > 0 ? [`A mai futásban hibára futott: ${failedSteps.join(", ")}. A részletek a hibanaplóban (app_errors).`] : []),
     ...(calendar?.warnings ?? []),
+    ...(facebookWarning ? [facebookWarning] : []),
   ]
   // Az admin Statisztikák oldalának „Esti futás” csempéje is mutassa.
   if (calendar && calendar.warnings.length > 0) failedSteps.push("versenynaptár")

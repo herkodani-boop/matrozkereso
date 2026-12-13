@@ -8,7 +8,7 @@ import { SiteAnalytics } from '@/components/site-analytics'
 import { SiteNavbar } from '@/components/site-navbar'
 import { TranslateGuard } from '@/components/translate-guard'
 import { getAppBaseUrl } from '@/lib/email-html'
-import { baseOpenGraph, shareImage, shareTitle, siteDescription } from '@/lib/share-metadata'
+import { baseOpenGraph, facebookAppId, shareImage, shareTitle, siteDescription } from '@/lib/share-metadata'
 
 const geistSans = Geist({ variable: '--font-geist-sans', subsets: ['latin'] })
 const geistMono = Geist_Mono({
@@ -26,6 +26,7 @@ export const metadata: Metadata = {
   // Facebook, Messenger, WhatsApp és társaik előnézete: a balatoni fotó a címmel (lib/share-metadata.ts). A kanonikus
   // címmel rendelkező lapok ezt bővítik az og:url-lel.
   openGraph: baseOpenGraph,
+  facebook: { appId: facebookAppId },
   twitter: {
     card: 'summary_large_image',
     title: shareTitle,

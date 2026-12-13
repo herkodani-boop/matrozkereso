@@ -42,6 +42,26 @@ export async function publishToFacebook(post: FacebookPost, fetcher: typeof fetc
   return id
 }
 
+const CHECK_TIMEOUT_MS = 5_000
+
+// Az esti futás ezzel nézi meg, hogy az oldal tokenje él-e még (egy olvasó hívás). A figyelmeztetés szövegét adja vissza,
+// vagy null-t: ha minden rendben, ha nincs token beállítva (teszt, helyi gép), vagy ha a Facebook épp nem érhető el.
+export async function checkFacebookToken(fetcher: typeof fetch = fetch): Promise<string | null> {
+  const config = facebookConfig()
+  if (!config.ready) return null
+  try {
+    const response = await fetcher(`https://graph.facebook.com/${GRAPH_VERSION}/${config.pageId}?fields=id`, { headers: { Authorization: `Bearer ${config.token}` }, signal: AbortSignal.timeout(CHECK_TIMEOUT_MS) })
+    const result = (await response.json().catch(() => ({}))) as { error?: { message?: string; code?: number; is_transient?: boolean } }
+    // A Facebook átmeneti hibája nem a token baja: holnap úgyis újra megnézzük.
+    if (response.ok || response.status >= 500 || result.error?.is_transient) return null
+    const reason = result.error?.code === 190 ? "lejárt vagy érvénytelen" : result.error?.message ?? `HTTP ${response.status}`
+    return `A Facebook-oldal tokenje (META_PAGE_TOKEN) nem működik (${reason}). A Kiteszem gombhoz új token kell a Vercelbe.`
+  } catch (error) {
+    console.error("A Facebook-token ellenőrzése nem sikerült:", error)
+    return null
+  }
+}
+
 // A poszt címe az oldalon (oldalazonosító_posztazonosító alakú azonosítóból).
 export function facebookPostUrl(postId: string) {
   const [page, post] = postId.split("_")

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import { facebookConfig, facebookPostUrl, publishToFacebook } from "@/lib/facebook-page"
+import { checkFacebookToken, facebookConfig, facebookPostUrl, publishToFacebook } from "@/lib/facebook-page"
 
 const reply = (status: number, body: unknown) => vi.fn(async () => new Response(JSON.stringify(body), { status })) as unknown as typeof fetch
 
@@ -50,6 +50,42 @@ describe("publishToFacebook", () => {
   it("refuses without configuration", async () => {
     vi.stubEnv("FB_PAGE_ID", "")
     await expect(publishToFacebook({ message: "Szia!" }, reply(200, {}))).rejects.toThrow(/FB_PAGE_ID/)
+  })
+})
+
+describe("checkFacebookToken", () => {
+  beforeEach(() => {
+    vi.stubEnv("META_PAGE_TOKEN", "oldal-token")
+    vi.stubEnv("FB_PAGE_ID", "123")
+  })
+  afterEach(() => {
+    vi.unstubAllEnvs()
+  })
+
+  it("is quiet when the token works, and keeps the token out of the address", async () => {
+    const fetcher = reply(200, { id: "123" })
+    expect(await checkFacebookToken(fetcher)).toBeNull()
+    const [url, init] = (fetcher as unknown as ReturnType<typeof vi.fn>).mock.calls[0] as [string, RequestInit]
+    expect(url).toBe("https://graph.facebook.com/v27.0/123?fields=id")
+    expect(init.headers).toEqual({ Authorization: "Bearer oldal-token" })
+  })
+
+  it("warns about a dead token", async () => {
+    expect(await checkFacebookToken(reply(400, { error: { code: 190 } }))).toContain("META_PAGE_TOKEN) nem működik (lejárt vagy érvénytelen)")
+  })
+
+  it("ignores Facebook's own trouble and network errors", async () => {
+    expect(await checkFacebookToken(reply(503, {}))).toBeNull()
+    expect(await checkFacebookToken(reply(400, { error: { code: 2, is_transient: true } }))).toBeNull()
+    const offline = vi.fn(async () => { throw new Error("offline") }) as unknown as typeof fetch
+    expect(await checkFacebookToken(offline)).toBeNull()
+  })
+
+  it("does not call Facebook without a token", async () => {
+    vi.stubEnv("META_PAGE_TOKEN", "")
+    const fetcher = reply(200, {})
+    expect(await checkFacebookToken(fetcher)).toBeNull()
+    expect(fetcher).not.toHaveBeenCalled()
   })
 })
 

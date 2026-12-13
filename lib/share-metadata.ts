@@ -7,6 +7,9 @@ export const shareTitle = "Matrózkereső – vitorlás csapatok és szabad hely
 export const siteDescription =
   "Nagyhajós vitorlázás: szervezd a csapatodat, kövesd, ki jön a következő versenyre, vagy találj szabad helyet egy hajón. Kezdőként is."
 
+// A Meta-alkalmazás („Matrózkereső”) nyilvános azonosítója, fb:app_id-ként; a Sharing Debugger hiányolta.
+export const facebookAppId = "2255900992031080"
+
 // A ?v= a Facebook képgyorsítótára miatt: a kép cseréjekor növelni kell.
 export const shareImage = { url: "/og-image.jpg?v=3", width: 1200, height: 630, alt: "Vitorlás versenyhajók a Balatonon, Tihany előtt" }
 
