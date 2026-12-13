@@ -158,6 +158,39 @@ describe("moderate", () => {
     expect(clean.writes.find((write) => write.table === "moderation_checks")?.payload).toMatchObject({ verdict: "ok", action: "none", status: "approved" })
   })
 
+  it("lets a race link through in a crew event, but still flags a phone number there", async () => {
+    const notes = "Rendező: BYC\nVersenykiírás és részletek: https://hunsail.hu/versenyek/123\nHonlap: www.kekszalag.hu"
+    create.mockResolvedValueOnce(answer({ verdict: "ok", categories: [], reason: "Versenyesemény." }))
+    const event = fakeClient({ boat_events: { one: { title: "Kékszalag", location: "Balatonfüred", notes, is_deleted: false, boat: { user_id: "u1" } } }, moderation_checks: { one: null } })
+    expect(await moderate(event.client, "event", "e1", { deadline: Date.now() + 60_000 })).toBe("ok")
+    const request = create.mock.calls[0][0] as { messages: { content: string }[] }
+    expect(request.messages[0].content).toContain("Versenykiírás és részletek: [link]")
+    expect(request.messages[0].content).toContain("Honlap: [link]")
+    expect(request.messages[0].content).not.toMatch(/hunsail|kekszalag\.hu/)
+    expect(request.messages[0].content).toContain("csapaton belüli esemény")
+    // Az admin oldalon az eredeti szöveg látszik, a linkkel együtt.
+    expect(event.writes.find((write) => write.table === "moderation_checks")?.payload).toMatchObject({ kind: "event", verdict: "ok", excerpt: expect.stringContaining("https://hunsail.hu/versenyek/123") })
+
+    create.mockResolvedValueOnce(answer({ verdict: "flagged", categories: ["elerhetoseg"], reason: "Telefonszám a megjegyzésben." }))
+    const phone = fakeClient({ boat_events: { one: { title: "Edzés", location: "Füred", notes: "Hívj: +36 30 123 4567", is_deleted: false, boat: { user_id: "u1" } } }, moderation_checks: { one: null, count: 1 } })
+    expect(await moderate(phone.client, "event", "e2", { deadline: Date.now() + 60_000 })).toBe("flagged")
+    expect((create.mock.calls[1][0] as { messages: { content: string }[] }).messages[0].content).toContain("+36 30 123 4567")
+  })
+
+  it("keeps an external link in a public listing in front of Claude, and holds the listing if flagged", async () => {
+    create.mockResolvedValue(answer({ verdict: "flagged", categories: ["elerhetoseg"], reason: "Külső link a hirdetésben." }))
+    const { client, writes } = fakeClient({
+      ads: { one: { title: "Túra", location: "Tihany", captain_note: "Részletek: https://pelda-oldal.hu/tura", user_id: "u1", is_deleted: false } },
+      moderation_checks: { one: null, count: 1 },
+      users: { one: { email: "kapitany@pelda.hu", full_name: "Kovács Bence" } },
+    })
+    expect(await moderate(client, "listing", "a2", { deadline: Date.now() + 60_000 })).toBe("flagged")
+    const request = create.mock.calls[0][0] as { messages: { content: string }[] }
+    expect(request.messages[0].content).toContain("https://pelda-oldal.hu/tura")
+    expect(request.messages[0].content).not.toContain("[link]")
+    expect(writes.find((write) => write.table === "moderation_checks")?.payload).toMatchObject({ kind: "listing", verdict: "flagged", categories: ["elerhetoseg"], action: "held" })
+  })
+
   it("does not ask again about content it has already checked", async () => {
     const { client } = fakeClient({ users: { one: { full_name: "Kiss Anna", avatar_url: null, is_deleted: false } }, moderation_checks: { one: { id: 5 } } })
     expect(await moderate(client, "profile", "u2")).toBe("already-checked")
