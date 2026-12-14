@@ -224,7 +224,7 @@ export async function runDailyJob(adminClient: SupabaseClient, { now = new Date(
   )
   const report = await step("jelentés", () => sendOperatorReport(adminClient, since, warnings, deadline, support.awaiting, moderation.open, marketing.due ? marketing.waiting : 0), { errors: 0, feedback: 0, reports: 0, warnings: 0 })
   const weeklyReport = (weekly ?? isWeeklyReportDay(todayKey))
-    ? await step<WeeklyReport | null>("heti jelentés", () => sendWeeklyReport(adminClient, now, deadline), null)
+    ? await step<WeeklyReport | null>("heti jelentés", async () => (await sendWeeklyReport(adminClient, now, deadline)).report, null)
     : null
 
   const result = { digest, captains, applicants, calendar: calendar?.counts ?? null, savedRows, moderation, support, marketing, report, weekly: weeklyReport, failedSteps }

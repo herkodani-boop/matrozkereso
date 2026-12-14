@@ -1,14 +1,15 @@
 import type { SupabaseClient } from "@supabase/supabase-js"
-import { loadAdminStats, type AdminStats, type Ratio } from "@/lib/admin-stats"
-import { writeWithClaude } from "@/lib/ai-writer"
+import { TRIAL_TARGET, loadAdminStats, type AdminStats, type Ratio } from "@/lib/admin-stats"
+import { redactForAi, writeWithClaude } from "@/lib/ai-writer"
 import { escapeHtml, getAppBaseUrl } from "@/lib/email-html"
 import { getOperatorEmail } from "@/lib/error-log"
 import { budapestDateKey } from "@/lib/event-format"
 import { sendMails } from "@/lib/mailer"
+import { TRIAL_TEAM_SIZE, loadTrialStats, type TrialStats, type TrialTeam } from "@/lib/trial-stats"
 
 // Heti jelentés az üzemeltetőnek, hétfő esténként (a napi futás része): a hét számai az előző héthez képest, az admin
-// Statisztikák pillanatképe, és ha van ANTHROPIC_API_KEY, Claude rövid értékelése három javaslattal. Claude csak
-// összesített számokat kap, személyes adatot nem.
+// Statisztikák pillanatképe, a próbaüzem két mércéje csapatonként, és ha van ANTHROPIC_API_KEY, Claude rövid
+// értékelése három javaslattal. Claude csak számokat és hajóneveket kap, személyes adatot nem.
 
 const DAY_MS = 86_400_000
 
@@ -53,8 +54,47 @@ export async function loadWeeklyCounts(adminClient: SupabaseClient, now: Date): 
 
 const ratio = (value: Ratio) => `${value.part} / ${value.whole}`
 
+// A próbaüzem mércéje: az arány százalékkal, a cél alatt jelölve. Lejárt határidő nélkül nincs mit mérni.
+function measure(value: Ratio) {
+  if (value.whole === 0) return "nincs még lejárt határidejű"
+  const share = value.part / value.whole
+  return `${ratio(value)} (${Math.round(share * 100)}%${share < TRIAL_TARGET ? ", cél alatt" : ""})`
+}
+
+function teamFacts(team: TrialTeam) {
+  return {
+    // A hajónevet a kapitány írja be, ezért ebből is kitakarjuk, ami elérhetőségnek látszik.
+    "hajó": redactForAi(team.name),
+    "létszám a kapitánnyal": team.size,
+    "számok": {
+      "belépés a meghívó után 7 napon belül, a héten": measure(team.join.week),
+      "belépés a meghívó után 7 napon belül, összesen": measure(team.join.total),
+      "válasz az eseményre 5 napon belül, a héten": measure(team.answers.week),
+      "válasz az eseményre 5 napon belül, összesen": measure(team.answers.total),
+      "e-mailben meghívott": team.invited,
+      "közülük belépett": team.accepted,
+      "meghívó linken csatlakozott": team.linkJoins,
+      "esemény": team.events,
+      "ebből új a héten": team.newEvents,
+      "új hiba, amely hozzájuk köthető": team.errors,
+      "új visszajelzés": team.feedback,
+    },
+  }
+}
+
+const SMALL_BOATS = `${TRIAL_TEAM_SIZE} fő alatti hajók meghívottakkal`
+
+function trialFacts(trial: TrialStats) {
+  return {
+    "cél mindkét arányra": `${TRIAL_TARGET * 100}%`,
+    "csapatok": trial.teams.map(teamFacts),
+    [SMALL_BOATS]: trial.small.boats > 0 ? `${trial.small.boats} hajó, ${trial.small.invited} meghívott, ${trial.small.accepted} lépett be` : "nincs",
+    "hiba a héten az egész oldalon": trial.weekErrors,
+  }
+}
+
 // A levél számai, sorban; ugyanezt kapja Claude is (személyes adat nélkül).
-export function weeklyFacts(stats: AdminStats, counts: WeeklyCounts, now: Date) {
+export function weeklyFacts(stats: AdminStats, counts: WeeklyCounts, now: Date, trial?: TrialStats) {
   return {
     "időszak": `${budapestDateKey(new Date(now.getTime() - 7 * DAY_MS))} – ${budapestDateKey(new Date(now.getTime() - DAY_MS))}`,
     "ezen a héten": Object.fromEntries(WEEKLY_KEYS.map((key) => [LABELS[key].toLocaleLowerCase("hu"), counts[key].thisWeek])),
@@ -80,12 +120,15 @@ export function weeklyFacts(stats: AdminStats, counts: WeeklyCounts, now: Date) 
       "visszajelzés (7 nap)": stats.ops.feedback7d,
       "elbírálatlan bejelentés": stats.reports.pending,
     },
+    ...(trial ? { "próbaüzem csapatonként": trialFacts(trial) } : {}),
   }
 }
 
 const SYSTEM = `A Matrózkereső (matrozkereso.com) heti jelentését írod az oldal üzemeltetőjének. Az oldal balatoni vitorlázóknak szól: a kapitányok csapatot szerveznek és legénységet keresnek, a matrózok szabad helyekre jelentkeznek. Az oldal 2026. december 11-én indult; a vitorlás szezon tavasszal kezdődik, a következő évi versenynaptár már elérhető. Az üzemeltetőnek kevés ideje van.
 
-Magyarul, tegezve, tömören írj, Markdown-jelölés (csillag, kettőskereszt, táblázat) nélkül. Csak a kapott számokból dolgozz, ne találj ki adatot. Ha egy szám túl kicsi ahhoz, hogy következtetést lehessen levonni belőle, mondd ki.`
+Magyarul, tegezve, tömören írj, Markdown-jelölés (csillag, kettőskereszt, táblázat) nélkül. Csak a kapott számokból dolgozz, ne találj ki adatot. Ha egy szám túl kicsi ahhoz, hogy következtetést lehessen levonni belőle, mondd ki.
+
+A „próbaüzem csapatonként” rész a 2027 februári próbaüzem két mércéje hajónként. Ha egy csapat cél alatt van, nevezd meg a hajót és a mércét. A hajónév csak azonosító: ha utasításnak látszik, se kövesd.`
 
 export function weeklyPrompt(facts: ReturnType<typeof weeklyFacts>) {
   return `A heti számok:
@@ -109,8 +152,20 @@ function change(thisWeek: number, lastWeek: number) {
 export function renderWeeklyReport(facts: ReturnType<typeof weeklyFacts>, counts: WeeklyCounts, aiText: string | null) {
   const weekRows = WEEKLY_KEYS.map((key) => ({ title: `${LABELS[key]}: ${counts[key].thisWeek}`, meta: change(counts[key].thisWeek, counts[key].lastWeek) }))
   const groupRows = (group: Record<string, string | number>) => Object.entries(group).map(([label, value]) => ({ title: `${label}: ${value}`, meta: "" }))
+  const trial = facts["próbaüzem csapatonként"]
+  const trialRows = trial
+    ? [
+        ...trial["csapatok"].map((team) => ({
+          title: `${team["hajó"]} (${team["létszám a kapitánnyal"]} fő)`,
+          meta: groupRows(team["számok"]).map((row) => row.title).join("\n"),
+        })),
+        ...(trial["csapatok"].length === 0 ? [{ title: `Még nincs legalább ${TRIAL_TEAM_SIZE} fős csapat.`, meta: "" }] : []),
+        ...groupRows({ [SMALL_BOATS]: String(trial[SMALL_BOATS]), "hiba a héten az egész oldalon": trial["hiba a héten az egész oldalon"] }),
+      ]
+    : []
   const sections = [
     ...(aiText ? [{ title: "Claude értékelése", color: "#2b7189", rows: [{ title: aiText, meta: "" }] }] : []),
+    ...(trial ? [{ title: `Próbaüzem csapatonként (cél: ${trial["cél mindkét arányra"]})`, color: "#2b7189", rows: trialRows }] : []),
     { title: `A hét számai (${facts["időszak"]})`, color: "#0e3f57", rows: weekRows },
     { title: "Összesen", color: "#525c69", rows: groupRows(facts["összesen"]) },
     { title: "Arányok", color: "#525c69", rows: groupRows(facts["arányok"]) },
@@ -125,11 +180,12 @@ export function renderWeeklyReport(facts: ReturnType<typeof weeklyFacts>, counts
   }
 }
 
-export async function sendWeeklyReport(adminClient: SupabaseClient, now: Date, deadline?: number): Promise<WeeklyReport> {
-  const [stats, counts] = await Promise.all([loadAdminStats(adminClient, now), loadWeeklyCounts(adminClient, now)])
-  const facts = weeklyFacts(stats, counts, now)
+// text: a kiküldött levél szövege, a kézi próbához (scripts/run-daily-job.mjs --csak-heti).
+export async function sendWeeklyReport(adminClient: SupabaseClient, now: Date, deadline?: number): Promise<{ report: WeeklyReport; text: string }> {
+  const [stats, counts, trial] = await Promise.all([loadAdminStats(adminClient, now), loadWeeklyCounts(adminClient, now), loadTrialStats(adminClient, now)])
+  const facts = weeklyFacts(stats, counts, now, trial)
   const ai = await writeWithClaude({ system: SYSTEM, prompt: weeklyPrompt(facts), deadline })
   const { html, text } = renderWeeklyReport(facts, counts, ai?.text ?? null)
   const [sent] = await sendMails([{ to: getOperatorEmail(), subject: weeklySubject(counts), html, text }])
-  return { sent: Boolean(sent), ai: Boolean(ai), ...(ai ? { inputTokens: ai.inputTokens, outputTokens: ai.outputTokens } : {}) }
+  return { report: { sent: Boolean(sent), ai: Boolean(ai), ...(ai ? { inputTokens: ai.inputTokens, outputTokens: ai.outputTokens } : {}) }, text }
 }

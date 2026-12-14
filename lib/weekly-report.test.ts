@@ -52,6 +52,32 @@ describe("weekly report", () => {
     expect(withoutAi.html).not.toContain("Claude")
   })
 
+  it("shows the trial's two measures per boat, to Claude too", () => {
+    const facts = weeklyFacts(stats, counts, now, {
+      teams: [{
+        name: "Szellő +36 30 123 4567", size: 6, invited: 5, accepted: 4, linkJoins: 1, events: 3, newEvents: 1,
+        join: { week: { part: 0, whole: 0 }, total: { part: 4, whole: 5 } },
+        answers: { week: { part: 1, whole: 4 }, total: { part: 7, whole: 10 } },
+        errors: 0, feedback: 2,
+      }],
+      small: { boats: 1, invited: 3, accepted: 0 },
+      weekErrors: 4,
+    })
+    const { text } = renderWeeklyReport(facts, counts, null)
+    expect(text).toContain("Próbaüzem csapatonként (cél: 70%)")
+    expect(text).toContain("Szellő [szám] (6 fő)")
+    expect(text).toContain("belépés a meghívó után 7 napon belül, a héten: nincs még lejárt határidejű")
+    expect(text).toContain("belépés a meghívó után 7 napon belül, összesen: 4 / 5 (80%)\n")
+    expect(text).toContain("válasz az eseményre 5 napon belül, a héten: 1 / 4 (25%, cél alatt)")
+    expect(text).toContain("válasz az eseményre 5 napon belül, összesen: 7 / 10 (70%)\n")
+    expect(text).toContain("3 fő alatti hajók meghívottakkal: 1 hajó, 3 meghívott, 0 lépett be")
+    expect(weeklyPrompt(facts)).toContain('"válasz az eseményre 5 napon belül, a héten": "1 / 4 (25%, cél alatt)"')
+    expect(weeklyPrompt(facts)).not.toContain("123 4567")
+
+    const empty = weeklyFacts(stats, counts, now, { teams: [], small: { boats: 0, invited: 0, accepted: 0 }, weekErrors: 0 })
+    expect(renderWeeklyReport(empty, counts, null).text).toContain("Még nincs legalább 3 fős csapat.")
+  })
+
   it("escapes Claude's text in the HTML", () => {
     const { html } = renderWeeklyReport(weeklyFacts(stats, counts, now), counts, "<script>x</script>")
     expect(html).not.toContain("<script>")

@@ -263,7 +263,23 @@ Minden későbbi kiadás: munka a `test` ágon, új migráció előbb az élesen
 | A kapitányok a próbaüzem után is ezt használnák | legalább 2-ből 2 vagy 3-ból 2 |
 | Nyitott súlyos hiba a végén | 0 |
 
-**Hetente:** Claude összefoglalót készít a számokról, a hibákról és a visszajelzésekről, legfeljebb három kérdéssel. Neked ez 10 perc.
+**Hetente:** a hétfő esti heti jelentés (levél) csapatonként mutatja a számokat, ehhez nem kell az admin oldalt nézni. Neked ez 10 perc.
+
+**Mit mutat a levél** (december 14.; [lib/trial-stats.ts](lib/trial-stats.ts)), minden hajóra, amelyen a kapitánnyal együtt legalább 3 ember van:
+
+- belépés a meghívó után 7 napon belül és válasz az eseményre 5 napon belül, a 70%-os célhoz mérve. „A héten” az, aminek a határideje az elmúlt 7 napban járt le, „összesen” minden lejárt határidejű;
+- a meghívottak, a belépettek, a linken csatlakozottak és az események száma;
+- a hét új visszajelzései, és az a hiba, amelyikben szerepel a csapat valamelyik azonosítója. **A legtöbb hibáról nem látszik, kié**, ezért a levél az egész oldal heti hibaszámát is kiírja;
+- külön sorban a 3 fő alatti hajók, amelyeknek van meghívottja, hogy egy elakadt meghívás is látsszon.
+
+Claude a levél elején ezekből is ír értékelést; a számokon kívül csak a hajónevet kapja meg.
+
+**Amire figyelni kell:**
+
+- A belépési arány csak az e-mailes meghívókból számol. A linken csatlakozóknak nincs „meghívás” időpontja, róluk csak darabszám van.
+- A válaszarányba egy eseménynél csak az számít, aki az esemény felvételekor már a csapatban volt. Amit a kapitány a tagok belépése előtt vesz fel, az nem mérhető.
+
+**Próba a teszten:** `node scripts/run-daily-job.mjs https://test.matrozkereso.com --csak-heti`. A levél a teszt üzemeltetői címére megy, a tesztcsapatok nem kapnak semmit, és a szövege a terminálban is megjelenik.
 
 **Ha nem teljesül:** a nyílt indulás előtt kiderítjük az okát (nem jön meg a levél, nem értik a lépést, nincs rá szükség), és azt javítjuk.
 

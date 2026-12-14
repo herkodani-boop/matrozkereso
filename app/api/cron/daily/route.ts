@@ -3,6 +3,7 @@ import { createClient } from "@supabase/supabase-js"
 import { apiError } from "@/lib/api-request"
 import { isManualRun, runDailyJob } from "@/lib/daily-job"
 import { budapestHour } from "@/lib/event-format"
+import { sendWeeklyReport } from "@/lib/weekly-report"
 
 export const maxDuration = 60
 export const dynamic = "force-dynamic"
@@ -26,9 +27,14 @@ export async function GET(request: NextRequest) {
   }
 
   try {
-    // Kézi futásnál a ?heti=1 a heti jelentést is elküldi, akármelyik nap van (scripts/run-daily-job.mjs --heti).
-    const weekly = manual && request.nextUrl.searchParams.get("heti") === "1" ? true : undefined
-    const result = await runDailyJob(createClient(supabaseUrl, serviceRoleKey), { manual, weekly })
+    // Kézi futásnál a ?heti=1 a heti jelentést is elküldi, akármelyik nap van (scripts/run-daily-job.mjs --heti),
+    // a ?heti=csak pedig csak azt: a csapatok nem kapnak levelet, és a napi futás sem számít lefutottnak (--csak-heti).
+    const heti = manual ? request.nextUrl.searchParams.get("heti") : null
+    if (heti === "csak") {
+      const { report, text } = await sendWeeklyReport(createClient(supabaseUrl, serviceRoleKey), new Date())
+      return NextResponse.json({ ...report, text })
+    }
+    const result = await runDailyJob(createClient(supabaseUrl, serviceRoleKey), { manual, weekly: heti === "1" ? true : undefined })
     // Kívülről hívva csak annyi látszik, hogy lefutott-e; a részletek a job_runs táblában vannak.
     return NextResponse.json(manual ? result : { ok: true, skipped: "skipped" in result ? result.skipped : undefined })
   } catch (error) {
