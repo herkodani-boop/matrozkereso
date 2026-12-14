@@ -206,6 +206,7 @@ export default function PrivacyNoticePage() {
                 üzemeltetése, valamint az összesített látogatottsági statisztika.
               </li>
               <li>Resend Inc. (resend.com): rendszerlevelek küldése (például regisztráció, jelentkezés, csapatmeghívó, a csapatod eseményei).</li>
+              <li>Forward Email LLC (forwardemail.net): a hello@matrozkereso.com címre küldött levelek (például egy rendszerlevélre adott válasz) továbbítása a postafiókunkba.</li>
               <li>
                 Anthropic PBC (anthropic.com): mesterséges intelligencia (Claude), amely a Visszajelzés gombbal küldött
                 üzenetedre válaszvázlatot ír, és az üzemeltetőnek szóló jelentéseket összefoglalja. Ehhez megkapja az

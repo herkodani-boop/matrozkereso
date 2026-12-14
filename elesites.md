@@ -178,7 +178,7 @@ A látványterv: „Belépés Google-lel és Facebookkal” vászon a claude.ai-
 - [x] Az éles és a teszt oldal külön Supabase projektet használ.
 - [x] A matrozkereso.com átirányít a www-re, a test.matrozkereso.com él.
 - [x] A teszt ki van zárva a keresőkből, a magyar 404-es oldal működik.
-- [x] A Resend domain hitelesített (DKIM, DMARC), a válaszok a matrozkereso@gmail.com címre mennek.
+- [x] A Resend domain hitelesített (DKIM, DMARC), a válaszok a matrozkereso@gmail.com címre mennek. December 14. óta a válaszcím hello@matrozkereso.com: a GoDaddy DNS-ben két MX (`mx1`, `mx2.forwardemail.net`) és egy `forward-email=` TXT rekord továbbít a Gmailre (ezeket ne töröld).
 
 **Supabase, éles projekt (matrozkereso), ebben a sorrendben.** Mind kész, december 11.
 
@@ -314,6 +314,6 @@ Minden későbbi kiadás: munka a `test` ágon, új migráció előbb az élesen
 |---|---|
 | Üres oldal az induláskor | Előbb csapatok, utána hirdetések; nyílt indulás csak legalább 10 hirdetéssel |
 | A csapat marad a régi csoportjában | Meghívó link és levél, hogy ne kelljen külön megnyitni az oldalt |
-| Spambe kerülő levelek | Hitelesített domain, kevés levél, leiratkozás; december 14-i mail-tester: megerősítő 8,8, meghívó 6,9, összefoglaló 10/10. Nyitott: a válaszcím Gmail-es, mert a domain nem fogad levelet (MX-továbbítás kell) |
+| Spambe kerülő levelek | Hitelesített domain, kevés levél, leiratkozás; december 14-i mail-tester: megerősítő 8,8, meghívó 6,9, összefoglaló 10/10. A Gmail-es válaszcím helyett december 14-től hello@ (MX-továbbítás); a javított pontszám még nincs újramérve |
 | Kevés idő a projektre | Claude viszi a feladatokat, neked szakaszonként egy összefoglaló és legfeljebb három kérdés jut |
 | Adatvesztés az ingyenes csomagon | Mentés minden éles SQL előtt, napi mentés a kiadástól, Pro csomag a nyílt induláskor |

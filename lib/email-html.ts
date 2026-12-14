@@ -48,11 +48,11 @@ export function getAppBaseUrl() {
   }
 }
 
-// A rendszerlevelekre adott válasz ide megy. A küldő (@matrozkereso.com) címnek nincs postafiókja,
-// így az arra küldött válasz elveszne; alapból a láblécben is szereplő kapcsolati cím.
+// A rendszerlevelekre adott válasz ide megy. Alapból a feladó domainjén lévő cím, mert a Gmail-es válaszcímet a
+// levélszűrők pontlevonással büntetik; a hello@ leveleit a domain MX-rekordjai (forwardemail.net) a kapcsolati címre továbbítják.
 export function getReplyToEmail() {
   const configured = process.env.RESEND_REPLY_TO?.trim()
-  return configured && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(configured) ? configured : "matrozkereso@gmail.com"
+  return configured && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(configured) ? configured : "hello@matrozkereso.com"
 }
 
 // A feladó neve felhasználói adatból is állhat (a kapitány neve); a címsort elrontó jeleket kivesszük.

@@ -1,5 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js"
-import { escapeHtml, getAppBaseUrl, getReplyToEmail } from "@/lib/email-html"
+import { escapeHtml, getAppBaseUrl } from "@/lib/email-html"
 import { ADMIN_REPORTS_PATH } from "@/lib/listing-report"
 import { sendMails } from "@/lib/mailer"
 import { redactForAi, writeWithClaude } from "@/lib/ai-writer"
@@ -61,7 +61,7 @@ const MARKETING_PATH = "/admin?terulet=marketing"
 
 // Az üzemeltető címe: ide jön a napi jelentés és az új bejelentések levele.
 export function getOperatorEmail() {
-  return process.env.OPERATOR_REPORT_TO?.trim() || getReplyToEmail()
+  return process.env.OPERATOR_REPORT_TO?.trim() || "matrozkereso@gmail.com"
 }
 
 export type OperatorReport = { errors: number; feedback: number; reports: number; warnings: number; ai?: boolean }
