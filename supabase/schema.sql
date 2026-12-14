@@ -1943,6 +1943,9 @@ BEGIN
     AND ad.user_id = NEW.id
     AND lower(application.captain_contact_email) = old_address;
 
+  -- A visszajelzésekre adott válasz erre a címre megy (app/api/admin/support).
+  UPDATE public.test_feedback SET user_email = NEW.email WHERE user_id = NEW.id;
+
   RETURN NEW;
 END;
 $function$;

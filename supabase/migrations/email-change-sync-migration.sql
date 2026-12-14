@@ -1,5 +1,5 @@
--- E-mail-cím módosítása: a megerősített új címet a profil, a csapattagság, a függő meghívók és a kiadott
--- kapitányi elérhetőség is követi. Az admin_users pillanatképét az admin-users-migration.sql triggere viszi.
+-- E-mail-cím módosítása: a megerősített új címet a profil, a csapattagság, a függő meghívók, a kiadott
+-- kapitányi elérhetőség és a visszajelzések válaszcíme is követi. Az admin_users pillanatképét az admin-users-migration.sql triggere viszi.
 -- Többször is futtatható.
 
 CREATE OR REPLACE FUNCTION public.sync_user_email_change()
@@ -92,6 +92,9 @@ BEGIN
   WHERE ad.id = application.ad_id
     AND ad.user_id = NEW.id
     AND lower(application.captain_contact_email) = old_address;
+
+  -- A visszajelzésekre adott válasz erre a címre megy (app/api/admin/support).
+  UPDATE public.test_feedback SET user_email = NEW.email WHERE user_id = NEW.id;
 
   RETURN NEW;
 END;
