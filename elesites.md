@@ -1,38 +1,41 @@
 # Matrózkereső: terv és élesítés
 
-A projekt egyetlen teendőlistája. Elöl az ütemterv és a döntések, utána a feladatok, a végén a kiadás pontos lépései. Utolsó átnézés: 2026. december 11.
+A projekt egyetlen teendőlistája. Elöl az ütemterv és a döntések, utána a feladatok, a végén a kiadás pontos lépései. Utolsó átnézés: 2026. december 14.
 
 ## 1. Hol tartunk
 
-- **Kiadás:** december 11-én kiment az élesre (6.2), a próbaüzem és a nyílt indulás funkcióival együtt. A www.matrozkereso.com az új változatot futtatja (utolsó kiadás: december 11., 23:35, a versenynaptár mentett példányával és az új eseményablakkal). A `test` ág újabb változásai a következő kiadással mennek ki; hogy mi vár kiadásra: `git log origin/main..origin/test`.
-- **Adatbázis:** az éles projekten is minden migráció megvan (a 44-esig), előtte mentés készült a `mentes_elesites` sémába. A saját levélküldő, a Site URL és a két magyar levélsablon beállítva.
-- **Próbaüzem funkciói:** a meghívó link, a csapatlevelek, a találkozó és a 4.2 többi pontja kint van az élesen.
+- **Kiadás:** december 11-én kiment az élesre (6.2), a próbaüzem és a nyílt indulás funkcióival együtt. Azóta élesen: moderálás, MI-agentek (üzemeltető, heti jelentés, ügyfélszolgálat, marketing), a szerep a hajót követi, levélkorlátok, e-mail-cím módosítása (utolsó kiadás: december 14.). A `test` ág újabb változásai a következő kiadással mennek ki; hogy mi vár kiadásra: `git log origin/main..origin/test`.
+- **Adatbázis:** mindkét projekten minden migráció megvan (`supabase/migrations/`, állapot: `supabase/rollout/migration-status.sql`), a teszt sémája a `supabase/schema.sql`-ben. Az éles régi eltéréseit (4.4) és a kiadáskori `mentes_elesites` mentést (6.5) december 25. után rendezzük. A saját levélküldő, a Site URL és a magyar levélsablonok beállítva.
+- **Próbaüzem funkciói:** a meghívó link, a csapatlevelek, a találkozó és a 4.2 többi pontja kint van az élesen. A heti jelentés csapatonként mutatja a próbaüzem mércéit (7.).
 - **Nyílt indulás:** a 4.3 minden pontja kint van az élesen. A szövegek a „Kampányszövegek” dokumentumban vannak a claude.ai-on, csak a te fiókodból nyílik meg.
-- **Éles adatok:** december 11-én a mintaadatok törölve. Az éles adatbázisban csak a te fiókod (admin) és a visszajelzések maradtak, a tárolókban csak a profilképed. Az üres Szabad helyek oldal szűrő nélkül már nem a szűrők lazítását kéri (élesen is, december 11. óta).
-- **Következő lépés:** a füstteszt telefonon (6.3), a végén a próbafiókok törlése a fióktörléssel, majd a Search Console (6.5).
+- **Éles adatok:** december 11-én a mintaadatok törölve, azóta valódi fiókok is vannak.
+- **Következő lépés:** a füstteszt telefonon (6.3), a végén a próbafiókok törlése a fióktörléssel; utána a 2. pont szerint.
 - **Teszt oldal:** a test.matrozkereso.com marad a fejlesztés helye, „Tesztüzem” sávval.
 - **Határidő:** a szövetségi naptárban az első verseny 2027. április 17-én van, az első nagyhajós verseny május 1-jén, a Balatoni Évadnyitó május 8-án. A kapitányok a tavasz előtt szervezik a csapatot, ezért a próbaüzemnek februárban indulnia kell.
 
 ## 2. Ütemterv
 
-| Mikor | Szakasz | Claude | Te |
+| Mikor | Mi | Állapot | Te |
 |---|---|---|---|
-| dec. 10. | **0. Sürgős SQL** | kész | kész |
-| dec. 10. | **1. Javítások** (4.1) | kész | kész |
-| dec. 10. | **2. A próbaüzem funkciói** (4.2) | kész | kész |
-| dec. 11. | **3. Kiadás az élesre** (6.), a próbaüzem funkcióival együtt | kész | füstteszt, Search Console |
-| február | **4. Próbaüzem** 2–3 csapattal (7.) | figyelés, javítás, heti összefoglaló | kapitányok megkérése, heti 10 perc |
-| február–március | **5. A nyílt indulás funkciói** (4.3) | kész (dec. 10.): a funkciók és a kampányszövegek | a szövegek átnézése, kb. 15 perc |
-| március közepe | **6. Nyílt indulás** (8.) | figyelés, gyors javítások | posztok, klubok megkeresése |
-| május– | **7. Szezon** (4.4) | fejlesztés a tapasztalatok alapján | ahogy belefér |
+| dec. 10–11. | Javítások, a próbaüzem és a nyílt indulás funkciói, kiadás az élesre (6.) | kész | kész |
+| dec. 12–14. | MI-agentek, moderálás, a Meta-alkalmazás élesítése, Search Console és Google-márka, karbantartás (a kapitányi felület felbontása, lint, migrációk rendje, sémamentés), a szerep a hajót követi, levélkorlátok, csapatonkénti mércék, e-mail-cím módosítása | kész | kész |
+| dec. 14. | Facebook-belépés (4.5) | elhalasztva | – |
+| dec. 14–20. | Füstteszt telefonon (6.3), havi költési keret az Anthropic Console-ban | | 30 perc |
+| december | Felhasználó letiltása és bejelentése, az ÁSZF kiegészítése | következik | a szöveg jóváhagyása |
+| dec. 26. után | Éles adatbázis: időzóna-javítás és régi oszlopok (4.4), a `mentes_elesites` törlése (6.5) | | jóváhagyás |
+| december–április | Mobilalkalmazás (Capacitor): fejlesztői fiókok, alap, push-értesítés, Apple-belépés, bolti megjelenés | döntésre vár | fiókok, kb. 2 óra |
+| január második fele | 2–3 kapitány megkérése (Kampányszövegek) | | 10 perc |
+| február | **Próbaüzem** 2–3 csapattal (7.) | | heti 10 perc |
+| március eleje | Jogász, biztonsági átnézés, Supabase Pro (9.) | | jogász |
+| március közepe | **Nyílt indulás** (8.) | | posztok, klubok |
+| áprilistól | Szezon (4.4), a próbaüzem tapasztalatai szerint | | ahogy belefér |
 
 **Mikor léphetünk tovább:**
 
-- **2 → 3:** a 4.1 és a 4.2 minden pontja kész a teszten, az automata ellenőrzés hibátlan.
-- **3 → 4:** a füstteszt (6.3) hibátlan, 3 napig nincs szerverhiba, és egy próbacsapat végigment a meghívás → esemény → levél → válasz úton.
-- **4 → 5–6:** teljesülnek a próbaüzem mércéi (7.), és nincs nyitott súlyos hiba.
+- **A próbaüzembe:** a füstteszt (6.3) hibátlan, az éles időzóna-eltérés javítva, 3 napig nincs szerverhiba, és egy próbacsapat végigment a meghívás → esemény → levél → válasz úton.
+- **A nyílt indulásba:** teljesülnek a próbaüzem mércéi (7.), és nincs nyitott súlyos hiba.
 
-Ha valamelyik szakasz csúszik, a nyílt indulás (6.) tolódik, a próbaüzem nem maradhat ki.
+Ha valamelyik szakasz csúszik, a nyílt indulás tolódik, a próbaüzem nem maradhat ki.
 
 ## 3. Döntések
 
@@ -167,8 +170,11 @@ A látványterv: „Belépés Google-lel és Facebookkal” vászon a claude.ai-
 |---|---|---|
 | dec. 11. | ~~Resend API-kulcs beillesztése a Supabase SMTP-beállításába~~ kész | 3 perc |
 | dec. 11. | ~~Jóváhagyás: éles SQL és kiadás~~ kész | 5 perc |
-| dec. 11. | Füstteszt telefonon, két valódi e-mail-címmel (6.3) | 20 perc |
-| dec. 14–18. | Google Search Console beállítása (6.5) | 10 perc |
+| dec. 13. | ~~Google Search Console beállítása (6.5)~~ kész | 10 perc |
+| dec. 14–20. | Füstteszt telefonon, két valódi e-mail-címmel (6.3); benne az e-mail-cím cseréje, utána belépés Google-lel (4.4) | 30 perc |
+| dec. 14–20. | Havi költési keret az Anthropic Console-ban | 2 perc |
+| dec. 16. után | Az első kitett Facebook-poszt megnézése kijelentkezve (6.5) | 2 perc |
+| december | Ha lesz mobilapp: Apple- (99 USD/év) és Google Play-fejlesztői fiók (25 USD), egyéni vállalkozóként | kb. 1 óra |
 | január második fele | 2–3 kapitány megkérése (szöveg: Kampányszövegek) | 10 perc |
 | március közepe | Posztok és levelek kiküldése (szöveg: Kampányszövegek) | kb. 1 óra |
 
