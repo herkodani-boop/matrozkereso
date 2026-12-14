@@ -4,6 +4,8 @@ import { escapeHtml, getAppBaseUrl, getReplyToEmail, getSafeImageUrl } from "@/l
 import { claimEmailQuota, EMAIL_LIMIT_MESSAGE } from "@/lib/email-quota"
 
 const INVITATION_DAYS = 7
+const INVITATION_HELP =
+  "Ha még nincs fiókod, a gombra kattintva regisztrálhatsz. A meghívást azzal az e-mail-címmel tudod elfogadni, amelyre ez a levél érkezett. Ha változik egy esemény időpontja vagy helye, levélben is szólunk, így nem kell folyton az oldalt figyelned. Telepítened semmit nem kell: a Matrózkereső a telefonod böngészőjében is működik, a csapatod eseményeit a Csapataim oldalon találod."
 // Ugyanarra a címre ennyi időn belül nem küldünk újabb meghívót (pl. dupla kattintás).
 const RESEND_COOLDOWN_MS = 2 * 60_000
 
@@ -198,6 +200,7 @@ async function sendInvitationEmail({
               <div style="padding: 14px 18px; font-size: 18px; font-weight: 700;">${safeBoatName}</div>
             </div>
             <p style="margin: 18px 0 0;">Csapattagként látod a hajó eseményeit, és jelezheted, hogy jössz-e. A csapattagok látják egymás nevét, telefonszámát és e-mail-címét.</p>
+            <p style="margin: 12px 0 0;">${INVITATION_HELP}</p>
             <p style="margin: 22px 0 0;"><a href="${safeInviteLink}" style="display: inline-block; padding: 10px 16px; border-radius: 6px; background: #0e3f57; color: #ffffff; font-weight: 700; text-decoration: none;">Elfogadom a meghívást</a></p>
             <p style="margin: 18px 0 0; font-size: 13px; color: #64748b;">A meghívó ${INVITATION_DAYS} napig érvényes. Ha nem ismered a feladót, hagyd figyelmen kívül ezt a levelet.</p>
             <p style="margin: 12px 0 0; font-size: 13px; color: #64748b; word-break: break-all;">Ha a gomb nem működik, másold a böngésződbe ezt a címet:<br /><a href="${safeInviteLink}" style="color: #0e3f57;">${safeInviteLink}</a></p>
@@ -208,6 +211,7 @@ async function sendInvitationEmail({
         "Meghívó a csapatba",
         `${captainName} meghívott a(z) ${boatName} csapatába a Matrózkeresőn.`,
         "Csapattagként látod a hajó eseményeit, és jelezheted, hogy jössz-e. A csapattagok látják egymás nevét, telefonszámát és e-mail-címét.",
+        INVITATION_HELP,
         `A meghívó elfogadása: ${inviteLink}`,
         `A meghívó ${INVITATION_DAYS} napig érvényes. Ha nem ismered a feladót, hagyd figyelmen kívül ezt a levelet.`,
       ].join("\n\n"),
