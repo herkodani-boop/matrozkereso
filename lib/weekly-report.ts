@@ -55,11 +55,13 @@ export async function loadWeeklyCounts(adminClient: SupabaseClient, now: Date): 
 const ratio = (value: Ratio) => `${value.part} / ${value.whole}`
 
 // A próbaüzem mércéje: az arány százalékkal, a cél alatt jelölve. Lejárt határidő nélkül nincs mit mérni.
-function measure(value: Ratio) {
-  if (value.whole === 0) return "nincs még lejárt határidejű"
+function measure(value: Ratio, none = "nincs még lejárt határidejű") {
+  if (value.whole === 0) return none
   const share = value.part / value.whole
   return `${ratio(value)} (${Math.round(share * 100)}%${share < TRIAL_TARGET ? ", cél alatt" : ""})`
 }
+
+const DUE_NONE = "a héten nem járt le határidő"
 
 function teamFacts(team: TrialTeam) {
   return {
@@ -67,9 +69,9 @@ function teamFacts(team: TrialTeam) {
     "hajó": redactForAi(team.name),
     "létszám a kapitánnyal": team.size,
     "számok": {
-      "belépés a meghívó után 7 napon belül, a héten": measure(team.join.week),
+      "belépés a meghívó után 7 napon belül, a héten": measure(team.join.week, DUE_NONE),
       "belépés a meghívó után 7 napon belül, összesen": measure(team.join.total),
-      "válasz az eseményre 5 napon belül, a héten": measure(team.answers.week),
+      "válasz az eseményre 5 napon belül, a héten": measure(team.answers.week, DUE_NONE),
       "válasz az eseményre 5 napon belül, összesen": measure(team.answers.total),
       "e-mailben meghívott": team.invited,
       "közülük belépett": team.accepted,
@@ -176,7 +178,7 @@ export function renderWeeklyReport(facts: ReturnType<typeof weeklyFacts>, counts
     html: `<div style="font-family:Arial,sans-serif;max-width:640px;margin:0 auto;padding:20px;color:#0c192a">${sections
       .map((section) => `<h2 style="margin:20px 0 10px;font-size:18px">${escapeHtml(section.title)}</h2>${section.rows.map((row) => `<p style="margin:0 0 8px;padding:8px 14px;border-left:3px solid ${section.color};background:#f8fafc;white-space:pre-line">${escapeHtml(row.title)}${row.meta ? `<br><span style="font-size:13px;color:#525c69">${escapeHtml(row.meta)}</span>` : ""}</p>`).join("")}`)
       .join("")}<p style="margin-top:24px;font-size:13px;color:#525c69">${escapeHtml(footer)}${aiText ? "<br>Az értékelést Claude írta a fenti számokból; személyes adatot nem kapott." : ""}</p></div>`,
-    text: [...sections.flatMap((section) => [section.title, ...section.rows.map((row) => [row.title, row.meta].filter(Boolean).join(" · "))]), footer].join("\n\n"),
+    text: [...sections.flatMap((section) => [section.title, ...section.rows.map((row) => [row.title, row.meta].filter(Boolean).join(row.meta.includes("\n") ? "\n" : " · "))]), footer].join("\n\n"),
   }
 }
 
