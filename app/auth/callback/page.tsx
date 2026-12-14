@@ -132,7 +132,8 @@ function FailureCard({ failed }: { failed: Failed }) {
             {provider === "facebook" ? (
               <p className="text-sm leading-relaxed text-muted-foreground">
                 Ez akkor fordul elő, ha a Facebook-fiókod telefonszámmal készült, vagy a belépéskor nem engedted az
-                e-mail-cím megosztását.
+                e-mail-cím megosztását. Ha nem engedted, próbáld újra, és hagyd bejelölve az e-mail-címet. Ha a
+                Facebook-fiókodhoz nincs e-mail-cím, regisztrálj e-mail-címmel.
               </p>
             ) : null}
           </>
