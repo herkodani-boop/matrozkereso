@@ -46,31 +46,38 @@ export function joinRate(invitations: InvitationRow[], now: Date): Ratio {
   return rate
 }
 
-export type EventRow = { id: string; boat_id: string; created_at: string }
+export type EventRow = { id: string; boat_id: string; created_at: string; start_date?: string | null; end_date?: string | null }
 export type MemberRow = { boat_id: string; user_id: string | null; accepted_at: string | null }
 export type AttendeeRow = { event_id: string; user_id: string; status: string; created_at: string }
 
-// Az eseményekre várt válaszok: akik az esemény felvételekor már a csapatban voltak (a kapitányon kívül). Csak a
-// legalább 5 napja felvett eseményt nézzük, hogy mindenkinek legyen ideje. Határidőn belülinek a válasz sorának
-// létrejöttét vesszük: aki később átírja a válaszát, az is időben válaszolt.
-export function answerRates(events: EventRow[], members: MemberRow[], attendees: AttendeeRow[], owners: Map<string, string>, now: Date) {
+// Az eseményekre várt válaszok a csapat tagjaitól (a kapitányon kívül). Az 5 nap az esemény felvételétől számít, aki
+// később lépett be, annál a belépésétől; aki az esemény lezajlása után lépett be, attól nem várunk választ. Csak a
+// lejárt határidejűt nézzük, hogy mindenkinek legyen ideje. Határidőn belülinek a válasz sorának létrejöttét vesszük:
+// aki később átírja a válaszát, az is időben válaszolt. startedAfter: csak az ennél később indult határidők.
+export function answerRates(events: EventRow[], members: MemberRow[], attendees: AttendeeRow[], owners: Map<string, string>, now: Date, startedAfter = -Infinity) {
   const limit = ANSWER_DAYS * DAY_MS
   const answers = new Map(attendees.filter((row) => row.status === "confirmed" || row.status === "declined").map((row) => [`${row.event_id}:${row.user_id}`, Date.parse(row.created_at)]))
   const result = { events: 0, answered: { part: 0, whole: 0 }, onTime: { part: 0, whole: 0 } }
   for (const event of events) {
+    if (!owners.has(event.boat_id)) continue
     const createdAt = Date.parse(event.created_at)
-    if (now.getTime() - createdAt < limit || !owners.has(event.boat_id)) continue
-    const expected = members.filter((member) => member.boat_id === event.boat_id && member.user_id && member.user_id !== owners.get(event.boat_id) && member.accepted_at && Date.parse(member.accepted_at) <= createdAt)
-    if (expected.length === 0) continue
-    result.events += 1
-    for (const member of expected) {
+    const lastDay = event.end_date ?? event.start_date
+    let expected = 0
+    for (const member of members) {
+      if (member.boat_id !== event.boat_id || !member.user_id || member.user_id === owners.get(event.boat_id) || !member.accepted_at) continue
+      const joinedAt = Date.parse(member.accepted_at)
+      if (joinedAt > createdAt && lastDay && budapestDateKey(new Date(joinedAt)) > lastDay) continue
+      const from = Math.max(createdAt, joinedAt)
+      if (now.getTime() - from < limit || from <= startedAfter) continue
+      expected += 1
       const answeredAt = answers.get(`${event.id}:${member.user_id}`)
       result.answered.whole += 1
       result.onTime.whole += 1
       if (answeredAt === undefined) continue
       result.answered.part += 1
-      if (answeredAt - createdAt <= limit) result.onTime.part += 1
+      if (answeredAt - from <= limit) result.onTime.part += 1
     }
+    if (expected > 0) result.events += 1
   }
   return result
 }
@@ -98,7 +105,7 @@ export async function loadAdminStats(adminClient: SupabaseClient, now = new Date
     selectAll<InvitationRow>((from, to) => adminClient.from("boat_team_invitations").select("created_at, accepted_at, status").gte("created_at", ago(LOOKBACK_DAYS)).order("id").range(from, to)),
     adminClient.from("boat_join_requests").select("id", head).eq("status", "approved").gte("decided_at", ago(30)),
     adminClient.from("boat_join_requests").select("id", head).eq("status", "pending"),
-    selectAll<EventRow>((from, to) => adminClient.from("boat_events").select("id, boat_id, created_at").eq("is_deleted", false).gte("created_at", ago(LOOKBACK_DAYS)).order("id").range(from, to)),
+    selectAll<EventRow>((from, to) => adminClient.from("boat_events").select("id, boat_id, created_at, start_date, end_date").eq("is_deleted", false).gte("created_at", ago(LOOKBACK_DAYS)).order("id").range(from, to)),
     adminClient
       .from("ads")
       .select("id", head)

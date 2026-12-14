@@ -277,7 +277,7 @@ Claude a levél elején ezekből is ír értékelést; a számokon kívül csak 
 **Amire figyelni kell:**
 
 - A belépési arány csak az e-mailes meghívókból számol. A linken csatlakozóknak nincs „meghívás” időpontja, róluk csak darabszám van.
-- A válaszarányba egy eseménynél csak az számít, aki az esemény felvételekor már a csapatban volt. Amit a kapitány a tagok belépése előtt vesz fel, az nem mérhető.
+- A válasznál az 5 nap az esemény felvételétől számít, aki később lépett be, annál a belépésétől. Aki az esemény lezajlása után lépett be, attól nem várunk választ. Az admin Statisztikák is így számol.
 
 **Próba a teszten:** `node scripts/run-daily-job.mjs https://test.matrozkereso.com --csak-heti`. A levél a teszt üzemeltetői címére megy, a tesztcsapatok nem kapnak semmit, és a szövege a terminálban is megjelenik.
 

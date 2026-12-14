@@ -86,7 +86,7 @@ export function trialStats(input: TrialInput, now: Date): TrialStats {
     const allEvents = input.events.filter((event) => event.boat_id === boat.id)
     const events = allEvents.filter((event) => !event.is_deleted)
     const owners = new Map([[boat.id, boat.user_id]])
-    const onTime = (rows: TrialEvent[]) => answerRates(rows, members, input.attendees, owners, now).onTime
+    const onTime = (startedAfter?: number) => answerRates(events, members, input.attendees, owners, now, startedAfter).onTime
     // A hibanapló nem tárol felhasználót, ezért csak az a hiba köthető csapathoz, amelyikben szerepel a hajó, egy
     // eseménye, hirdetése vagy tagja azonosítója (a hirdetés oldalának címében az azonosító első 8 jele).
     const boatAds = input.ads.filter((ad) => ad.boat_id === boat.id)
@@ -107,7 +107,7 @@ export function trialStats(input: TrialInput, now: Date): TrialStats {
       events: events.length,
       newEvents: events.filter((event) => Date.parse(event.created_at) > weekAgo).length,
       join: { week: joinRate(invitations.filter((invitation) => dueThisWeek(invitation.created_at, JOIN_DAYS)), now), total: joinRate(invitations, now) },
-      answers: { week: onTime(events.filter((event) => dueThisWeek(event.created_at, ANSWER_DAYS))), total: onTime(events) },
+      answers: { week: onTime(weekAgo - ANSWER_DAYS * DAY_MS), total: onTime() },
       errors,
       feedback: input.feedback.filter((row) => row.user_id && userIds.includes(row.user_id)).length,
     })
@@ -124,7 +124,7 @@ export async function loadTrialStats(adminClient: SupabaseClient, now: Date): Pr
     selectAll<TrialInvitation>((from, to) => adminClient.from("boat_team_invitations").select("boat_id, invitee_email, created_at, accepted_at, status").order("id").range(from, to)),
     selectAll<{ boat_id: string }>((from, to) => adminClient.from("boat_join_requests").select("boat_id").eq("status", "approved").order("id").range(from, to)),
     // A törölt események is kellenek: a rájuk mutató hiba attól még a csapaté.
-    selectAll<TrialEvent>((from, to) => adminClient.from("boat_events").select("id, boat_id, created_at, is_deleted").order("id").range(from, to)),
+    selectAll<TrialEvent>((from, to) => adminClient.from("boat_events").select("id, boat_id, created_at, start_date, end_date, is_deleted").order("id").range(from, to)),
     selectAll<{ id: string; boat_id: string | null }>((from, to) => adminClient.from("ads").select("id, boat_id").order("id").range(from, to)),
     selectAll<TrialInput["errors"][number]>((from, to) => adminClient.from("app_errors").select("message, detail, page_path").gte("created_at", weekAgo).order("id").range(from, to)),
     selectAll<{ user_id: string | null }>((from, to) => adminClient.from("test_feedback").select("user_id").gte("created_at", weekAgo).order("id").range(from, to)),
