@@ -149,6 +149,9 @@ A látványterv: „Belépés Google-lel és Facebookkal” vászon a claude.ai-
     - [x] A Facebook-oldal Regisztráció gombja azóta a `https://www.matrozkereso.com/?auth=register` címre visz (december 13.).
 - [ ] Részvételi statisztika a kapitánynak.
 - [ ] E-mail-cím módosítása a profilban.
+  - [x] Elkészült a `test` ágon (december 14.): Profilom, két megerősítő levél (mindkét projektben be van kapcsolva a „Secure email change”), magyar sablon a teszt Supabase-ben, [email-change-sync-migration.sql](supabase/migrations/email-change-sync-migration.sql) a teszt DB-n. Élő próba ideiglenes fiókokkal a helyi oldalon, a ténylegesen kiküldött levelek linkjeivel (matróz, kapitány, Google-azonosítós fiók).
+  - [ ] Valódi Google-fiókkal: csere után is beenged a Google (a Supabase forrása és az azonosítók ellenőrzése szerint igen).
+  - [ ] Élesre, ebben a sorrendben, jóváhagyással: a migráció az éles DB-n; a kód kiadása; a „Change email address” sablon és tárgy az éles Supabase-ben. December 14-én élesen: a biztonságos csere be van kapcsolva, árva profilsor nincs, az e-mail-eltérés 0.
 - [ ] Hajó törlése fióktörlés nélkül, és több hajó egy kapitánynak.
 - [ ] Karbantartás: a használatlan fájlok és a séma mentése a repóba.
   - [x] SQL-fájlok rendezve (december 13.): a migrációk a `supabase/migrations/`, a kézi segédszkript a `supabase/admin/` mappában. A csomagok tartalma nem változott.

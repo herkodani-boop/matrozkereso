@@ -145,6 +145,10 @@ export const GROUPS: { id: string; title: string; questions: Question[] }[] = [
         answer: "A bejelentkezésnél válaszd az Elfelejtettem a jelszavam lehetőséget, és kövesd a levélben kapott linket.",
       },
       {
+        question: "Hogyan módosítom az e-mail-címemet?",
+        answer: <>A <Link href="/profil#email-cim" className={link}>Profilom oldalon</Link>. A mostani és az új címedre is küldünk egy levelet, és a cím akkor változik meg, ha mindkettőben a gombra kattintottál. Ha a régi címedet már nem éred el, írj nekünk.</>,
+      },
+      {
         question: "Hogyan törlöm a fiókomat?",
         answer: <>A <Link href="/profil" className={link}>Profilom oldal</Link> alján. A törlés végleges: a profilod, a hajód, az eseményeid és a jelentkezéseid is törlődnek.</>,
       },

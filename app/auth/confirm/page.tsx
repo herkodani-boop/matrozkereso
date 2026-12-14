@@ -4,6 +4,7 @@ import { useEffect, useState } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { CheckCircle2, Mail } from "lucide-react"
+import { EmailChangeConfirm } from "@/components/email-change-confirm"
 import { confirmationNextPath, ensureProfile } from "@/lib/profile"
 import { supabase } from "@/lib/supabase"
 
@@ -24,6 +25,8 @@ const PROFILE_FAILED: Failure = {
 export default function ConfirmEmailPage() {
   const router = useRouter()
   const [failure, setFailure] = useState<Failure | null>(null)
+  // Az e-mail-cím módosításának linkje; a regisztráció megerősítésétől eltérő a teendő.
+  const [emailChange, setEmailChange] = useState<{ tokenHash: string | null } | null>(null)
 
   useEffect(() => {
     let active = true
@@ -31,6 +34,10 @@ export default function ConfirmEmailPage() {
     async function finishConfirmation(): Promise<Failure | null> {
       const params = new URLSearchParams(window.location.search)
       const tokenHash = params.get("token_hash")
+      if (params.get("type") === "email_change") {
+        setEmailChange({ tokenHash })
+        return null
+      }
       if (tokenHash) {
         const { error } = await supabase.auth.verifyOtp({ token_hash: tokenHash, type: "email" })
         // Ismételt megnyitáskor a token már nem érvényes, de a bejelentkezés megmaradhatott.
@@ -64,6 +71,8 @@ export default function ConfirmEmailPage() {
       active = false
     }
   }, [router])
+
+  if (emailChange) return <EmailChangeConfirm tokenHash={emailChange.tokenHash} />
 
   return (
     <main className="flex min-h-[60vh] items-center justify-center px-4 py-12">

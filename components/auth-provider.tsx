@@ -37,8 +37,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setState((prev) => {
         const user = session?.user ?? null
         // Token-frissítéskor ugyanaz a felhasználó marad, a user objektumot megtartjuk,
-        // hogy a user-re figyelő effektek ne fussanak le újra.
-        const sameUser = prev.user && user && prev.user.id === user.id
+        // hogy a user-re figyelő effektek ne fussanak le újra. E-mail-cím módosítása után az új kell.
+        const sameUser = prev.user && user && prev.user.id === user.id && prev.user.email === user.email
         return { status: "ready", user: sameUser ? prev.user : user, session }
       })
     })

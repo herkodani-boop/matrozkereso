@@ -71,6 +71,14 @@ A kezdőlap három változatban jelenik meg:
 - Automatikus session-kezelés Supabase segítségével.
 - Kijelentkezés a fejlécből.
 
+## E-mail-cím módosítása
+
+- A Profilomban adható meg az új cím. A megerősítő levél a mostani és az új címre is elmegy, a cím csak mindkét link megnyitása után változik meg (a Supabase „Secure email change” beállítása mindkét projektben be van kapcsolva).
+- A függő módosítás látszik a Profilomban, a levelek újraküldhetők. A linkek az `/auth/confirm?type=email_change` oldalra visznek, egy óráig élnek.
+- A megerősítés után a profil, a csapattagság, a függő meghívók és az elfogadott jelentkezőknek kiadott kapitányi elérhetőség is az új címre vált (`supabase/migrations/email-change-sync-migration.sql`).
+- Google-fiókkal a Google-belépés a módosítás után is ugyanazzal a Google-fiókkal működik.
+- Levélsablon: `supabase/templates/email_change.html`, tárgy: „E-mail-cím módosításának megerősítése”.
+
 ## Jelszó-visszaállítás
 
 - Visszaállító email küldése a regisztrált email címre.

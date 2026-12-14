@@ -23,6 +23,7 @@ import { optimizeAvatarImage } from "@/lib/avatar-image-optimization"
 import { isSocialProvider, PROVIDER_NAMES } from "@/lib/social-login"
 import { FacebookLogo, GoogleLogo } from "@/components/social-login-buttons"
 import { OwnBoatSection } from "@/components/own-boat-section"
+import { EmailChange } from "@/components/email-change"
 
 type ProfileRow = {
   full_name: string
@@ -68,13 +69,14 @@ function avatarStoragePath(publicUrl: string | null | undefined) {
 export default function ProfilPage() {
   const router = useRouter()
   const { status: authStatus, user: authUser } = useAuth()
-  // Akinek csak Google- vagy Facebook-belépése van (jelszava még nincs), annak itt állítható be jelszó.
+  // Google- vagy Facebook-fiókkal létrejött fióknál itt jelszó is beállítható. „email” azonosítója e-mail-cím
+  // módosítása után is lesz, jelszó nélkül, ezért ez nem az alapján dől el.
   const accountProvider = authUser?.app_metadata?.provider
-  const socialProvider =
-    isSocialProvider(accountProvider) && !authUser?.identities?.some((identity) => identity.provider === "email") ? accountProvider : null
+  const socialProvider = isSocialProvider(accountProvider) ? accountProvider : null
+  // A szolgáltatónál lévő cím, amely e-mail-cím módosítása után eltérhet a fiókétól.
+  const providerEmail = authUser?.identities?.find((identity) => identity.provider === socialProvider)?.identity_data?.email
 
   const [userId, setUserId] = useState<string | null>(null)
-  const [email, setEmail] = useState("")
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [deleting, setDeleting] = useState(false)
@@ -161,7 +163,6 @@ export default function ProfilPage() {
       }
 
       setUserId(user.id)
-      setEmail(user.email ?? "")
       setFullName(row.full_name)
       setPhone(row.phone ?? "")
       setBirthdate(toDateInputValue(row.birthdate))
@@ -466,7 +467,10 @@ export default function ProfilPage() {
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="flex flex-col gap-1.5 sm:col-span-2">
               <Label htmlFor="profile-email">Email</Label>
-              <Input id="profile-email" value={email} disabled className="h-11" />
+              <Input id="profile-email" value={authUser?.email ?? ""} disabled className="h-11" />
+              <a href="#email-cim" className="w-fit py-1 text-sm font-semibold text-brand-ink underline-offset-4 hover:underline">
+                E-mail-cím módosítása
+              </a>
             </div>
 
             <div className="flex flex-col gap-1.5">
@@ -577,6 +581,8 @@ export default function ProfilPage() {
         </Suspense>
       </section>
 
+      {authUser ? <EmailChange key={authUser.id} user={authUser} /> : null}
+
       <section className="mt-6 rounded-2xl border border-border bg-card p-6 shadow-sm sm:p-8">
         <header className="mb-4">
           {socialProvider ? (
@@ -586,7 +592,7 @@ export default function ProfilPage() {
                 {socialProvider === "facebook" ? <FacebookLogo className="h-5 w-5 text-[#0866ff]" /> : <GoogleLogo className="h-5 w-5" />}
                 <span>
                   <span className="font-semibold">{PROVIDER_NAMES[socialProvider]}-fiókkal lépsz be</span>
-                  {authUser?.email ? <span className="text-muted-foreground"> · {authUser.email}</span> : null}
+                  {providerEmail ? <span className="text-muted-foreground [overflow-wrap:anywhere]"> · {providerEmail}</span> : null}
                 </span>
               </p>
               <p className="mt-2 text-sm text-muted-foreground">Jelszót is beállíthatsz, ha e-mail-címmel és jelszóval is be szeretnél lépni.</p>

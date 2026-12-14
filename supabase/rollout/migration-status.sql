@@ -128,7 +128,9 @@ with checks (sorrend, migracio, ellenorzes, megvan) as (
       and exists (
         select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace
         where n.nspname = 'public' and p.proname = 'prevent_user_identity_change' and p.prosrc like '%pg_trigger_depth%'
-      ))
+      )),
+    (45, 'email-change-sync-migration.sql', 'e-mail-cím módosítása után a profil és a csapatadatok követik (sync_user_email_change trigger)',
+      exists (select 1 from pg_trigger where tgname = 'sync_user_email_change' and not tgisinternal))
 )
 select sorrend, migracio, megvan, ellenorzes
 from checks
