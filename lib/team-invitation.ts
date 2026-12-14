@@ -200,6 +200,7 @@ async function sendInvitationEmail({
             <p style="margin: 18px 0 0;">Csapattagként látod a hajó eseményeit, és jelezheted, hogy jössz-e. A csapattagok látják egymás nevét, telefonszámát és e-mail-címét.</p>
             <p style="margin: 22px 0 0;"><a href="${safeInviteLink}" style="display: inline-block; padding: 10px 16px; border-radius: 6px; background: #0e3f57; color: #ffffff; font-weight: 700; text-decoration: none;">Elfogadom a meghívást</a></p>
             <p style="margin: 18px 0 0; font-size: 13px; color: #64748b;">A meghívó ${INVITATION_DAYS} napig érvényes. Ha nem ismered a feladót, hagyd figyelmen kívül ezt a levelet.</p>
+            <p style="margin: 12px 0 0; font-size: 13px; color: #64748b; word-break: break-all;">Ha a gomb nem működik, másold a böngésződbe ezt a címet:<br /><a href="${safeInviteLink}" style="color: #0e3f57;">${safeInviteLink}</a></p>
           </div>
         </div>
       `,

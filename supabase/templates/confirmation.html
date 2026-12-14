@@ -51,6 +51,13 @@
       margin-top: 8px;
       margin-bottom: 24px;
     }
+    .note {
+      font-size: 13px;
+      color: #64748b;
+      line-height: 1.5;
+      margin-bottom: 24px;
+      word-break: break-all;
+    }
     .footer {
       margin-top: 16px;
       font-size: 15px;
@@ -75,6 +82,12 @@
     <p>Köszönjük, hogy regisztráltál a Matrózkeresőn! A regisztráció befejezéséhez és a fiókod aktiválásához kérjük, erősítsd meg az e-mail címedet az alábbi gombra kattintva.</p>
     
     <a href="{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&amp;redirect={{ .RedirectTo }}" class="btn">E-mail cím megerősítése</a>
+
+    <p>A megerősítés után beléphetsz, böngészhetsz a szabad fedélzeti helyek között, jelentkezhetsz hajókra, vagy ha van hajód, meghívhatod a csapatodat és feladhatod a hirdetésedet.</p>
+
+    <p class="note">Ha a gomb nem működik, másold a böngésződbe ezt a címet:<br><a href="{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&amp;redirect={{ .RedirectTo }}">{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&amp;redirect={{ .RedirectTo }}</a></p>
+
+    <p class="note">Ha nem te regisztráltál a Matrózkeresőn, hagyd figyelmen kívül ezt a levelet: megerősítés nélkül a fiók nem használható.</p>
     
     <div class="footer">
       Üdvözlettel,<br>

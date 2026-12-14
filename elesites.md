@@ -182,7 +182,7 @@ A látványterv: „Belépés Google-lel és Facebookkal” vászon a claude.ai-
 
 **Supabase, éles projekt (matrozkereso), ebben a sorrendben.** Mind kész, december 11.
 
-1. [x] Authentication → Emails → SMTP Settings. Saját levélküldő nélkül a megerősítő levelet csak a projekt tagjai kapják meg, vagyis az élesen kívülálló most nem tud regisztrálni. A sablonok is csak ezután szerkeszthetők. Ugyanaz kell, mint a teszten: host `smtp.resend.com`, port `465`, felhasználó `resend`, jelszó egy Resend API-kulcs (**te**), feladó `hello@matrozkereso.com`, név `Matrózkereső`. A levélkorlát a saját levélküldővel óránként 30, ugyanannyi, mint a teszten; a nyílt induláskor érdemes emelni.
+1. [x] Authentication → Emails → SMTP Settings. Saját levélküldő nélkül a megerősítő levelet csak a projekt tagjai kapják meg, vagyis az élesen kívülálló most nem tud regisztrálni. A sablonok is csak ezután szerkeszthetők. Ugyanaz kell, mint a teszten: host `smtp.resend.com`, port `465`, felhasználó `resend`, jelszó egy Resend API-kulcs (**te**), feladó `hello@matrozkereso.com`, név `Matrózkereső`. A levélkorlátot (Authentication → Rate Limits) a próbaüzem előtt óránként 100-ra emeljük: a teszten december 14-én megvan, az élesen még 30.
 2. [x] Authentication → URL Configuration. Site URL: `https://www.matrozkereso.com`, www-vel és a végén perjel nélkül. Átirányítási cím (Redirect URLs) nem kell, a teszten sincs.
 3. [x] Authentication → Sign In / Providers: a „Confirm email” **maradjon bekapcsolva**. A meghívók védelme arra épül, hogy az e-mail-cím valóban a felhasználóé.
 4. [x] Advisors → Security Advisor: az ERROR szintű tételeket javítani kell. Három kivétel szándékos, mert csak azt adják ki, amit kell: `public_profiles`, `visible_event_participant_profiles`, `public_application_counts`. Az elsőt a kiadás törli.
@@ -285,7 +285,26 @@ Minden későbbi kiadás: munka a `test` ágon, új migráció előbb az élesen
 | Resend | napi 100, havi 3000 levél | ha a napi levélszám tartósan 80 fölött van | 20 USD/hó |
 | Vercel | napi egy időzített futás, 1 óráig őrzött napló | ha az oldal bevételt hoz, vagy a korlátok szűkek | 20 USD/hó |
 
-- A próbaüzem 30 fővel belefér az ingyenes csomagokba. Az esti összefoglaló legfeljebb napi 80 levélig megy ki (`EMAIL_DAILY_CAP`), a többi másnapra marad. Egy új tag nagyjából 2 levél, ezért a próbacsapatok lehetőleg más-más napon hívják meg a tagjaikat.
+- A próbaüzem a Supabase és a Vercel ingyenes csomagjába belefér. A Resend napi 100 levele csak akkor elég, ha a csapatok nem egy napon indulnak (lásd lent).
+- A Resend keretébe minden levél beleszámít: a regisztráció megerősítése is, és a teszt oldal levelei is (egy fiókot használnak). Az oldal napi számlálója (`EMAIL_DAILY_CAP`, 80) a megerősítő, az üdvözlő és a felvételi leveleket nem látja, ezért a regisztrációkat nem védi.
+
+**Mennyi levél egy új ember** (e-mail-címes regisztrációval):
+
+| Hogyan kerül be | Levelek | Darab |
+|---|---|---|
+| E-mail-meghívóval | meghívó, megerősítő, üdvözlő, „felvettek a csapatba” | 4 |
+| Meghívó linkkel | megerősítő, üdvözlő, „felvettek a csapatba” (és háromóránként legfeljebb egy levél a kapitánynak a kérésekről) | 3 |
+| Linkkel és Google-belépéssel | üdvözlő, „felvettek a csapatba” | 2 |
+
+**Próbaüzem, 3 kapitány és 27 tag:**
+
+| Eset | Indulás napja | Elég a 100? |
+|---|---|---|
+| Mindhárom csapat egy napon, e-mail-meghívóval | 6 + 27 × 4 = 114, és este még akár 27 összefoglaló: kb. 140 | nem |
+| Mindhárom csapat egy napon, linkkel | 6 + 27 × 3 = 87, a kapitányi levelekkel kb. 95, az összefoglalókkal kb. 120 | nem |
+| Naponta egy csapat (10 fő), e-mail-meghívóval | 2 + 9 × 4 = 38, összefoglalókkal és a többi csapattal kb. 70 | igen |
+
+**Döntés:** a csapatok külön napon induljanak, lehetőleg meghívó linkkel. Ha ez nem tartható, a próbaüzem hónapjára Resend Pro (20 USD). Ha a keret elfogy, az összefoglaló másnap megy ki, de a megerősítő levél nem megy el, és az ember nem tud belépni.
 - Ha egy Supabase projekt „Paused” állapotban van, a „Restore project” gombbal indítható újra.
 - A GitHub repó nyilvános. Titok nincs benne, de a nyílt indulás előtt érdemes priváttá tenni. Előtte ki kell próbálni, mert a Vercel ingyenes csomagja privát repónál letilthatja a kiadást, ha a commit nem a tulajdonosé.
 
@@ -295,6 +314,6 @@ Minden későbbi kiadás: munka a `test` ágon, új migráció előbb az élesen
 |---|---|
 | Üres oldal az induláskor | Előbb csapatok, utána hirdetések; nyílt indulás csak legalább 10 hirdetéssel |
 | A csapat marad a régi csoportjában | Meghívó link és levél, hogy ne kelljen külön megnyitni az oldalt |
-| Spambe kerülő levelek | Hitelesített domain, kevés levél, leiratkozás; a próbaüzemben külön figyeljük |
+| Spambe kerülő levelek | Hitelesített domain, kevés levél, leiratkozás; december 14-i mail-tester: megerősítő 8,8, meghívó 6,9, összefoglaló 10/10. Nyitott: a válaszcím Gmail-es, mert a domain nem fogad levelet (MX-továbbítás kell) |
 | Kevés idő a projektre | Claude viszi a feladatokat, neked szakaszonként egy összefoglaló és legfeljebb három kérdés jut |
 | Adatvesztés az ingyenes csomagon | Mentés minden éles SQL előtt, napi mentés a kiadástól, Pro csomag a nyílt induláskor |
