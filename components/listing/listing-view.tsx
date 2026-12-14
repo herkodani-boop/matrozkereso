@@ -3,7 +3,7 @@
 import { useEffect, useState, type ReactNode } from "react"
 import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
-import { Check, ChevronLeft, Sailboat } from "lucide-react"
+import { Check, ChevronLeft } from "lucide-react"
 import { AuthGateModal } from "@/components/auth-gate-modal"
 import { primaryButton, secondaryButton } from "@/components/crew/crew-ui"
 import { ApplyDialog } from "@/components/listing/apply-dialog"
@@ -15,6 +15,7 @@ import { useListingViewer, type Viewer } from "@/components/listing/use-listing-
 import { capitalizeFirst } from "@/lib/event-format"
 import { commitmentLabel, formatListingDays, listingShareTitle, type ListingState } from "@/lib/listing"
 import type { ListingSummary, PublicListing } from "@/lib/listing-data"
+import { BoatPlaceholder } from "@/components/boat-placeholder"
 
 // Egy hirdetés nyilvános oldala. A tartalma a szerveren készül el, így a keresők és a megosztások is látják; hogy a
 // néző jelentkezett-e már, vagy ő-e a kapitány, azt a böngésző tudja.
@@ -179,11 +180,7 @@ function Photo({ listing, className, children }: { listing: PublicListing; class
         // eslint-disable-next-line @next/next/no-img-element
         <img src={imageUrl} alt={`${name} vitorlás`} fetchPriority="high" className={`h-full w-full object-cover ${listing.state === "open" || listing.state === "full" ? "" : "grayscale"}`} style={{ objectPosition: `${focusX}% ${focusY}%` }} />
       ) : (
-        // Fotó nélküli hajónál márkaszínű helykitöltő, hogy ne hasson hibának.
-        <span className="flex h-full flex-col items-center justify-center gap-2 bg-gradient-to-br from-brand to-[#1d5f7e] text-white">
-          <Sailboat className="h-12 w-12 text-white/85" aria-hidden="true" />
-          <span className="max-w-[80%] truncate text-lg font-semibold">{name}</span>
-        </span>
+        <BoatPlaceholder />
       )}
       <div className="absolute left-4 top-4">{children}</div>
     </div>

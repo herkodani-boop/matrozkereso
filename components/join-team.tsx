@@ -10,6 +10,7 @@ import { authorizedFetch, notifyCrewDataChanged } from "@/components/crew/crew-d
 import { DateBlock, primaryButton, secondaryButton } from "@/components/crew/crew-ui"
 import { capitalizeFirst, weekdayRange } from "@/lib/event-format"
 import type { JoinInvite, JoinStatus } from "@/lib/team-join"
+import { BoatPlaceholder } from "@/components/boat-placeholder"
 
 // Aki belépés nélkül nyomta meg a Csatlakozom gombot, annak a belépés vagy a regisztráció után már nem kell még
 // egyszer. Ezt a böngésző jegyzi meg, nem a link: egy idegen linkje így nem küldhet kérést a nevében.
@@ -96,7 +97,7 @@ export function JoinTeam({ code, invite }: { code: string; invite: JoinInvite })
   return (
     <article className="flex flex-1 flex-col overflow-hidden bg-card sm:flex-none sm:rounded-2xl sm:border sm:border-border">
       <div className="relative h-44 w-full shrink-0 bg-brand-soft">
-        {boat.imageUrl ? <Image src={boat.imageUrl} alt={`A(z) ${boat.name} hajó`} fill priority sizes="(max-width: 640px) 100vw, 448px" className="object-cover" /> : null}
+        {boat.imageUrl ? <Image src={boat.imageUrl} alt={`A(z) ${boat.name} hajó`} fill priority sizes="(max-width: 640px) 100vw, 448px" className="object-cover" /> : <BoatPlaceholder />}
       </div>
       <div className="flex flex-1 flex-col gap-5 p-5">
         <div>
@@ -189,7 +190,7 @@ function RequestSent({ boat, hasAvatar }: { boat: JoinInvite["boat"]; hasAvatar:
 
       <div className="flex items-center gap-3.5 rounded-2xl border border-border bg-card p-3.5">
         <span className="relative h-14 w-[72px] shrink-0 overflow-hidden rounded-lg bg-brand-soft">
-          {boat.imageUrl ? <Image src={boat.imageUrl} alt="" fill sizes="72px" className="object-cover" /> : null}
+          {boat.imageUrl ? <Image src={boat.imageUrl} alt="" fill sizes="72px" className="object-cover" /> : <BoatPlaceholder />}
         </span>
         <div className="flex min-w-0 flex-col items-start gap-1.5">
           <p className="max-w-full truncate font-semibold">{boat.name}</p>

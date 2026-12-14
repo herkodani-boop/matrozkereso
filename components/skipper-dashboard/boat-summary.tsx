@@ -7,6 +7,7 @@ import { PRIMARY_BOAT } from "@/components/skipper-dashboard/types"
 import { resolveCrewTypeLabel } from "@/components/skipper-dashboard/format-utils"
 import type { DashboardData } from "@/components/skipper-dashboard/use-dashboard-data"
 import type { Modals } from "@/components/skipper-dashboard/use-modals"
+import { BoatPlaceholder } from "@/components/boat-placeholder"
 
 export function BoatSummary({
   data,
@@ -22,14 +23,16 @@ export function BoatSummary({
     <section className="mb-6" aria-label="Hajó kezelése">
       <div className="relative overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
         <div className="relative aspect-[3/1] min-h-44 w-full overflow-hidden bg-brand-soft">
-         <Image
-            src={(boat?.image_url ?? PRIMARY_BOAT.image) || "/placeholder.svg"}
-            alt={`${(boat?.name ?? PRIMARY_BOAT.name)} vitorlás`}
-            fill
-            priority
-            className="object-cover"
-            sizes="(max-width: 1024px) 100vw, 896px"
-          />
+          {boat?.image_url ? (
+            <Image
+              src={boat.image_url}
+              alt={`${(boat?.name ?? PRIMARY_BOAT.name)} vitorlás`}
+              fill
+              priority
+              className="object-cover"
+              sizes="(max-width: 1024px) 100vw, 896px"
+            />
+          ) : <BoatPlaceholder />}
           <div className="absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-black/65 to-transparent" aria-hidden="true" />
           <div className="absolute inset-x-0 bottom-0 flex flex-wrap items-center gap-3 p-5">
             <h3 className="text-2xl font-bold text-white drop-shadow">{boat?.name ?? PRIMARY_BOAT.name}</h3>

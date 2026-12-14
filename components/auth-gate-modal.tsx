@@ -673,7 +673,7 @@ export function AuthGateModal({
       id: "preview",
       isOwnListing: false,
       boatName: boatDisplayName || "Hajó",
-      image: boatImageUrl || "/placeholder.svg",
+      image: boatImageUrl || null,
       imageFocusX: listingFocus.x,
       imageFocusY: listingFocus.y,
       commitment: (listingCommitment === "szezon" ? "szezon" : "egy-verseny") as ListingRow["commitment"],

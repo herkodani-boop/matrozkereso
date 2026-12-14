@@ -3,13 +3,13 @@
 import { useEffect, useState } from "react"
 import Image from "next/image"
 import Link from "next/link"
-import { Sailboat } from "lucide-react"
 import { useAuth } from "@/components/auth-provider"
 import { supabase } from "@/lib/supabase"
 import { CREW_ROLES } from "@/lib/crew-roles"
 import { listingPath } from "@/lib/listing"
 import { loadOpenListings, type OpenListing } from "@/lib/open-listings"
 import type { Level } from "@/lib/profile-completion"
+import { BoatPlaceholder } from "@/components/boat-placeholder"
 
 export { formatListingDate } from "@/lib/open-listings"
 
@@ -114,11 +114,7 @@ export function OpenListings({
                       className="object-cover transition-transform duration-300 group-hover:scale-[1.03]"
                     />
                   ) : (
-                    // Fotó nélküli hajónál márkaszínű helykitöltő, hogy ne hasson hibának.
-                    <span className="flex h-full flex-col items-center justify-center gap-2 bg-gradient-to-br from-brand to-[#1d5f7e] text-white">
-                      <Sailboat className="h-9 w-9 text-white/85" aria-hidden="true" />
-                      <span className="max-w-[80%] truncate text-sm font-semibold text-white/90">{listing.boatName}</span>
-                    </span>
+                    <BoatPlaceholder />
                   )}
                 </span>
                 <span className="block px-4 pb-4 pt-3.5">

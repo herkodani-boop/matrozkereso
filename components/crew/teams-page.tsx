@@ -42,6 +42,7 @@ import {
   type TeamPeople,
   type TeamView,
 } from "./teams-data"
+import { BoatPlaceholder } from "@/components/boat-placeholder"
 
 const UPCOMING_SHOWN = 6
 // Sok eseménynél (pl. egy egész versenynaptár) a lista ennyivel bővül kattintásonként.
@@ -325,7 +326,7 @@ function TeamDetail({ team, onLeave, ...shared }: SharedProps & { team: TeamView
 
       <section aria-labelledby="team-name" className={`${card} flex flex-wrap`}>
         <div className="relative min-h-[200px] min-w-0 flex-[1_1_300px] bg-brand-soft">
-          {team.imageUrl ? <Image src={team.imageUrl} alt={`${capitalize(hungarianArticle(team.name))} ${team.name} vitorlás`} fill sizes="(max-width: 768px) 100vw, 380px" className="object-cover" /> : null}
+          {team.imageUrl ? <Image src={team.imageUrl} alt={`${capitalize(hungarianArticle(team.name))} ${team.name} vitorlás`} fill sizes="(max-width: 768px) 100vw, 380px" className="object-cover" /> : <BoatPlaceholder />}
         </div>
         <div className="flex min-w-0 flex-[999_1_440px] flex-col gap-4 p-5 sm:p-7">
           <div className="flex flex-wrap items-start justify-between gap-3">

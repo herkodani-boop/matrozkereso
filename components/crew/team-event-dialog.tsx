@@ -11,6 +11,7 @@ import { EventWeatherPanel } from "@/components/captain-home/event-extras"
 import { eventTypeLabel, givenName } from "@/lib/event-format"
 import { NoteText, compactPrimary, compactSecondary, primaryButton, secondaryButton } from "./crew-ui"
 import { attendance, myAnswer, type TeamEvent, type TeamPeople, type TeamView } from "./teams-data"
+import { BoatPlaceholder } from "@/components/boat-placeholder"
 
 // Egy csoportban ennyi név látszik; nagy (akár 30 fős) csapatnál a többi a "+N további" mögött.
 const NAMES_SHOWN = 12
@@ -96,7 +97,7 @@ export function TeamEventDialog({
     >
       <DialogContent showCloseButton={false} className="max-w-lg gap-0 overflow-hidden rounded-2xl p-0 sm:max-w-lg">
         <div className="relative h-32 w-full shrink-0 bg-brand-soft">
-          {team.imageUrl ? <Image src={team.imageUrl} alt="" fill sizes="(max-width: 640px) 100vw, 512px" className="object-cover" /> : null}
+          {team.imageUrl ? <Image src={team.imageUrl} alt="" fill sizes="(max-width: 640px) 100vw, 512px" className="object-cover" /> : <BoatPlaceholder />}
           <DialogClose className="absolute right-3 top-3 flex h-11 w-11 items-center justify-center rounded-full bg-card text-foreground shadow-sm transition-colors hover:bg-secondary">
             <X className="h-5 w-5" aria-hidden="true" />
             <span className="sr-only">Bezárás</span>

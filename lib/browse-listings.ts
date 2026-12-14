@@ -19,7 +19,7 @@ export type ListingRow = {
   id: string
   isOwnListing: boolean
   boatName: string
-  image: string
+  image: string | null
   imageFocusX: number
   imageFocusY: number
   commitment: Commitment
@@ -150,7 +150,7 @@ export async function loadBrowsePage(client: SupabaseClient, filters: BrowseFilt
       id: String(ad.id),
       isOwnListing: Boolean(userId && ad.user_id === userId),
       boatName: boat?.name ?? "Névtelen hajó",
-      image: boat?.original_image_url ?? boat?.image_url ?? "/placeholder.svg",
+      image: boat?.original_image_url ?? boat?.image_url ?? null,
       imageFocusX: typeof ad.image_focus_x === "number" ? ad.image_focus_x : 50,
       imageFocusY: typeof ad.image_focus_y === "number" ? ad.image_focus_y : 50,
       commitment: ad.commitment === "szezon" ? "szezon" : "egy-verseny",

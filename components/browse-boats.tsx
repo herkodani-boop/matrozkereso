@@ -22,6 +22,7 @@ import { type Commitment, type Level } from "@/lib/mock-data"
 import { ALL, browseResultsKey, loadBrowsePage, readBrowseFilters, type BrowseResults, type ListingRow, type SortMode } from "@/lib/browse-listings"
 import { CREW_ROLES, crewRoleLabel } from "@/lib/crew-roles"
 import { listingPath } from "@/lib/listing"
+import { BoatPlaceholder } from "@/components/boat-placeholder"
 
 export type { ListingRow } from "@/lib/browse-listings"
 
@@ -374,15 +375,17 @@ export function BoatCard({ listing, onOpen }: { listing: ListingRow; onOpen?: (p
   return (
     <article className="group relative flex flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-brand/40 hover:shadow-lg">
       <div className="relative h-44 w-full shrink-0 overflow-hidden bg-brand-soft">
-        <Image
-          src={listing.image || "/placeholder.svg"}
-          alt={`${listing.boatName} vitorlás hajó`}
-          fill
-          loading="eager"
-          sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, (max-width: 1280px) 33vw, 25vw"
-          className="object-cover transition-transform duration-300 group-hover:scale-[1.03]"
-          style={{ objectPosition: `${listing.imageFocusX}% ${listing.imageFocusY}%` }}
-        />
+        {listing.image ? (
+          <Image
+            src={listing.image}
+            alt={`${listing.boatName} vitorlás hajó`}
+            fill
+            loading="eager"
+            sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, (max-width: 1280px) 33vw, 25vw"
+            className="object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+            style={{ objectPosition: `${listing.imageFocusX}% ${listing.imageFocusY}%` }}
+          />
+        ) : <BoatPlaceholder />}
         <div
           className="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-black/80 via-black/25 to-transparent"
           aria-hidden="true"

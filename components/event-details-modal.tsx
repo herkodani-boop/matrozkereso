@@ -10,6 +10,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { NoteText } from "@/components/crew/crew-ui"
 import { eventNote } from "@/lib/event-format"
 import { supabase } from "@/lib/supabase"
+import { BoatPlaceholder } from "@/components/boat-placeholder"
 
 export type EventDetailsSummary = {
   id: string
@@ -124,7 +125,7 @@ function EventDetails({ event, currentUserId = null, onCancelParticipation, canc
   return (
     <>
       <div className="relative h-32 w-full shrink-0 bg-brand-soft">
-        {boatImage ? <Image src={boatImage} alt="" fill className="object-cover" sizes="(max-width: 640px) 100vw, 512px" /> : null}
+        {boatImage ? <Image src={boatImage} alt="" fill className="object-cover" sizes="(max-width: 640px) 100vw, 512px" /> : <BoatPlaceholder />}
       </div>
 
       <div className="flex flex-col gap-5 p-5 sm:p-6">

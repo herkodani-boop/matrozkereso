@@ -11,6 +11,7 @@ import { EventMeta } from "@/components/event-facts"
 import { joinWithAnd } from "@/lib/event-format"
 import { hungarianArticle } from "@/lib/notifications"
 import { authorizedFetch, loadCrewPeople, type CrewTeam, type OtherBoatEvent, type PendingJoin, type ProfileGaps, type TeamInvitation } from "./crew-data"
+import { BoatPlaceholder } from "@/components/boat-placeholder"
 
 export const primaryButton =
   "inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-lg bg-brand px-4 text-sm font-semibold text-white transition-colors hover:bg-brand/90 focus-visible:outline-2 focus-visible:outline-brand-ink disabled:opacity-60"
@@ -158,7 +159,7 @@ export function PendingJoins({ requests }: { requests: PendingJoin[] }) {
       {requests.map((request) => (
         <div key={request.id} className="flex min-w-0 flex-[1_1_300px] items-center gap-3.5 rounded-2xl border border-border bg-card p-3.5">
           <span className="relative h-14 w-[72px] shrink-0 overflow-hidden rounded-lg bg-brand-soft">
-            {request.imageUrl ? <Image src={request.imageUrl} alt="" fill sizes="72px" className="object-cover" /> : null}
+            {request.imageUrl ? <Image src={request.imageUrl} alt="" fill sizes="72px" className="object-cover" /> : <BoatPlaceholder />}
           </span>
           <div className="flex min-w-0 flex-col items-start gap-1.5">
             <p className="max-w-full truncate font-semibold">{request.boatName}</p>
@@ -198,7 +199,7 @@ export function InvitationCard({ invitation, moreCount = 0, onDone }: { invitati
   return (
     <section aria-labelledby={`invite-${invitation.token}`} className="flex flex-wrap overflow-hidden rounded-2xl border-2 border-brand bg-card">
       <div className="relative min-h-[220px] min-w-0 flex-[1_1_320px] bg-brand-soft">
-        {boat.imageUrl ? <Image src={boat.imageUrl} alt={`A ${boat.name} vitorlás`} fill sizes="(max-width: 768px) 100vw, 420px" className="object-cover" /> : null}
+        {boat.imageUrl ? <Image src={boat.imageUrl} alt={`A ${boat.name} vitorlás`} fill sizes="(max-width: 768px) 100vw, 420px" className="object-cover" /> : <BoatPlaceholder />}
       </div>
       <div className="flex min-w-0 flex-[999_1_420px] flex-col gap-4 p-6 sm:p-8">
         <div>
@@ -383,7 +384,7 @@ export function TeamsCard({ teams, events, large = false }: { teams: CrewTeam[];
           <Link href={`/csapataim?hajo=${encodeURIComponent(team.boatId)}`} className="text-sm font-semibold text-brand-ink underline-offset-4 hover:underline">Naptár és tagok</Link>
         </div>
         <div className="relative h-[120px] bg-brand-soft">
-          {team.imageUrl ? <Image src={team.imageUrl} alt={`A ${team.name} vitorlás`} fill sizes="360px" className="object-cover" /> : null}
+          {team.imageUrl ? <Image src={team.imageUrl} alt={`A ${team.name} vitorlás`} fill sizes="360px" className="object-cover" /> : <BoatPlaceholder />}
         </div>
         <div className="px-5 pb-5 pt-3.5">
           <p className="text-[17px] font-bold">{team.name}</p>
@@ -407,7 +408,7 @@ export function TeamsCard({ teams, events, large = false }: { teams: CrewTeam[];
             <li key={team.boatId} className="border-b border-border/70 last:border-b-0">
               <Link href={`/csapataim?hajo=${encodeURIComponent(team.boatId)}`} className="flex items-center gap-3.5 px-5 py-3.5 transition-colors hover:bg-secondary/60">
               <span className="relative h-12 w-16 shrink-0 overflow-hidden rounded-lg bg-brand-soft">
-                {team.imageUrl ? <Image src={team.imageUrl} alt="" fill sizes="64px" className="object-cover" /> : null}
+                {team.imageUrl ? <Image src={team.imageUrl} alt="" fill sizes="64px" className="object-cover" /> : <BoatPlaceholder />}
               </span>
               <span className="min-w-0">
                 <span className="flex items-center gap-2 font-bold">

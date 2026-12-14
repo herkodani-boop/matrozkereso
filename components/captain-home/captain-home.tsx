@@ -25,6 +25,7 @@ import {
   type HomeListing,
   type HomeTodo,
 } from "./use-captain-home-data"
+import { BoatPlaceholder } from "@/components/boat-placeholder"
 
 const TODOS_SHOWN = 4
 const AVATARS_SHOWN = 7
@@ -632,7 +633,7 @@ function BoatCard({ data, onboarding }: { data: CaptainHomeData; onboarding: boo
       <div className="relative h-[150px] bg-brand">
         {data.boat.imageUrl ? (
           <Image src={data.boat.imageUrl} alt={`A ${data.boat.name} vitorlás`} fill sizes="360px" className="object-cover" />
-        ) : null}
+        ) : <BoatPlaceholder />}
       </div>
       <div className="px-5 pb-5 pt-4">
         <h2 id="captain-boat" className="text-lg font-bold">
