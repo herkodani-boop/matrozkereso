@@ -27,7 +27,8 @@ import { BoatTypeInput } from "@/components/boat-type-input"
 import { findProfanity, PROFANITY_ERROR } from "@/lib/profanity"
 import { requestModeration } from "@/lib/moderation-client"
 
-import { BoatCard, type ListingRow } from "@/components/browse-boats"
+import { BrowseListingRow } from "@/components/browse/listing-row"
+import type { ListingRow } from "@/lib/browse-listings"
 import { readPendingApplication, type PendingApplication } from "@/components/listing/application"
 import { CrewCountStepper, RolePicker } from "@/components/listing/form-fields"
 import { ShareContent, type SharedListing } from "@/components/listing/share"
@@ -1364,8 +1365,9 @@ export function AuthGateModal({
               <p className="text-pretty text-sm leading-relaxed text-muted-foreground">
                 Így fog kinézni a hirdetésed. Állítsd be, melyik képrész látszódjon a kártyán.
               </p>
-              <div className="mx-auto w-full max-w-[280px]" aria-hidden="true" inert>
-                <BoatCard listing={buildPreviewListing()} />
+              <p className="text-sm font-medium text-foreground">Így látják a matrózok a Szabad helyek között:</p>
+              <div className="mx-auto w-full max-w-md" aria-hidden="true" inert>
+                <BrowseListingRow listing={buildPreviewListing()} preview />
               </div>
 
               {boatImageUrl ? (

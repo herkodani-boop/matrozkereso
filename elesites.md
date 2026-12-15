@@ -151,7 +151,7 @@ A látványterv: „Belépés Google-lel és Facebookkal” vászon a claude.ai-
 **Lépések** (mindegyik új session; a bemásolható promptok és a kockázatok a felmérés mappájában vannak a gépen: Letöltések › bongeszes-felmeres › megvalositasi-terv.md, az ellenőrző képek ugyanott):
 
 - [x] 1. Adatréteg: új mezők, keresés típusra és kikötőre, posztszűrő a „Bármit, segítek” hirdetéssel, közös dátumforma, darabszámok (Sonnet, M). Kész december 15-én a `test` ágon: `loadCommitmentCounts` a három csík darabszámához (a felület még nem használja), a `level=halado` mostantól „legfeljebb haladó”, a dátum „máj. 9., szombat” alakú a listán és a kezdőlapon is.
-- [ ] 2. Az új listasor és a hirdetésfeladás előnézete (Sonnet, M).
+- [x] 2. Az új listasor és a hirdetésfeladás előnézete (Sonnet, M). Kész december 15-én a `test` ágon: `components/browse/listing-row.tsx` (72 px kép, egy jelölés, az egész sor egy link), a Szabad helyek és a feladás előnézete ezt használja; a rács egyelőre marad (1 / 2 / 3 oszlop). Ellenőrizve 360/390/430 képponton, világosan és sötéten.
 - [ ] 3. Az oldal: rögzített kereső, szűrőpanel, csoportok, állapotok, szélességek (Opus, L).
 - [ ] 4. Szint szerinti sorrend a belépett matróznak (Opus, M).
 - [ ] 5. Visszalépés-kiemelés, akadálymentesség, ellenőrzés előtte–utána képekkel (Sonnet, M).

@@ -2,11 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState } from "react"
 import { usePathname, useSearchParams } from "next/navigation"
-import Image from "next/image"
-import Link from "next/link"
-import { Flag, CalendarDays, MapPin, Users, Award, Sailboat, UserCheck } from "lucide-react"
+import { Sailboat } from "lucide-react"
 import { Button } from "@/components/ui/button"
-import { Badge } from "@/components/ui/badge"
 import { Skeleton } from "@/components/ui/skeleton"
 import {
   Select,
@@ -18,11 +15,10 @@ import {
 import { noteOpenedFromBrowse, recallBrowseResults, rememberBrowseResults } from "@/components/listing/browse-memory"
 import { supabase } from "@/lib/supabase"
 import { useAuth } from "@/components/auth-provider"
-import { type Commitment, type Level } from "@/lib/mock-data"
+import { type Commitment } from "@/lib/mock-data"
 import { ALL, browseResultsKey, loadBrowsePage, readBrowseFilters, type BrowseResults, type ListingRow, type SortMode } from "@/lib/browse-listings"
-import { CREW_ROLES, crewRoleLabel } from "@/lib/crew-roles"
-import { listingPath } from "@/lib/listing"
-import { BoatPlaceholder } from "@/components/boat-placeholder"
+import { CREW_ROLES } from "@/lib/crew-roles"
+import { BrowseListingRow } from "@/components/browse/listing-row"
 
 export type { ListingRow } from "@/lib/browse-listings"
 
@@ -32,29 +28,6 @@ type ListingPost = string
 const commitmentLabels: Record<Commitment, string> = {
   "egy-verseny": "Egy alkalomra",
   szezon: "Egész szezonra",
-}
-
-const levelLabels: Record<Level, string> = {
-  kezdo: "Kezdőbarát",
-  halado: "Haladó",
-  profi: "Profi / Versenyző",
-}
-
-const levelBadgeClasses: Record<Level, string> = {
-  kezdo: "bg-emerald-100 text-emerald-800 dark:bg-success-soft dark:text-success-ink",
-  halado: "bg-amber-100 text-amber-800 dark:bg-amber-400/15 dark:text-amber-200",
-  profi: "bg-brand-soft text-brand-ink",
-}
-
-const applicationBadges = {
-  pending: { label: "Már jelentkeztem", className: "bg-emerald-100 text-emerald-800 dark:bg-success-soft dark:text-success-ink" },
-  accepted: { label: "Elfogadtak", className: "bg-emerald-600 text-white dark:bg-emerald-700" },
-  rejected: { label: "Most nem jött össze", className: "bg-secondary text-muted-foreground" },
-}
-
-function ApplicationBadge({ status }: { status: NonNullable<ListingRow["applicationStatus"]> }) {
-  const badge = applicationBadges[status]
-  return <Badge className={`border-0 ${badge.className}`}>{badge.label}</Badge>
 }
 
 const commitmentFilterLabels: Record<string, string> = {
@@ -303,23 +276,22 @@ export function BrowseBoats({ initial }: { initial?: { key: string; results: Bro
       ) : null}
 
       {loadingAds ? (
-        <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-          {[0, 1, 2, 3, 4, 5, 6, 7].map((i) => (
-            <div key={i} className="overflow-hidden rounded-2xl border border-border bg-card">
-              <Skeleton className="aspect-[3/1] w-full rounded-none" />
-              <div className="flex flex-col gap-3 p-4">
-                <Skeleton className="h-4 w-full" />
-                <Skeleton className="h-4 w-2/3" />
-                <Skeleton className="h-5 w-1/2" />
-                <Skeleton className="mt-2 h-10 w-full rounded-xl" />
+        <div className="mt-8 grid gap-4 lg:grid-cols-2 xl:grid-cols-3">
+          {[0, 1, 2, 3, 4, 5].map((i) => (
+            <div key={i} className="flex gap-3 rounded-2xl border border-border bg-card p-3">
+              <Skeleton className="size-[60px] shrink-0 rounded-xl min-[380px]:size-[72px]" />
+              <div className="flex flex-1 flex-col gap-2">
+                <Skeleton className="h-4 w-4/5" />
+                <Skeleton className="h-3.5 w-3/5" />
+                <Skeleton className="h-3.5 w-2/5" />
               </div>
             </div>
           ))}
         </div>
       ) : listingsData.length > 0 ? (
-        <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+        <div className="mt-8 grid gap-4 lg:grid-cols-2 xl:grid-cols-3">
           {listingsData.map((listing) => (
-            <BoatCard key={listing.id} listing={listing} onOpen={noteOpenedFromBrowse} />
+            <BrowseListingRow key={listing.id} listing={listing} onOpen={noteOpenedFromBrowse} />
           ))}
         </div>
       ) : (
@@ -362,148 +334,5 @@ function FilterField({ label, children }: { label: string; children: React.React
       <span className="whitespace-nowrap text-xs font-medium uppercase tracking-wider text-muted-foreground">{label}</span>
       {children}
     </div>
-  )
-}
-
-// Egy hirdetés a listában; a feladáskor az előnézet is ez. onOpen: a Szabad helyek listája jegyzi meg vele, hogy innen
-// nyílt a hirdetés, így annak oldaláról ugyanide lehet visszalépni.
-export function BoatCard({ listing, onOpen }: { listing: ListingRow; onOpen?: (path: string) => void }) {
-  const isFull = listing.maxApplicants !== null && listing.activeApplicationCount >= listing.maxApplicants
-  const path = listingPath({ id: listing.id, title: listing.event })
-  const open = onOpen ? () => onOpen(path) : undefined
-
-  return (
-    <article className="group relative flex flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-brand/40 hover:shadow-lg">
-      <div className="relative h-44 w-full shrink-0 overflow-hidden bg-brand-soft">
-        {listing.image ? (
-          <Image
-            src={listing.image}
-            alt={`${listing.boatName} vitorlás hajó`}
-            fill
-            loading="eager"
-            sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, (max-width: 1280px) 33vw, 25vw"
-            className="object-cover transition-transform duration-300 group-hover:scale-[1.03]"
-            style={{ objectPosition: `${listing.imageFocusX}% ${listing.imageFocusY}%` }}
-          />
-        ) : <BoatPlaceholder />}
-        <div
-          className="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-black/80 via-black/25 to-transparent"
-          aria-hidden="true"
-        />
-
-        <div className="absolute left-3 top-3">
-          <Badge
-            className={
-              listing.commitment === "szezon"
-                ? "border-0 bg-brand-teal-strong text-white shadow-sm"
-                : "border-0 bg-brand text-white shadow-sm"
-            }
-          >
-            {commitmentLabels[listing.commitment]}
-          </Badge>
-        </div>
-
-        {isFull ? (
-          <Badge className="absolute right-3 top-3 border-0 bg-red-600 text-white shadow-sm">
-            Betelt
-          </Badge>
-        ) : null}
-
-        <span className="absolute inset-x-3 bottom-2 truncate text-base font-semibold text-white [text-shadow:0_1px_4px_rgb(0_0_0_/_0.55)]">
-          {listing.boatName}
-        </span>
-      </div>
-
-      <div className="flex flex-1 flex-col gap-3 p-4">
-        <div className="flex flex-col gap-1 text-sm">
-          <span
-            className="flex items-center gap-1.5 font-medium text-card-foreground"
-            aria-label={`Esemény: ${listing.event}`}
-          >
-            <Flag className="h-3.5 w-3.5 shrink-0 text-brand-ink" aria-hidden="true" />
-            <span className="truncate" aria-hidden="true">
-              {listing.event}
-            </span>
-          </span>
-          <span
-            className="flex min-w-0 items-center gap-1.5 text-muted-foreground"
-            aria-label={`Dátum: ${listing.date}`}
-          >
-            <CalendarDays className="h-3.5 w-3.5 shrink-0 text-brand-ink" aria-hidden="true" />
-            <span className="shrink-0" aria-hidden="true">
-              {listing.date}
-            </span>
-          </span>
-          {listing.location ? (
-            <span
-              className="flex min-w-0 items-center gap-1.5 text-muted-foreground"
-              aria-label={`Helyszín: ${listing.location}`}
-            >
-              <MapPin className="h-3.5 w-3.5 shrink-0 text-brand-ink" aria-hidden="true" />
-              <span className="truncate" aria-hidden="true">
-                {listing.location}
-              </span>
-            </span>
-          ) : null}
-        </div>
-
-        <div className="flex flex-wrap gap-1.5">
-          <Badge
-            className="max-w-full gap-1 border-0 bg-secondary font-normal text-secondary-foreground"
-            aria-label={`Szükséges poszt: ${listing.roles.map((role) => crewRoleLabel(role)).join(", ")}`}
-            title={listing.roles.map((role) => crewRoleLabel(role)).join(", ")}
-          >
-            <Users className="h-3 w-3 shrink-0 text-muted-foreground" aria-hidden="true" />
-            <span className="truncate" aria-hidden="true">
-              {listing.crewNeeded ? `${listing.crewNeeded} fő · ` : ""}
-              {listing.roles.slice(0, 2).map((role) => crewRoleLabel(role)).join(", ")}
-              {listing.roles.length > 2 ? ` +${listing.roles.length - 2}` : ""}
-            </span>
-          </Badge>
-          <Badge
-            className={`gap-1 border-0 font-normal ${levelBadgeClasses[listing.level]}`}
-            aria-label={`Elvárt tapasztalat: ${levelLabels[listing.level]}`}
-          >
-            <Award className="h-3 w-3" aria-hidden="true" />
-            <span aria-hidden="true">{levelLabels[listing.level]}</span>
-          </Badge>
-        </div>
-
-        {listing.applicationStatus ? (
-          <div className="flex flex-wrap items-center gap-1.5">
-            <ApplicationBadge status={listing.applicationStatus} />
-          </div>
-        ) : null}
-
-        <div className="mt-auto flex items-center gap-3 pt-1">
-          {/* A link az egész kártyát lefedi, így bárhova lehet koppintani. */}
-          <Link
-            href={path}
-            prefetch={false}
-            onClick={open}
-            aria-label={`${listing.event}, ${listing.boatName}: részletek`}
-            className="inline-flex h-10 shrink-0 items-center text-sm font-medium text-brand-ink underline-offset-4 outline-none after:absolute after:inset-0 after:rounded-2xl hover:underline focus-visible:after:outline-2 focus-visible:after:outline-brand-ink"
-          >
-            Részletek
-          </Link>
-          {listing.isOwnListing ? (
-            <p className="flex h-10 flex-1 items-center justify-end gap-1.5 text-sm font-medium text-brand-ink">
-              <UserCheck className="h-4 w-4" aria-hidden="true" />
-              Saját hirdetés
-            </p>
-          ) : listing.applicationStatus || isFull ? null : (
-            <Link
-              href={`${path}?jelentkezem=1`}
-              prefetch={false}
-              onClick={open}
-              aria-label={`Jelentkezés: ${listing.event}, ${listing.boatName}`}
-              className="relative z-10 inline-flex h-10 min-w-0 flex-1 items-center justify-center rounded-lg bg-brand px-4 text-sm font-medium text-white transition-colors hover:bg-brand/90 focus-visible:outline-2 focus-visible:outline-brand-ink"
-            >
-              Jelentkezés
-            </Link>
-          )}
-        </div>
-      </div>
-    </article>
   )
 }

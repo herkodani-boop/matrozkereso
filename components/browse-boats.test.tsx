@@ -7,7 +7,7 @@ vi.mock("@/lib/supabase", () => ({ supabase: {} }))
 vi.mock("@/components/auth-provider", () => ({ useAuth: () => ({ user: null, status: "ready", session: null }) }))
 
 import { BrowseBoats } from "@/components/browse-boats"
-import { browseResultsKey, readBrowseFilters } from "@/lib/browse-listings"
+import { browseResultsKey, readBrowseFilters, type ListingRow } from "@/lib/browse-listings"
 
 // A szerver által betöltött üres első lap, ugyanazokkal a szűrőkkel, mint a címsor: így a komponens nem tölt újra.
 function renderEmpty(search: string) {
@@ -42,5 +42,22 @@ describe("BrowseBoats üres találat", () => {
   it("keresőszónál is a szűrők lazítását javasolja", () => {
     renderEmpty("q=Sirocco")
     expect(screen.getByText("Nincs a szűrőknek megfelelő szabad hely")).toBeInTheDocument()
+  })
+})
+
+describe("BrowseBoats lista", () => {
+  it("a hirdetéseket egy-egy linkes sorban mutatja, Részletek és Jelentkezés gomb nélkül", () => {
+    query = ""
+    const row: ListingRow = {
+      id: "a1", isOwnListing: false, boatName: "Szellő", boatType: "Bavaria 34", harbor: "Füred", image: null, imageFocusX: 50, imageFocusY: 50,
+      commitment: "egy-verseny", event: "Évadnyitó", location: "Balatonfüred", date: "máj. 8., szombat", startDate: "2027-05-08", endDate: null, createdAt: null,
+      roles: ["mancsaft"], crewNeeded: 2, level: "kezdo", applicationStatus: null, maxApplicants: null, activeApplicationCount: 0,
+    }
+    const key = browseResultsKey(null, readBrowseFilters(new URLSearchParams("")))
+    render(<BrowseBoats initial={{ key, results: { listings: [row], totalCount: 1, hasMore: false, nextPage: 1 } }} />)
+    expect(screen.getAllByRole("link")).toHaveLength(1)
+    expect(screen.getByText("máj. 8., szombat · Balatonfüred")).toBeInTheDocument()
+    expect(screen.queryByText("Részletek")).not.toBeInTheDocument()
+    expect(screen.queryByText("Jelentkezés")).not.toBeInTheDocument()
   })
 })

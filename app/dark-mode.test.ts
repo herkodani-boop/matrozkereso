@@ -64,3 +64,15 @@ it("switches the dark colors and the dark: classes together, by the device setti
   expect(css).toContain("@media (prefers-color-scheme: dark)")
   expect(css).not.toContain("@custom-variant dark")
 })
+
+// A Szabad helyek sora csak a márka tokenjeit használja; a nyers színes felületnek (borostyán, piros, smaragd) mindig
+// van sötét párja, a márkaszínek pedig tokenből jönnek, így sötétben is olvashatók.
+it("keeps the Szabad helyek row readable in dark mode", () => {
+  const source = fs.readFileSync("components/browse/listing-row.tsx", "utf8")
+  const classes = source.split(/["'`]/)
+  for (const token of ["bg-success-soft", "text-success-ink", "bg-brand-soft", "text-brand-ink", "bg-card"]) expect(source).toContain(token)
+  const raw = classes.filter((chunk) => /(?<![\w:-])bg-(?:amber|red|emerald)-\d+/.test(chunk))
+  expect(raw.length).toBeGreaterThan(0)
+  for (const chunk of raw) expect(chunk, chunk).toMatch(/dark:/)
+  expect(classes.some((chunk) => /(?<![\w:-])bg-white(?![\w/])/.test(chunk))).toBe(false)
+})
