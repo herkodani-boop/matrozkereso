@@ -24,6 +24,7 @@ A projekt egyetlen teendőlistája. Elöl az ütemterv és a döntések, utána 
 | december | Felhasználó letiltása és bejelentése, az ÁSZF kiegészítése | következik | a szöveg jóváhagyása |
 | dec. 26. után | Éles adatbázis: időzóna-javítás és régi oszlopok (4.4), a `mentes_elesites` törlése (6.5) | | jóváhagyás |
 | december–április | Mobilalkalmazás (Capacitor): fejlesztői fiókok, alap, push-értesítés, Apple-belépés, bolti megjelenés | döntésre vár | fiókok, kb. 2 óra |
+| január | A Szabad helyek átalakítása (4.6), öt lépésben | | képek átnézése |
 | január második fele | 2–3 kapitány megkérése (Kampányszövegek) | | 10 perc |
 | február | **Próbaüzem** 2–3 csapattal (7.) | | heti 10 perc |
 | március eleje | Jogász, biztonsági átnézés, Supabase Pro (9.) | | jogász |
@@ -140,6 +141,21 @@ A látványterv: „Belépés Google-lel és Facebookkal” vászon a claude.ai-
 - [x] Google márkaellenőrzés (december 13.): sikerült.
 - [x] „Publish branding” (december 13.): a Google belépőablaka a „Matrózkereső” nevet és a logót mutathatja.
 - A Google ablakában eleinte a Supabase címe (…supabase.co) látszhat a Matrózkereső neve helyett. Megoldás: a Google márkaellenőrzése, vagy saját belépési cím (fizetős Supabase-kiegészítő).
+
+### 4.6 A Szabad helyek átalakítása (január)
+
+**Döntés (december 15.): az „A irány · Rendezett lista”.** Látványterv, kidolgozás, szabályok és szövegek: [„Szabad helyek újratervezése” vászon](https://claude.ai/artifact/RkyMtJ7HHEfkDBW1LC11Zz). A december 14-i felmérés szerint telefonon az első képernyőn egy hirdetés sem látszott (a szűrőpanel 510 px), a kártya nagy volt, de keveset mondott (nyers dátum, nincs hajótípus, „Részletek” és „Jelentkezés” kettőse), és a belépett matróz nem kapott szint szerinti segítséget.
+
+**Mi változik:** kép helyett sűrű sorok (kis kép, esemény, „máj. 8., szombat”, hajó és típus, posztok, szint), az egész sor egy link; telefonon kereső és „Szűrők” gomb egy sorban, alulról nyíló szűrőpanel; „Egész szezonra” és hónapok szerinti csoportok; belépve elöl a szinthez illő hirdetések; gépen szűrőoszlop, 2560 px-en három oszlop. Adatbázis-változás nem kell, a lekérdezés bővül (hajótípus, kikötő, darabszámok, két lépcső a szinthez).
+
+**Lépések** (mindegyik új session; a bemásolható promptok és a kockázatok a felmérés mappájában vannak a gépen: Letöltések › bongeszes-felmeres › megvalositasi-terv.md, az ellenőrző képek ugyanott):
+
+- [ ] 1. Adatréteg: új mezők, keresés típusra és kikötőre, posztszűrő a „Bármit, segítek” hirdetéssel, közös dátumforma, darabszámok (Sonnet, M).
+- [ ] 2. Az új listasor és a hirdetésfeladás előnézete (Sonnet, M).
+- [ ] 3. Az oldal: rögzített kereső, szűrőpanel, csoportok, állapotok, szélességek (Opus, L).
+- [ ] 4. Szint szerinti sorrend a belépett matróznak (Opus, M).
+- [ ] 5. Visszalépés-kiemelés, akadálymentesség, ellenőrzés előtte–utána képekkel (Sonnet, M).
+- [ ] Később, külön: „Szólunk, ha lesz szabad hely” értesítés (adatbázis-változással; Opus, L).
 
 ### 4.4 Később, a tapasztalatok alapján
 
