@@ -48,6 +48,8 @@ export async function POST(request: NextRequest) {
     .eq("status", decision === "reject" ? "pending" : "rejected")
     .select("id")
     .maybeSingle()
+  // A letiltott jelentkező elutasított jelentkezése nem kerül vissza (prevent_blocked_application).
+  if (updateError?.code === "23514") return apiError("Őt letiltottad. Ha mégis elbírálnád, előbb oldd fel a Profilomban, a Letiltott felhasználók között.", 409)
   if (updateError) {
     console.error("Jelentkezési döntés mentési hiba:", updateError)
     return apiError("A döntést nem sikerült menteni.", 500)

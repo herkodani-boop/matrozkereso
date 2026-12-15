@@ -157,7 +157,7 @@ function ReportCard({ report, onDecided }: { report: UserReportView; onDecided: 
                 lezárul. A Felhasználók között a Visszaállítás gombbal mindez visszaállítható.
               </p>
               <div className="flex flex-wrap gap-2">
-                <button type="button" disabled={busy !== null} onClick={() => void decide("ban")} className="inline-flex h-11 items-center gap-2 rounded-lg bg-destructive px-4 text-sm font-semibold text-white hover:bg-destructive/90 disabled:opacity-50">
+                <button type="button" disabled={busy !== null} onClick={() => void decide("ban")} className="inline-flex h-11 items-center gap-2 rounded-lg bg-destructive/15 px-4 text-sm font-semibold text-destructive hover:bg-destructive/25 disabled:opacity-50 dark:bg-destructive/25 dark:hover:bg-destructive/35">
                   {busy === "ban" ? <LoaderCircle className="size-4 animate-spin" aria-hidden="true" /> : <Ban className="size-4" aria-hidden="true" />}
                   Letiltom
                 </button>
