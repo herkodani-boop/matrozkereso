@@ -193,3 +193,22 @@ describe("BrowseBoats szint szerint", () => {
     expect(screen.queryByText(/szinted szerint/)).not.toBeInTheDocument()
   })
 })
+
+describe("BrowseBoats szabad hely értesítés", () => {
+  it("üres találatnál a vendég kérheti; a panel a szűrőből és a szintből sorolja a feltételt", async () => {
+    renderPage("post=fordeck&commitment=szezon")
+    fireEvent.click(screen.getByRole("button", { name: "Szólj, ha lesz ilyen hely" }))
+    const dialog = await screen.findByRole("dialog", { name: "Levelet küldünk, ha lesz" })
+    expect(within(dialog).getByText("Orrban, vagy bármi (segítő legénység)")).toBeInTheDocument()
+    expect(within(dialog).getByText("a profilodban megadott szinted szerint")).toBeInTheDocument()
+    expect(within(dialog).getByText("egész szezonra")).toBeInTheDocument()
+    expect(within(dialog).getByText("Legfeljebb heti egy összefoglaló")).toBeInTheDocument()
+    expect(within(dialog).getByRole("button", { name: "Kérem, regisztrálok" })).toBeInTheDocument()
+  })
+
+  it("kevés találatnál szűrővel is kérheti", () => {
+    renderPage("post=fordeck", { listings: [row()], totalCount: 1 })
+    expect(screen.getByText("Kevés ilyen hely van most")).toBeInTheDocument()
+    expect(screen.getByRole("button", { name: "Szólj, ha lesz ilyen hely" })).toBeInTheDocument()
+  })
+})

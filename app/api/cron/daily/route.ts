@@ -1,7 +1,8 @@
 import { NextResponse, type NextRequest } from "next/server"
 import { createClient } from "@supabase/supabase-js"
 import { apiError } from "@/lib/api-request"
-import { isManualRun, runDailyJob } from "@/lib/daily-job"
+import { isManualRun, mailRoom, runDailyJob } from "@/lib/daily-job"
+import { sendListingAlerts } from "@/lib/listing-alerts"
 import { budapestHour } from "@/lib/event-format"
 import { sendWeeklyReport } from "@/lib/weekly-report"
 
@@ -30,6 +31,13 @@ export async function GET(request: NextRequest) {
     // Kézi futásnál a ?heti=1 a heti jelentést is elküldi, akármelyik nap van (scripts/run-daily-job.mjs --heti),
     // a ?heti=csak pedig csak azt: a csapatok nem kapnak levelet, és a napi futás sem számít lefutottnak (--csak-heti).
     const heti = manual ? request.nextUrl.searchParams.get("heti") : null
+    // Kézi próba: ?szabadhely=<cím> csak a szabad hely értesítést futtatja, és csak erre a címre küld; a napi futás nem
+    // számít lefutottnak, és a küldés ideje sem változik (scripts/run-daily-job.mjs --csak-szabad-hely <cím>).
+    const onlyEmail = manual ? request.nextUrl.searchParams.get("szabadhely")?.trim() : null
+    if (onlyEmail) {
+      const adminClient = createClient(supabaseUrl, serviceRoleKey)
+      return NextResponse.json(await sendListingAlerts(adminClient, { room: await mailRoom(adminClient, new Date()), onlyEmail }))
+    }
     if (heti === "csak") {
       const { report, text } = await sendWeeklyReport(createClient(supabaseUrl, serviceRoleKey), new Date())
       return NextResponse.json({ ...report, text })

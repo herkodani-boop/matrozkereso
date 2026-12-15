@@ -9,6 +9,7 @@ import { useAuth } from "@/components/auth-provider"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { AuthGateModal } from "@/components/auth-gate-modal"
+import { PendingListingAlert } from "@/components/listing-alerts/pending-alert"
 import { NotificationsMenu } from "@/components/notifications-menu"
 import { stepBackToBrowse } from "@/components/listing/browse-memory"
 import { useSwipeToClose } from "@/components/use-swipe-to-close"
@@ -479,6 +480,7 @@ export function SiteNavbar() {
       )}
 
       <AuthGateModal open={authOpen} onOpenChange={setAuthOpen} initialView={authView} />
+      <PendingListingAlert />
     </>
   )
 }

@@ -30,6 +30,7 @@ import { listingPath } from "@/lib/listing"
 import { BrowseListingRow } from "@/components/browse/listing-row"
 import { BEGINNER_TOGGLE, COMMITMENT_OPTIONS, FilterControls, LevelSwitch, type LevelToggle } from "@/components/browse/filter-controls"
 import { useViewerLevel } from "@/components/browse/use-viewer-level"
+import { ListingAlertOffer } from "@/components/listing-alerts/listing-alert-offer"
 
 export type { ListingRow } from "@/lib/browse-listings"
 
@@ -282,7 +283,13 @@ export function BrowseBoats({ initial }: { initial?: { key: string; results: Bro
   const filterCount = activeFilterCount(filters)
   const remaining = totalCount !== null ? Math.max(totalCount - listingsData.length, 0) : null
   const hasOwnListing = listingsData.some((listing) => listing.isOwnListing)
-  const few = !loadingAds && !loadError && !filtersActive && !hasMore && listingsData.length > 0 && listingsData.length <= FEW_LISTINGS
+  const fewResults = !loadingAds && !loadError && !hasMore && listingsData.length > 0 && listingsData.length <= FEW_LISTINGS
+  const few = fewResults && !filtersActive
+  const fewWithFilters = fewResults && filtersActive
+  // „Szólj, ha lesz ilyen hely” az üres és a kevés találat mellett (components/listing-alerts).
+  const alertOffer = (centered: boolean) => (
+    <ListingAlertOffer filters={{ posts, commitment, search }} userId={userId} level={userId ? viewer.level : undefined} centered={centered} />
+  )
   const offSeason = isOffSeason()
   const postListingHref = userId ? "/kapitany-dashboard?hirdetes=uj" : "/?auth=register"
   const showsFullError = loadError !== null && (!loadError.append || listingsData.length === 0)
@@ -509,6 +516,7 @@ export function BrowseBoats({ initial }: { initial?: { key: string; results: Bro
                         {option.label}: {option.count} hely
                       </Button>
                     ))}
+                    {alertOffer(true)}
                     <Button
                       type="button"
                       variant="ghost"
@@ -525,6 +533,7 @@ export function BrowseBoats({ initial }: { initial?: { key: string; results: Bro
                   <p className="mt-1 max-w-sm text-sm text-muted-foreground">
                     {offSeason ? "A szezon áprilisban indul, hétről hétre jönnek az új helyek." : "Hétről hétre jönnek az új helyek."}
                   </p>
+                  <div className="mt-5 flex w-full max-w-xs flex-col gap-2">{alertOffer(true)}</div>
                   <CallToAction userId={userId} postListingHref={postListingHref} centered />
                 </>
               )}
@@ -539,8 +548,9 @@ export function BrowseBoats({ initial }: { initial?: { key: string; results: Bro
                 <>
                   <p className="text-[17px] font-bold text-foreground">Hétről hétre jönnek az új helyek</p>
                   <p className="text-sm text-muted-foreground">
-                    {offSeason ? "A szezon áprilisban indul. " : ""}Nézz vissza, vagy a kezdőlapon a szintedhez illő új helyeket is látod.
+                    {offSeason ? "A szezon áprilisban indul. " : ""}Szólunk, ha lesz új hely, vagy a kezdőlapon a szintedhez illő új helyeket is látod.
                   </p>
+                  {alertOffer(false)}
                   <Link
                     href="/"
                     className="mt-1 inline-flex h-11 items-center justify-center self-start rounded-xl border border-border px-4 font-semibold text-brand-ink hover:bg-muted"
@@ -555,9 +565,16 @@ export function BrowseBoats({ initial }: { initial?: { key: string; results: Bro
                     {offSeason ? "A szezon áprilisban indul, addig hétről hétre jönnek az új helyek. " : "Hétről hétre jönnek az új helyek. "}
                     Regisztrálj, és egy koppintással jelentkezhetsz, ha megtaláltad a hajódat.
                   </p>
+                  {alertOffer(false)}
                   <CallToAction userId={userId} postListingHref={postListingHref} />
                 </>
               )}
+            </div>
+          ) : fewWithFilters ? (
+            <div className="flex flex-col gap-2 rounded-2xl border border-border bg-card p-4 lg:p-5">
+              <p className="text-[17px] font-bold text-foreground">Kevés ilyen hely van most</p>
+              <p className="text-sm text-muted-foreground">Szólunk, ha feladnak még egyet, ami illik ehhez.</p>
+              {alertOffer(false)}
             </div>
           ) : null}
 

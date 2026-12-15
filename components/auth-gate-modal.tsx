@@ -30,6 +30,7 @@ import { requestModeration } from "@/lib/moderation-client"
 import { BrowseListingRow } from "@/components/browse/listing-row"
 import type { ListingRow } from "@/lib/browse-listings"
 import { readPendingApplication, type PendingApplication } from "@/components/listing/application"
+import type { AlertCondition } from "@/lib/listing-alert-condition"
 import { CrewCountStepper, RolePicker } from "@/components/listing/form-fields"
 import { ShareContent, type SharedListing } from "@/components/listing/share"
 import { ListingImageFocusPicker } from "@/components/listing-image-focus-picker"
@@ -132,6 +133,7 @@ export function AuthGateModal({
   open,
   onOpenChange,
   application = null,
+  listingAlert = null,
   mode = "sailor",
   teamInvite = false,
   inviteEmail = null,
@@ -149,6 +151,9 @@ export function AuthGateModal({
   // A belépés előtt megírt jelentkezés. Regisztrációnál a fiók is megőrzi, mert a megerősítő levelet sokan másik
   // böngészőben nyitják meg (components/listing/application.ts).
   application?: PendingApplication | null
+  // A Szabad helyeken kért „Szólj, ha lesz ilyen hely”: regisztrációnál a fiók megőrzi, és a megerősítés után magától
+  // bekapcsol (components/listing-alerts/pending-alert.tsx).
+  listingAlert?: AlertCondition | null
   mode?: Mode
   teamInvite?: boolean
   inviteEmail?: string | null
@@ -502,6 +507,7 @@ export function AuthGateModal({
             // A kapitánytól itt nem kérdezzük; a kezdőlap később kéri a hiányzó profiladatot.
             level: mode === "skipper" ? null : level,
             ...(application ? { pending_application: { ...application, at: Date.now() } } : {}),
+            ...(listingAlert ? { pending_listing_alert: { ...listingAlert, at: Date.now() } } : {}),
           },
         },
       })
@@ -731,7 +737,7 @@ export function AuthGateModal({
               </DialogTitle>
               <DialogDescription className="text-pretty leading-relaxed">
                 Küldtünk egy levelet erre a címre: <span className="font-medium text-foreground">{confirmationEmail}</span>.
-                Kattints a benne lévő gombra, {application ? "és azonnal elküldjük a jelentkezésedet" : "utána tudsz belépni"}. Ha pár perc múlva sincs meg, nézd meg a spam mappát is.
+                Kattints a benne lévő gombra, {application ? "és azonnal elküldjük a jelentkezésedet" : listingAlert ? "és bekapcsoljuk az értesítést" : "utána tudsz belépni"}. Ha pár perc múlva sincs meg, nézd meg a spam mappát is.
               </DialogDescription>
             </DialogHeader>
 

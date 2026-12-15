@@ -17,6 +17,7 @@ import { findProfanity, PROFANITY_ERROR } from "@/lib/profanity"
 import { requestModeration } from "@/lib/moderation-client"
 import { ImageUploadErrorDialog } from "@/components/image-upload-error-dialog"
 import { MailPreferences } from "@/components/mail-preferences"
+import { AlertSettings } from "@/components/listing-alerts/alert-settings"
 import { birthdateError } from "@/lib/age"
 import { authErrorMessage } from "@/lib/auth-messages"
 import { optimizeAvatarImage } from "@/lib/avatar-image-optimization"
@@ -579,6 +580,11 @@ export default function ProfilPage() {
         <Suspense fallback={null}>
           <MailPreferences />
         </Suspense>
+        <div className="mt-6 border-t border-border pt-6">
+          <Suspense fallback={null}>
+            <AlertSettings />
+          </Suspense>
+        </div>
       </section>
 
       {authUser ? <EmailChange key={authUser.id} user={authUser} /> : null}

@@ -1,6 +1,7 @@
 import { Suspense } from "react"
 import type { Metadata } from "next"
 import { MailPreferences } from "@/components/mail-preferences"
+import { AlertSettings } from "@/components/listing-alerts/alert-settings"
 import { SiteFooter } from "@/components/site-footer"
 
 export const metadata: Metadata = { title: "Levelek | Matrózkereső", robots: { index: false, follow: false }, referrer: "no-referrer" }
@@ -17,6 +18,9 @@ export default async function LevelekPage({ params }: { params: Promise<{ token:
         </div>
         <Suspense fallback={null}>
           <MailPreferences token={token} />
+        </Suspense>
+        <Suspense fallback={null}>
+          <AlertSettings token={token} />
         </Suspense>
       </main>
       <SiteFooter />

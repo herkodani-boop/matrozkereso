@@ -22,7 +22,7 @@ export default function PrivacyNoticePage() {
       <main className="mx-auto w-full max-w-4xl flex-1 px-4 py-10 sm:px-6 sm:py-14">
         <article className="rounded-2xl border border-border bg-card p-6 shadow-sm sm:p-8">
           <h1 className="text-3xl font-bold tracking-tight text-foreground">Adatkezelési Tájékoztató</h1>
-          <p className="mt-2 text-sm text-muted-foreground">Hatályos: 2026.12.14.</p>
+          <p className="mt-2 text-sm text-muted-foreground">Hatályos: 2026.12.15.</p>
           <p className="mt-6 text-sm leading-6 text-foreground">
             Ez a tájékoztató leírja, milyen személyes adatokat kezelünk a Matrózkereső (www.matrozkereso.com, a
             továbbiakban: Platform) használata során, mire használjuk őket, ki láthatja őket, meddig őrizzük őket, és
@@ -77,6 +77,11 @@ export default function PrivacyNoticePage() {
               <li>
                 Levelek a csapataidról: kéred-e a napi összefoglalót és a sürgős változásokról szóló levelet, valamint az
                 események változásainak naplója (mi változott, és lemondáskor kiket érint), amelyből a levelek összeállnak.
+              </li>
+              <li>
+                Értesítés szabad helyről: ha kéred, hogy szóljunk, amikor hozzád illő új szabad hely jelenik meg, a
+                feltétel (posztok, egy alkalomra vagy egész szezonra), a kérés ideje és az utolsó levél ideje. A szintet a
+                profilodból vesszük.
               </li>
               <li>
                 Értesítések: a Platformon belüli értesítések (például új vagy lemondott esemény, döntés egy
@@ -154,6 +159,10 @@ export default function PrivacyNoticePage() {
                 Profilom oldalon és a levelek aljáról bármikor kikapcsolhatod őket. Reklámlevelet nem küldünk.
               </li>
               <li>
+                A szabad helyekről szóló heti levél is a szolgáltatás része: csak akkor küldjük, ha kérted, és a levélből
+                egy kattintással vagy a Profilom oldalon bármikor leállíthatod.
+              </li>
+              <li>
                 A Platform biztonsága, a visszaélések megelőzése, a bejelentések kezelése, a moderálás és a hibakeresés:
                 jogos érdek (GDPR 6. cikk (1) f) pont).
               </li>
@@ -177,6 +186,7 @@ export default function PrivacyNoticePage() {
               </li>
               <li>A lejárt vagy lezárt hirdetéseket a fiók törléséig őrizzük, hogy a kapitány visszanézhesse őket.</li>
               <li>Az értesítéseket a fiók törléséig őrizzük; a Platform az elmúlt két hét értesítéseit mutatja.</li>
+              <li>A szabad hely értesítést a leállításáig vagy a fiók törléséig őrizzük.</li>
               <li>
                 A bejelentéseket, a moderálási döntéseket, valamint a tiltott vagy adminisztrátor által törölt fiókok és
                 tartalmak adatait rejtve, addig őrizzük, amíg a visszaélés kivizsgálásához, megismétlődésének
