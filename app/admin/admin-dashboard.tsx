@@ -16,6 +16,7 @@ import {
   ShieldAlert,
   Save,
   Trash2,
+  UserX,
   Users,
   X,
   type LucideIcon,
@@ -36,6 +37,7 @@ import { AdminStatistics } from "./admin-statistics"
 import { MarketingDrafts } from "./marketing-drafts"
 import { ModerationQueue } from "./moderation-queue"
 import { SupportInbox } from "./support-inbox"
+import { UserReportsQueue } from "./user-reports-queue"
 
 export type AdminSection = "statistics" | "support" | "moderation" | "marketing" | "platform"
 export type PlatformArea = "users" | "boats" | "listings" | "events" | "reports"
@@ -450,6 +452,8 @@ function PlatformManagement({
       </nav>
 
       <>
+          {activeArea === "reports" ? <UserReportsQueue /> : null}
+          {activeArea === "reports" ? <h2 className="pt-2 text-lg font-semibold">Hirdetések bejelentései</h2> : null}
           {activeArea === "users" ? (
             <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4" aria-label="Felhasználók szűrése">
               {([
@@ -706,8 +710,8 @@ function PlatformManagement({
                               </Button>
                             )}
                             {status !== "deleted" && !row.is_deleted && (
-                              <Button type="button" variant="destructive" size="icon-sm" title="Soft törlés" onClick={() => setDeleteConfirmation(row)}>
-                                <Trash2 className="size-4" aria-hidden="true" />
+                              <Button type="button" variant="destructive" size="icon-sm" title={activeArea === "users" ? "Letiltás" : "Soft törlés"} aria-label={activeArea === "users" ? "Letiltás" : "Törlés"} onClick={() => setDeleteConfirmation(row)}>
+                                {activeArea === "users" ? <UserX className="size-4" aria-hidden="true" /> : <Trash2 className="size-4" aria-hidden="true" />}
                               </Button>
                             )}
                           </div>
@@ -740,10 +744,10 @@ function PlatformManagement({
       >
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Elem törlése</DialogTitle>
+            <DialogTitle>{activeArea === "users" ? "Felhasználó letiltása" : "Elem törlése"}</DialogTitle>
             <DialogDescription>
               {activeArea === "users"
-                ? "Biztosan törlöd ezt a felhasználót? A törléskor vele együtt törölt hajókat, hirdetéseket és eseményeket később a felhasználó visszaállításával lehet visszaállítani."
+                ? "Biztosan letiltod ezt a felhasználót? Nem tud többet belépni, a hajói, hirdetései és eseményei eltűnnek. A Visszaállítás gombbal mindez visszaállítható."
                 : "Biztosan törlöd ezt az elemet? A művelet nem vonható vissza."}
             </DialogDescription>
           </DialogHeader>
@@ -758,7 +762,7 @@ function PlatformManagement({
             </Button>
             <Button type="button" variant="destructive" disabled={deletePending} onClick={() => void handleDelete()}>
               {deletePending ? <LoaderCircle className="size-4 animate-spin" aria-hidden="true" /> : <Trash2 className="size-4" aria-hidden="true" />}
-              Törlés
+              {activeArea === "users" ? "Letiltás" : "Törlés"}
             </Button>
           </DialogFooter>
         </DialogContent>

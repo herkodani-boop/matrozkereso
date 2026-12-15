@@ -87,7 +87,7 @@ export function triagePrompt(warnings: string[], groups: { count: number; messag
 // moderálási jelzésről kell dönteni (lib/moderation.ts); marketingDrafts: szerdánként ennyi Facebook-posztvázlat vár
 // (lib/marketing-agent.ts). A levélből semmit nem lehet jóváhagyni, csak az admin oldalra visz.
 export async function sendOperatorReport(adminClient: SupabaseClient, since: string, warnings: string[] = [], deadline?: number, supportDrafts = 0, moderationOpen = 0, marketingDrafts = 0): Promise<OperatorReport> {
-  const [errorsResult, feedbackResult, reportsResult] = await Promise.all([
+  const [errorsResult, feedbackResult, reportsResult, userReportsResult] = await Promise.all([
     adminClient
       .from("app_errors")
       .select("source, message, page_path, created_at", { count: "exact" })
@@ -96,16 +96,20 @@ export async function sendOperatorReport(adminClient: SupabaseClient, since: str
       .limit(1000),
     adminClient.from("test_feedback").select("message, page_path, user_email, created_at").gte("created_at", since).order("created_at").limit(MAX_FEEDBACK),
     adminClient.from("ad_reports").select("created_at", { count: "exact" }).eq("evaluation_status", "pending").eq("is_deleted", false).order("created_at").limit(1),
+    adminClient.from("user_reports").select("created_at", { count: "exact" }).eq("evaluation_status", "pending").order("created_at").limit(1),
   ])
-  if (errorsResult.error ?? feedbackResult.error ?? reportsResult.error) throw errorsResult.error ?? feedbackResult.error ?? reportsResult.error
+  if (errorsResult.error ?? feedbackResult.error ?? reportsResult.error ?? userReportsResult.error) throw errorsResult.error ?? feedbackResult.error ?? reportsResult.error ?? userReportsResult.error
   // A Claude-hibák külön figyelmeztetésként jönnek, ezért a hibák között és az értékelésben nem szerepelnek.
   const allRows = (errorsResult.data ?? []) as ErrorRow[]
   const claudeRows = allRows.filter((row) => isClaudeError(row.message))
   const claudeNote = claudeWarning(claudeRows)
   const notices = claudeNote ? [...warnings, claudeNote] : warnings
   const total = Math.max(0, (errorsResult.count ?? 0) - claudeRows.length)
-  const pendingReports = reportsResult.count ?? 0
-  const oldestReport = reportsResult.data?.[0]?.created_at as string | undefined
+  // Hirdetés- és felhasználó-bejelentések együtt; a legrégebbi a kettő közül.
+  const pendingReports = (reportsResult.count ?? 0) + (userReportsResult.count ?? 0)
+  const oldestReport = [reportsResult.data?.[0]?.created_at, userReportsResult.data?.[0]?.created_at]
+    .filter((value): value is string => typeof value === "string")
+    .sort()[0]
   const feedback = (feedbackResult.data ?? []).map((row) => ({
     title: String(row.message),
     meta: [row.user_email ?? "névtelen", row.page_path, reportTime.format(new Date(row.created_at))].filter(Boolean).join(" · "),

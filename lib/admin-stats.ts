@@ -95,7 +95,7 @@ export async function loadAdminStats(adminClient: SupabaseClient, now = new Date
 
   const [
     usersTotal, usersNew7, usersNew30, boats, members, invitations, linkJoins30, pendingRequests, events,
-    openListings, newListings, applications30, accepted30, pendingApplications, pendingReports, lastRun, errors24h, feedback7d, feedback,
+    openListings, newListings, applications30, accepted30, pendingApplications, pendingReports, pendingUserReports, lastRun, errors24h, feedback7d, feedback,
   ] = await Promise.all([
     users(),
     users().gte("created_at", ago(7)),
@@ -118,6 +118,7 @@ export async function loadAdminStats(adminClient: SupabaseClient, now = new Date
     adminClient.from("applications").select("id", head).eq("status", "accepted").gte("created_at", ago(30)),
     adminClient.from("applications").select("id", head).eq("status", "pending"),
     adminClient.from("ad_reports").select("created_at", { count: "exact" }).eq("evaluation_status", "pending").eq("is_deleted", false).order("created_at").limit(1),
+    adminClient.from("user_reports").select("created_at", { count: "exact" }).eq("evaluation_status", "pending").order("created_at").limit(1),
     adminClient.from("job_runs").select("run_on, finished_at, result").order("started_at", { ascending: false }).limit(1).maybeSingle(),
     adminClient.from("app_errors").select("id", head).gte("created_at", ago(1)),
     adminClient.from("test_feedback").select("id", head).gte("created_at", ago(7)),
@@ -129,6 +130,7 @@ export async function loadAdminStats(adminClient: SupabaseClient, now = new Date
   const attendees = await selectByIds<AttendeeRow>(events.map((event) => event.id), (chunk, from, to) =>
     adminClient.from("boat_event_attendees").select("event_id, user_id, status, created_at").in("event_id", chunk).order("id").range(from, to))
   if (pendingReports.error) throw pendingReports.error
+  if (pendingUserReports.error) throw pendingUserReports.error
   if (lastRun.error) throw lastRun.error
   if (feedback.error) throw feedback.error
   const run = lastRun.data as { run_on: string; finished_at: string | null; result: { failedSteps?: string[] } | null } | null
@@ -146,7 +148,10 @@ export async function loadAdminStats(adminClient: SupabaseClient, now = new Date
     answers: answerRates(events, teamMembers, attendees, owners, now),
     listings: { open: count(openListings), new30: count(newListings) },
     applications: { last30: count(applications30), accepted30: count(accepted30), pending: count(pendingApplications) },
-    reports: { pending: pendingReports.count ?? 0, oldestPendingAt: (pendingReports.data?.[0]?.created_at as string | undefined) ?? null },
+    reports: {
+      pending: (pendingReports.count ?? 0) + (pendingUserReports.count ?? 0),
+      oldestPendingAt: [pendingReports.data?.[0]?.created_at, pendingUserReports.data?.[0]?.created_at].filter((value): value is string => typeof value === "string").sort()[0] ?? null,
+    },
     ops: {
       lastRun: run ? { runOn: run.run_on, finishedAt: run.finished_at, failedSteps: run.result?.failedSteps ?? [] } : null,
       errors24h: count(errors24h),

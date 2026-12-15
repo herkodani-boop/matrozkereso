@@ -133,3 +133,26 @@ export function pickEditableFields(category: AdminCategory, value: unknown): Rec
 
   return Object.keys(output).length > 0 ? output : null
 }
+
+export const USER_BAN_DURATION = "876000h"
+
+// Fiók letiltása: a belépést a Supabase Auth tiltja, a fiókot és a hajóit, hirdetéseit, eseményeit az
+// admin_soft_delete_user rejti el. Az admin felhasználólistájában a Visszaállítás gomb mindent visszaad.
+// Hibánál visszaállítja a belépést, és a hiba szövegét adja vissza; sikernél null-t.
+export async function banUserAccount(client: import("@supabase/supabase-js").SupabaseClient, userId: string): Promise<{ message: string; status: number } | null> {
+  const { data: authResult, error: authError } = await client.auth.admin.updateUserById(userId, { ban_duration: USER_BAN_DURATION })
+  if (authError || !authResult.user) {
+    console.error("Admin Supabase Auth felhasználómódosítási hiba:", authError)
+    return { message: "Nem sikerült letiltani a felhasználó belépését.", status: 500 }
+  }
+
+  const { data, error: deleteError } = await client.rpc("admin_soft_delete_user", { p_user_id: userId })
+  if (deleteError || !data) {
+    const { error: rollbackError } = await client.auth.admin.updateUserById(userId, { ban_duration: "none" })
+    if (rollbackError) console.error("Admin felhasználótiltás visszaállítása sikertelen:", rollbackError)
+    if (deleteError) console.error("Admin felhasználó soft delete hiba:", deleteError)
+    return { message: "Nem sikerült letiltani a felhasználót és elrejteni az adatait.", status: deleteError ? 500 : 404 }
+  }
+  return null
+}
+

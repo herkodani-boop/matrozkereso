@@ -12,6 +12,7 @@ import type { ListingView } from "@/components/skipper-dashboard/use-listing-vie
 import type { TeamActions } from "@/components/skipper-dashboard/use-team-actions"
 import type { ListingActions } from "@/components/skipper-dashboard/use-listing-actions"
 import type { ProfileDialogState } from "@/components/skipper-dashboard/use-profile-dialog"
+import { UserSafetyButton } from "@/components/user-safety/user-safety-dialog"
 
 export function ApplicantCard({
   data,
@@ -28,7 +29,7 @@ export function ApplicantCard({
   profileDialog: ProfileDialogState
   applicant: Listing["applicants"][number]
 }) {
-  const { events, statuses } = data
+  const { events, statuses, setStatuses } = data
   const { selected } = view
   const { addingTeamMemberApplicantId, findTeamMember, inviteApplicantToTeam } = team
   const {
@@ -169,6 +170,13 @@ export function ApplicantCard({
           ) : null}
         </div>
       )}
+      <div className="-ml-2 sm:col-span-2 sm:pl-[58px]">
+        <UserSafetyButton
+          target={{ userId: applicant.userId, name: applicant.name, context: "jelentkezes", listingId: selected.id }}
+          // A letiltott függő jelentkezését a szerver elutasítja; itt is így mutatjuk.
+          onBlocked={() => setStatuses((previous) => (previous[applicant.id] === "accepted" ? previous : { ...previous, [applicant.id]: "rejected" }))}
+        />
+      </div>
       </div>
       {status === "accepted" ? (
       <div className="mt-3 sm:pl-[58px]">

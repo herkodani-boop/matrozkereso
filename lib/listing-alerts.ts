@@ -51,6 +51,8 @@ export type AlertContext = {
   applied: Set<string>
   // „felhasználó:hajó”: ahol csapattag, annak a hajónak a hirdetése nem újdonság neki.
   teamBoats: Set<string>
+  // „felhasználó:felhasználó”, mindkét irányban: a letiltással érintett fél hirdetése nem kerül a levélbe.
+  blocked?: Set<string>
 }
 
 // Ki kap ma levelet, és mivel. A felhasználó minden feliratkozását együtt nézzük: hetente egy levél, akárhány
@@ -73,6 +75,7 @@ export function findAlertLetters(alerts: AlertRow[], ads: AlertAdRow[], context:
         const boat = firstRow(ad.boat)
         if (!boat || boat.is_deleted || ad.user_id === userId) continue
         if (context.applied.has(`${userId}:${ad.id}`) || context.teamBoats.has(`${userId}:${ad.boat_id}`)) continue
+        if (context.blocked?.has(`${userId}:${ad.user_id}`)) continue
         if (!isAdVisibleByDate(ad, now) || !adMatchesAlert(ad, condition, level)) continue
         found.set(ad.id, ad)
       }
@@ -177,18 +180,21 @@ export async function sendListingAlerts(adminClient: SupabaseClient, { now = new
   const wantedUsers = Array.from(new Set(wanted.map((alert) => alert.user_id)))
 
   const oldest = new Date(now.getTime() - NEWS_MS).toISOString()
-  const [ads, profiles, applications, memberships] = await Promise.all([
+  const [ads, profiles, applications, memberships, blocksFrom, blocksTo] = await Promise.all([
     selectAll<AlertAdRow>((from, to) =>
       adminClient.from("ads").select(AD_COLUMNS).eq("is_active", true).eq("is_deleted", false).is("cancelled_at", null).gte("created_at", oldest).order("id").range(from, to)),
     selectByIds<{ id: string; level: string | null }>(wantedUsers, (chunk, from, to) => adminClient.from("users").select("id, level").in("id", chunk).order("id").range(from, to)),
     selectByIds<{ ad_id: string; user_id: string }>(wantedUsers, (chunk, from, to) => adminClient.from("applications").select("ad_id, user_id").in("user_id", chunk).order("id").range(from, to)),
     selectByIds<{ boat_id: string; user_id: string }>(wantedUsers, (chunk, from, to) =>
       adminClient.from("boat_team_members").select("boat_id, user_id").in("user_id", chunk).eq("status", "active").order("id").range(from, to)),
+    selectByIds<{ blocker_id: string; blocked_id: string }>(wantedUsers, (chunk, from, to) => adminClient.from("user_blocks").select("blocker_id, blocked_id").in("blocker_id", chunk).order("id").range(from, to)),
+    selectByIds<{ blocker_id: string; blocked_id: string }>(wantedUsers, (chunk, from, to) => adminClient.from("user_blocks").select("blocker_id, blocked_id").in("blocked_id", chunk).order("id").range(from, to)),
   ])
   const context: AlertContext = {
     levels: new Map(profiles.map((row) => [String(row.id), readLevel(row.level)])),
     applied: new Set(applications.map((row) => `${row.user_id}:${row.ad_id}`)),
     teamBoats: new Set(memberships.map((row) => `${row.user_id}:${row.boat_id}`)),
+    blocked: new Set([...blocksFrom, ...blocksTo].flatMap((row) => [`${row.blocker_id}:${row.blocked_id}`, `${row.blocked_id}:${row.blocker_id}`])),
   }
   const letters = findAlertLetters(wanted, ads, context, now)
   const batch = letters.slice(0, Math.max(0, room))

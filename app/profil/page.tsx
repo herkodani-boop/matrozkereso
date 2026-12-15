@@ -18,6 +18,7 @@ import { requestModeration } from "@/lib/moderation-client"
 import { ImageUploadErrorDialog } from "@/components/image-upload-error-dialog"
 import { MailPreferences } from "@/components/mail-preferences"
 import { AlertSettings } from "@/components/listing-alerts/alert-settings"
+import { BlockedUsers } from "@/components/user-safety/blocked-users"
 import { birthdateError } from "@/lib/age"
 import { authErrorMessage } from "@/lib/auth-messages"
 import { optimizeAvatarImage } from "@/lib/avatar-image-optimization"
@@ -586,6 +587,8 @@ export default function ProfilPage() {
           </Suspense>
         </div>
       </section>
+
+      {userId ? <BlockedUsers key={userId} /> : null}
 
       {authUser ? <EmailChange key={authUser.id} user={authUser} /> : null}
 

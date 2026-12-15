@@ -2,17 +2,18 @@ import { NextRequest, NextResponse } from "next/server"
 import type { SupabaseClient } from "@supabase/supabase-js"
 import {
   adminCategoryConfig,
+  banUserAccount,
   cleanAdminSearch,
   isAdminCategory,
   pickEditableFields,
   requireAdminAccess,
+  USER_BAN_DURATION,
   type AdminCategory,
 } from "@/lib/admin-platform"
 
 export const dynamic = "force-dynamic"
 
 const PAGE_SIZE_MAX = 50
-const USER_BAN_DURATION = "876000h"
 
 function errorResponse(message: string, status: number) {
   return NextResponse.json({ error: message }, { status })
@@ -845,23 +846,9 @@ async function handleUserAction(
   }
 
   if (action === "delete") {
-    if (profile.is_deleted) return errorResponse("A felhasználó már törölve lett.", 400)
-
-    const { data: authResult, error: authError } = await client.auth.admin.updateUserById(userId, {
-      ban_duration: USER_BAN_DURATION,
-    })
-    if (authError || !authResult.user) {
-      console.error("Admin Supabase Auth felhasználómódosítási hiba:", authError)
-      return errorResponse("Nem sikerült letiltani a felhasználó belépését.", 500)
-    }
-
-    const { data, error: deleteError } = await client.rpc("admin_soft_delete_user", { p_user_id: userId })
-    if (deleteError || !data) {
-      const { error: rollbackError } = await client.auth.admin.updateUserById(userId, { ban_duration: "none" })
-      if (rollbackError) console.error("Admin felhasználótiltás visszaállítása sikertelen:", rollbackError)
-      if (deleteError) console.error("Admin felhasználó soft delete hiba:", deleteError)
-      return errorResponse("Nem sikerült törölni a felhasználót és kapcsolódó adatait.", deleteError ? 500 : 404)
-    }
+    if (profile.is_deleted) return errorResponse("A felhasználó már le van tiltva.", 400)
+    const failure = await banUserAccount(client, userId)
+    if (failure) return errorResponse(failure.message, failure.status)
     return NextResponse.json({ ok: true })
   }
 

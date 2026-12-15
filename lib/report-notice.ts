@@ -4,6 +4,7 @@ import { getOperatorEmail } from "@/lib/error-log"
 import { listingPath } from "@/lib/listing"
 import { ADMIN_REPORTS_PATH, reportTypeLabel } from "@/lib/listing-report"
 import { ATTENTION, button, card, INK, MUTED, paragraph, shell, type Letter } from "@/lib/mail-layout"
+import { userReportContextLabel, userReportReasonLabel } from "@/lib/user-report"
 import { sendMails } from "@/lib/mailer"
 
 // Levél az üzemeltetőnek egy új bejelentésről, hogy 24 órán belül elbírálhassa. Ha egy nap sok bejelentés jön,
@@ -87,6 +88,89 @@ export async function notifyOperatorOfReport(adminClient: SupabaseClient, report
     return sent
   } catch (error) {
     console.error("A bejelentésről szóló levél nem ment el:", error)
+    return false
+  }
+}
+
+// ----- Felhasználó bejelentése -----
+
+export type UserReportNotice = {
+  reportedName: string
+  reason: string
+  context: string
+  details: string | null
+  reporterName: string
+  blocked: boolean
+  pending: number
+}
+
+export function renderUserReportNotice({ reportedName, reason, context, details, reporterName, blocked, pending }: UserReportNotice): Letter {
+  const adminUrl = `${getAppBaseUrl()}${ADMIN_REPORTS_PATH}`
+  const reasonText = userReportReasonLabel(reason)
+  const contextText = userReportContextLabel(context)
+  const intro = `${reporterName} bejelentett egy felhasználót.`
+  const blockText = blocked ? `${reporterName} le is tiltotta.` : ""
+  const others = pending > 1 ? `Összesen ${pending} felhasználó-bejelentés vár elbírálásra.` : "Az elbírálás az admin oldalon, a Bejelentések között van."
+  const label = `<p style="margin:0 0 4px;font-size:13px;line-height:18px;font-weight:700;color:${ATTENTION}">${escapeHtml(reasonText)}</p>`
+  const name = `<p style="margin:0 0 4px;font-size:18px;line-height:24px;font-weight:700;color:${INK}">${escapeHtml(reportedName)}</p>`
+  const quote = details ? paragraph(escapeHtml(details), `margin-top:12px;padding:10px 12px;border-left:3px solid #b4c3cd;background:#f8fafc;white-space:pre-line`) : ""
+
+  return {
+    subject: `Új felhasználó-bejelentés: ${reportedName}`,
+    html: shell({
+      preheader: `${intro} ${reasonText}.`,
+      cards: [
+        card(
+          paragraph(escapeHtml(intro), `margin-bottom:12px;font-size:16px;font-weight:700;color:${INK}`) +
+            label +
+            name +
+            paragraph(escapeHtml([contextText, blockText].filter(Boolean).join(" · ")), `color:${MUTED}`) +
+            quote +
+            `<div style="margin-top:16px">${button(adminUrl, "Elbírálom", true)}</div>`,
+        ),
+      ],
+      footer: escapeHtml(others),
+    }),
+    text: [intro, `${reasonText}: ${reportedName}`, [contextText, blockText].filter(Boolean).join(" · "), details ?? "", `Elbírálom: ${adminUrl}`, others].filter(Boolean).join("\n\n"),
+  }
+}
+
+// Visszaadja, hogy elment-e a levél; hibát nem dob. A napi korlát a hirdetés-bejelentésekével közös szám.
+export async function notifyOperatorOfUserReport(adminClient: SupabaseClient, reportId: string): Promise<boolean> {
+  try {
+    const since = new Date(Date.now() - 86_400_000).toISOString()
+    const [reportResult, recentResult, pendingResult] = await Promise.all([
+      adminClient.from("user_reports").select("id, reporter_id, reported_id, reason, context, details").eq("id", reportId).maybeSingle(),
+      adminClient.from("user_reports").select("id", { count: "exact", head: true }).gte("created_at", since),
+      adminClient.from("user_reports").select("id", { count: "exact", head: true }).eq("evaluation_status", "pending"),
+    ])
+    const error = reportResult.error ?? recentResult.error ?? pendingResult.error
+    if (error) throw error
+    const report = reportResult.data
+    if (!report || (recentResult.count ?? 0) > DAILY_REPORT_NOTICES) return false
+
+    const [peopleResult, blockResult] = await Promise.all([
+      adminClient.from("users").select("id, full_name").in("id", [report.reporter_id, report.reported_id]),
+      adminClient.from("user_blocks").select("blocker_id").eq("blocker_id", report.reporter_id).eq("blocked_id", report.reported_id).maybeSingle(),
+    ])
+    if (peopleResult.error) throw peopleResult.error
+    const names = new Map(((peopleResult.data ?? []) as { id: string; full_name: string | null }[]).map((row) => [row.id, row.full_name?.trim() || null]))
+
+    const [sent] = await sendMails([{
+      to: getOperatorEmail(),
+      ...renderUserReportNotice({
+        reportedName: names.get(String(report.reported_id)) || "Névtelen felhasználó",
+        reason: String(report.reason),
+        context: String(report.context),
+        details: typeof report.details === "string" && report.details.trim() ? report.details.trim() : null,
+        reporterName: names.get(String(report.reporter_id)) || "Egy felhasználó",
+        blocked: Boolean(blockResult.data),
+        pending: pendingResult.count ?? 1,
+      }),
+    }])
+    return sent
+  } catch (error) {
+    console.error("A felhasználó-bejelentésről szóló levél nem ment el:", error)
     return false
   }
 }

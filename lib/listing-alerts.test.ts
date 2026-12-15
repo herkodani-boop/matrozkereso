@@ -46,6 +46,12 @@ describe("findAlertLetters", () => {
     expect(letters).toHaveLength(0)
   })
 
+  it("a letiltással érintett kapitány hirdetése nem kerül bele, egyik irányban sem", () => {
+    const ads = [ad({ id: "blocked", user_id: "cap" }), ad({ id: "ok", user_id: "cap2" })]
+    const letters = findAlertLetters([alert()], ads, context({ blocked: new Set(["u1:cap"]) }), NOW)
+    expect(letters[0].ads.map((row) => row.id)).toEqual(["ok"])
+  })
+
   it("a szint a profilból jön, nem illő szintnél nincs levél", () => {
     expect(findAlertLetters([alert()], [ad({ experience_level: "halado" })], context(), NOW)).toHaveLength(0)
     expect(findAlertLetters([alert()], [ad({ experience_level: "halado" })], context({ levels: new Map([["u1", "halado"]]) }), NOW)).toHaveLength(1)

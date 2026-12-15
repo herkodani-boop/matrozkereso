@@ -10,6 +10,7 @@ import { EventMeta } from "@/components/event-facts"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Skeleton } from "@/components/ui/skeleton"
 import { getTodayKey } from "@/components/captain-home/use-captain-home-data"
+import { UserSafetyButton } from "@/components/user-safety/user-safety-dialog"
 import { eventTypeLabel, givenName, weekdayRange } from "@/lib/event-format"
 import { hungarianArticle } from "@/lib/notifications"
 import { AnswerToast, type AnswerNotice } from "./answer-toast"
@@ -393,10 +394,15 @@ function TeamDetail({ team, onLeave, ...shared }: SharedProps & { team: TeamView
         <div className="flex min-w-0 flex-col gap-4 lg:sticky lg:top-24 lg:col-start-2 lg:row-span-2 lg:row-start-1">
           <MembersCard team={team} userId={userId} onContact={setContact} />
           {!team.own ? (
-            <button type="button" onClick={onLeave} className="inline-flex h-11 items-center gap-2 self-start px-1 text-sm font-medium text-muted-foreground hover:text-foreground">
-              <LogOut className="h-4 w-4" aria-hidden="true" />
-              Kilépés a csapatból
-            </button>
+            <div className="flex flex-wrap items-center gap-x-3">
+              <button type="button" onClick={onLeave} className="inline-flex h-11 items-center gap-2 self-start px-1 text-sm font-medium text-muted-foreground hover:text-foreground">
+                <LogOut className="h-4 w-4" aria-hidden="true" />
+                Kilépés a csapatból
+              </button>
+              {captain && captain.id !== userId ? (
+                <UserSafetyButton label="Kapitány bejelentése" target={{ userId: captain.id, name: captain.name, context: "csapat" }} />
+              ) : null}
+            </div>
           ) : null}
         </div>
         <div className="min-w-0 lg:col-start-1 lg:row-start-2">

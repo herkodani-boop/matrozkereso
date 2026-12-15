@@ -1,3 +1,4 @@
+import { USER_REPORT_RETENTION_DAYS } from "@/lib/user-report"
 import { createHmac, timingSafeEqual } from "node:crypto"
 import type { SupabaseClient } from "@supabase/supabase-js"
 import { firstRow } from "@/lib/api-request"
@@ -167,6 +168,13 @@ async function cleanUp(adminClient: SupabaseClient, now: Date) {
   }
   const { error } = await adminClient.from("job_runs").delete().lt("run_on", budapestDateKey(new Date(now.getTime() - 90 * DAY_MS)))
   if (error) throw error
+  // Az elbírált felhasználó-bejelentés az elbírálás után egy évig marad (adatkezelési tájékoztató).
+  const { error: reportsError } = await adminClient
+    .from("user_reports")
+    .delete()
+    .neq("evaluation_status", "pending")
+    .lt("reviewed_at", new Date(now.getTime() - USER_REPORT_RETENTION_DAYS * DAY_MS).toISOString())
+  if (reportsError) throw reportsError
 }
 
 // weekly: a heti jelentés kézi kérése (scripts/run-daily-job.mjs --heti); egyébként hétfőn megy ki.

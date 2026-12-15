@@ -13,6 +13,7 @@ import type { DashboardData } from "@/components/skipper-dashboard/use-dashboard
 import type { ActionFeedback } from "@/components/skipper-dashboard/use-action-feedback"
 import type { TeamActions } from "@/components/skipper-dashboard/use-team-actions"
 import type { ProfileDialogState } from "@/components/skipper-dashboard/use-profile-dialog"
+import { UserSafetyButton } from "@/components/user-safety/user-safety-dialog"
 
 export function ProfileDialogs({
   data,
@@ -207,6 +208,12 @@ export function ProfileDialogs({
                         </div>
                       ) : null}
                       {actionError ? <p role="alert" className="text-sm text-destructive">{actionError}</p> : null}
+                      {!isCaptainProfile && profileTarget.userId !== user?.id ? (
+                        <UserSafetyButton
+                          className="-ml-2 self-start"
+                          target={{ userId: profileTarget.userId, name, context: teamMember ? "csapat" : "jelentkezes" }}
+                        />
+                      ) : null}
                     </>
                   )}
                 </div>

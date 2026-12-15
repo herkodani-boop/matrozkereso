@@ -83,6 +83,7 @@ export default function PrivacyNoticePage() {
                 feltétel (posztok, egy alkalomra vagy egész szezonra), a kérés ideje és az utolsó levél ideje. A szintet a
                 profilodból vesszük.
               </li>
+              <li>Bejelentés és letiltás: kit jelentettél be vagy tiltottál le, a bejelentés oka és megjegyzése.</li>
               <li>
                 Értesítések: a Platformon belüli értesítések (például új vagy lemondott esemény, döntés egy
                 jelentkezésről, csapatmeghívó) és az értesítések legutóbbi megnézésének ideje.
@@ -166,6 +167,7 @@ export default function PrivacyNoticePage() {
                 A Platform biztonsága, a visszaélések megelőzése, a bejelentések kezelése, a moderálás és a hibakeresés:
                 jogos érdek (GDPR 6. cikk (1) f) pont).
               </li>
+              <li>A visszaélések kezelése és a Felhasználók védelme (bejelentés és letiltás): jogos érdek (GDPR 6. cikk (1) f) pont).</li>
               <li>
                 Összesített, süti nélküli látogatottsági statisztika a Platform fejlesztéséhez: jogos érdek (GDPR 6. cikk
                 (1) f) pont).
@@ -187,6 +189,7 @@ export default function PrivacyNoticePage() {
               <li>A lejárt vagy lezárt hirdetéseket a fiók törléséig őrizzük, hogy a kapitány visszanézhesse őket.</li>
               <li>Az értesítéseket a fiók törléséig őrizzük; a Platform az elmúlt két hét értesítéseit mutatja.</li>
               <li>A szabad hely értesítést a leállításáig vagy a fiók törléséig őrizzük.</li>
+              <li>A felhasználó bejelentését az elbírálása után egy évig, a letiltást a feloldásáig vagy a fiók törléséig őrizzük.</li>
               <li>
                 A bejelentéseket, a moderálási döntéseket, valamint a tiltott vagy adminisztrátor által törölt fiókok és
                 tartalmak adatait rejtve, addig őrizzük, amíg a visszaélés kivizsgálásához, megismétlődésének

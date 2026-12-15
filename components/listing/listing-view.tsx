@@ -10,6 +10,7 @@ import { ApplyDialog } from "@/components/listing/apply-dialog"
 import { markIfOpenedFromBrowse, stepBackToBrowse } from "@/components/listing/browse-memory"
 import { LevelChip, ListingFacts, OtherListings, Steps, WantedRoles } from "@/components/listing/listing-parts"
 import { ReportDialog } from "@/components/listing/report-dialog"
+import { UserSafetyDialog } from "@/components/user-safety/user-safety-dialog"
 import { CopyLinkButton, ShareButton } from "@/components/listing/share"
 import { useListingViewer, type Viewer } from "@/components/listing/use-listing-viewer"
 import { capitalizeFirst } from "@/lib/event-format"
@@ -31,6 +32,7 @@ export function ListingView({ listing, others }: { listing: PublicListing; other
   // A Szabad helyek kártyájának Jelentkezés gombja (?jelentkezem) rögtön az űrlapot nyitja meg.
   const [applying, setApplying] = useState(useSearchParams().has("jelentkezem"))
   const [reporting, setReporting] = useState(false)
+  const [reportingCaptain, setReportingCaptain] = useState(false)
   const [auth, setAuth] = useState<Auth | null>(null)
 
   // Frissítéskor és a link másolásakor már ne legyen ott.
@@ -57,10 +59,15 @@ export function ListingView({ listing, others }: { listing: PublicListing; other
   const actions = (wide: boolean) => (
     <Actions listing={listing} viewer={viewer} busy={page.busy} error={applying ? null : page.error} wide={wide} onApply={() => setApplying(true)} onWithdraw={() => void page.withdraw()} />
   )
-  const report = viewer.kind === "captain" ? null : (
-    <button type="button" onClick={() => (page.userId ? setReporting(true) : setAuth({ view: "login", application: null }))} className="self-start py-2.5 text-sm text-muted-foreground underline underline-offset-4 transition-colors hover:text-foreground">
-      Hirdetés jelentése
-    </button>
+  const report = viewer.kind === "captain" || page.userId === listing.captainId ? null : (
+    <div className="flex flex-wrap gap-x-5 self-start">
+      <button type="button" onClick={() => (page.userId ? setReporting(true) : setAuth({ view: "login", application: null }))} className="py-2.5 text-sm text-muted-foreground underline underline-offset-4 transition-colors hover:text-foreground">
+        Hirdetés jelentése
+      </button>
+      <button type="button" onClick={() => (page.userId ? setReportingCaptain(true) : setAuth({ view: "login", application: null }))} className="py-2.5 text-sm text-muted-foreground underline underline-offset-4 transition-colors hover:text-foreground">
+        Kapitány bejelentése vagy letiltása
+      </button>
+    </div>
   )
 
   return (
@@ -134,6 +141,12 @@ export function ListingView({ listing, others }: { listing: PublicListing; other
       ) : null}
       {reporting && page.userId ? (
         <ReportDialog listing={{ id: listing.id, title: listing.title, boatName: listing.boat.name }} onClose={() => setReporting(false)} />
+      ) : null}
+      {reportingCaptain && page.userId ? (
+        <UserSafetyDialog
+          target={{ userId: listing.captainId, name: listing.captainName, context: "hirdetes", listingId: listing.id }}
+          onClose={() => setReportingCaptain(false)}
+        />
       ) : null}
       {/* Ha közben egy másik lapon megerősítette a fiókját, és elment a jelentkezése, a belépés ablaka itt már nem kell. */}
       {auth && viewer.kind !== "applied" ? (
