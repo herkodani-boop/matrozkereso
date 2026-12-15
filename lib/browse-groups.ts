@@ -1,4 +1,4 @@
-import { ALL, type BrowseFilters, type ListingRow, type SortMode } from "@/lib/browse-listings"
+import { ALL, type BrowseFilters, type LevelCounts, type ListingRow, type SortMode } from "@/lib/browse-listings"
 import { budapestDateKey, daysBetween } from "@/lib/event-format"
 import { formatShortDay } from "@/lib/open-listings"
 
@@ -60,6 +60,44 @@ export function groupListings(listings: ListingRow[], { sort, hasMore, now = new
 
   // A további lapok csak az utolsó csoportot folytathatják.
   return groups.map((group, index) => ({ ...group, count: !hasMore || index < groups.length - 1 ? group.items.length : null }))
+}
+
+export type LevelSection = {
+  key: "fit" | "rest"
+  // Kis kezdőbetűs felirat, a fejléc nagybetűsen mutatja.
+  label: string
+  // A szakasz összes hirdetése, a még be nem töltöttekkel együtt.
+  count: number
+  note: string | null
+  groups: ListingGroup[]
+}
+
+// A belépett matróz két szakasza: elöl a szintjéhez illők, utánuk a tapasztaltabb legénységet keresők, mindkettőben a
+// fenti csoportokkal. Csak akkor van szakasz, ha van nem illő hirdetés; különben null, és marad az egy lista. A
+// lekérdezés az illőket hozza előbb (lib/browse-listings), így a második szakasz csak az első után kezdődik.
+export function levelSections(
+  listings: ListingRow[],
+  { sort, hasMore, levelCounts, now = new Date() }: { sort: SortMode; hasMore: boolean; levelCounts: LevelCounts | null | undefined; now?: Date },
+): LevelSection[] | null {
+  if (!levelCounts || levelCounts.rest === 0) return null
+  const fit = listings.filter((listing) => listing.levelFit !== false)
+  const rest = listings.filter((listing) => listing.levelFit === false)
+  const sections: LevelSection[] = []
+  if (fit.length > 0) {
+    // Az illők a következő lapon csak akkor folytatódhatnak, ha a többiekből még semmi sem jött.
+    const fitHasMore = hasMore && rest.length === 0
+    sections.push({ key: "fit", label: "neked illik", count: levelCounts.fit, note: null, groups: groupListings(fit, { sort, hasMore: fitHasMore, now }) })
+  }
+  if (rest.length > 0) {
+    sections.push({
+      key: "rest",
+      label: "tapasztaltabb legénységet keresnek",
+      count: levelCounts.rest,
+      note: "Jelentkezhetsz, a kapitány dönt.",
+      groups: groupListings(rest, { sort, hasMore, now }),
+    })
+  }
+  return sections
 }
 
 // A feladás ideje a „Legújabb” rendezésnél: „Ma”, „Tegnap”, „3 napja”, egy hét után „dec. 2.”.

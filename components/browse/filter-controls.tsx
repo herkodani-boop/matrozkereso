@@ -17,11 +17,35 @@ const SORT_OPTIONS: { value: SortMode; label: string; short: string }[] = [
   { value: "newest", label: "Legújabb", short: "Legújabb" },
 ]
 
+// A szint kapcsolója: vendégnek „Csak kezdőbarát” (?level=kezdo); a belépett matróznak „Csak nekem illők”, kezdőnél
+// ?level=kezdo, haladónál ?level=halado (legfeljebb haladó).
+export type LevelToggle = { label: string; value: string }
+
+export const BEGINNER_TOGGLE: LevelToggle = { label: "Csak kezdőbarát", value: "kezdo" }
+
+// Kapcsoló (role="switch"): a szűrőkben és a belépett matróz szint-sávjában.
+export function LevelSwitch({ toggle, level, onLevel, labelledBy }: { toggle: LevelToggle; level: string; onLevel: (value: string) => void; labelledBy: string }) {
+  const on = level === toggle.value
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={on}
+      aria-labelledby={labelledBy}
+      onClick={() => onLevel(on ? ALL : toggle.value)}
+      className={`relative h-8 w-13 shrink-0 rounded-full border transition-colors ${on ? "border-brand bg-brand" : "border-border bg-secondary"}`}
+    >
+      <span aria-hidden="true" className={`absolute top-1/2 size-6 -translate-y-1/2 rounded-full shadow-sm transition-all ${on ? "left-6 bg-background" : "left-0.5 bg-muted-foreground"}`} />
+    </button>
+  )
+}
+
 export type FilterControlsProps = {
   variant: "sheet" | "aside"
   commitment: string
   posts: string[]
   level: string
+  levelToggle: LevelToggle
   sort: SortMode
   counts: CommitmentCounts | null
   onCommitment: (value: string) => void
@@ -102,20 +126,8 @@ export function FilterControls(props: FilterControlsProps) {
       </div>
 
       <div className={`flex items-center justify-between gap-3 ${variant === "aside" ? "border-t border-border pt-4" : ""}`}>
-        <span id={`${variant}-level`} className="font-semibold text-foreground">Csak kezdőbarát</span>
-        <button
-          type="button"
-          role="switch"
-          aria-checked={level === "kezdo"}
-          aria-labelledby={`${variant}-level`}
-          onClick={() => props.onLevel(level === "kezdo" ? ALL : "kezdo")}
-          className={`relative h-8 w-13 shrink-0 rounded-full border transition-colors ${level === "kezdo" ? "border-brand bg-brand" : "border-border bg-secondary"}`}
-        >
-          <span
-            aria-hidden="true"
-            className={`absolute top-1/2 size-6 -translate-y-1/2 rounded-full shadow-sm transition-all ${level === "kezdo" ? "left-6 bg-background" : "left-0.5 bg-muted-foreground"}`}
-          />
-        </button>
+        <span id={`${variant}-level`} className="font-semibold text-foreground">{props.levelToggle.label}</span>
+        <LevelSwitch toggle={props.levelToggle} level={level} onLevel={props.onLevel} labelledBy={`${variant}-level`} />
       </div>
 
       <div className="flex flex-col gap-2">

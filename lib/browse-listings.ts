@@ -39,11 +39,18 @@ export type ListingRow = {
   applicationStatus: "pending" | "accepted" | "rejected" | null
   maxApplicants: number | null
   activeApplicationCount: number
+  // A belépett matróz szintjéhez illik-e (lib/open-listings listingLevelsFor); null: nincs szint szerinti sorrend.
+  levelFit?: boolean | null
 }
 
-export type BrowseResults = { listings: ListingRow[]; totalCount: number | null; hasMore: boolean; nextPage: number }
+// A szint szerinti két szakasz teljes darabszáma: a matróz szintjéhez illők és a többiek.
+export type LevelCounts = { fit: number; rest: number }
 
-export type BrowsePage = { ok: true; listings: ListingRow[]; totalCount: number | null; hasMore: boolean } | { ok: false; message: string }
+export type BrowseResults = { listings: ListingRow[]; totalCount: number | null; hasMore: boolean; nextPage: number; levelCounts?: LevelCounts | null }
+
+export type BrowsePage =
+  | { ok: true; listings: ListingRow[]; totalCount: number | null; hasMore: boolean; levelCounts?: LevelCounts | null }
+  | { ok: false; message: string }
 
 type BoatEmbed = { id: string; name: string | null; type: string | null; harbor: string | null; image_url: string | null; original_image_url: string | null }
 type BrowseAdRow = {
@@ -79,9 +86,22 @@ export function readBrowseFilters(params: { get(name: string): string | null }):
   }
 }
 
-// Ha a kulcs egyezik, a korábbi találatok újra felhasználhatók.
-export function browseResultsKey(userId: string | null, filters: BrowseFilters) {
-  return JSON.stringify([userId, filters.commitment, filters.posts, filters.level, filters.search.trim(), filters.sort])
+// Ha a kulcs egyezik, a korábbi találatok újra felhasználhatók. fit: a matróz szintjéhez illő szintek, a szint
+// szerinti sorrend miatt ez is a kulcs része.
+export function browseResultsKey(userId: string | null, filters: BrowseFilters, fit: Level[] | null = null) {
+  const key: unknown[] = [userId, filters.commitment, filters.posts, filters.level, filters.search.trim(), filters.sort]
+  if (fit) key.push(fit)
+  return JSON.stringify(key)
+}
+
+export type LevelTier = "fit" | "rest"
+
+// A szint nélküli régi hirdetés haladónak számít: ott illik, ahol a haladó is.
+function tierCondition(fit: Level[], tier: LevelTier) {
+  const list = `(${fit.join(",")})`
+  const nullFits = fit.includes("halado")
+  if (tier === "fit") return nullFits ? `experience_level.is.null,experience_level.in.${list}` : `experience_level.in.${list}`
+  return nullFits ? `experience_level.not.in.${list}` : `experience_level.is.null,experience_level.not.in.${list}`
 }
 
 function toIlikeValue(term: string) {
@@ -113,7 +133,14 @@ async function searchBoatIds(client: SupabaseClient, search: string) {
 
 // A Szabad helyek szűrői egy helyen: a lapok és a darabszámok ugyanazt a feltételt használják. commitment: a szűrőtől
 // eltérő érték (a csíkok darabszámához); head: csak darabszám.
-function filteredAds(client: SupabaseClient, filters: BrowseFilters, boatIds: string[], select: string, options: { commitment?: string; head?: boolean } = {}) {
+// tier: a szint szerinti két szakasz egyike (fit: a matróz szintjéhez illők).
+function filteredAds(
+  client: SupabaseClient,
+  filters: BrowseFilters,
+  boatIds: string[],
+  select: string,
+  options: { commitment?: string; head?: boolean; tier?: { fit: Level[]; tier: LevelTier } } = {},
+) {
   const search = filters.search.trim()
   const commitment = options.commitment ?? filters.commitment
   let query = client.from("ads").select(select, { count: "exact", head: options.head ?? false }).eq("is_active", true).or(visibleByDate(budapestDateKey()))
@@ -129,6 +156,7 @@ function filteredAds(client: SupabaseClient, filters: BrowseFilters, boatIds: st
     if (boatIds.length > 0) parts.push(`boat_id.in.(${boatIds.join(",")})`)
     query = query.or(parts.join(","))
   }
+  if (options.tier) query = query.or(tierCondition(options.tier.fit, options.tier.tier))
   return query
 }
 
@@ -159,25 +187,98 @@ export async function loadFilteredCount(client: SupabaseClient, filters: BrowseF
   return count ?? 0
 }
 
-// userId: a bejelentkezett látogató, akinek a saját hirdetését és jelentkezéseit jelöljük; vendégnél null.
-export async function loadBrowsePage(client: SupabaseClient, filters: BrowseFilters, pageIndex: number, userId: string | null): Promise<BrowsePage> {
-  const from = pageIndex * PAGE_SIZE
-  const to = from + PAGE_SIZE - 1
-
-  const query = filteredAds(client, filters, await searchBoatIds(client, filters.search.trim()), ADS_SELECT)
-  // Elöl az egész szezonra szóló hirdetések (a „szezon” betűrendben az „egy-verseny” után jön), utánuk a legközelebbi
-  // alkalom; dátum nélkül és egyezésnél a legújabb hirdetés. Így az „Egész szezonra” csoport a lapokon át is elöl marad
-  // (lib/browse-groups).
+// Elöl az egész szezonra szóló hirdetések (a „szezon” betűrendben az „egy-verseny” után jön), utánuk a legközelebbi
+// alkalom; dátum nélkül és egyezésnél a legújabb hirdetés. Így az „Egész szezonra” csoport a lapokon át is elöl marad
+// (lib/browse-groups).
+function fetchAds(client: SupabaseClient, filters: BrowseFilters, boatIds: string[], from: number, to: number, tier?: { fit: Level[]; tier: LevelTier }) {
+  const query = filteredAds(client, filters, boatIds, ADS_SELECT, { tier })
   const sorted = filters.sort === "soon"
     ? query.order("commitment", { ascending: false, nullsFirst: false }).order("start_date", { ascending: true, nullsFirst: false }).order("created_at", { ascending: false })
     : query.order("created_at", { ascending: false })
+  return sorted.range(from, to)
+}
 
-  const { data: adsData, count, error: adsError } = await sorted.range(from, to)
-  if (adsError) {
-    console.error("Hirdetések lekérdezési hiba:", adsError)
-    return { ok: false, message: "A hirdetések betöltése nem sikerült. Próbáld újra később." }
+const LOAD_ERROR = "A hirdetések betöltése nem sikerült. Próbáld újra később."
+
+// userId: a bejelentkezett látogató, akinek a saját hirdetését és jelentkezéseit jelöljük; vendégnél null.
+// fit: a belépett matróz szintjéhez illő szintek (lib/open-listings listingLevelsFor). Ilyenkor két lépcsőben jön a
+// lista: előbb az illők, utánuk a többiek; a lapok és a darabszám a kettőn átívelnek, egy lap az illők végén a többiek
+// elejével telik ki. null: egy lista, szint szerinti sorrend nélkül.
+export async function loadBrowsePage(client: SupabaseClient, filters: BrowseFilters, pageIndex: number, userId: string | null, fit: Level[] | null = null): Promise<BrowsePage> {
+  const from = pageIndex * PAGE_SIZE
+  const to = from + PAGE_SIZE - 1
+  const boatIds = await searchBoatIds(client, filters.search.trim())
+
+  if (!fit) {
+    const { data, count, error } = await fetchAds(client, filters, boatIds, from, to)
+    if (error) {
+      console.error("Hirdetések lekérdezési hiba:", error)
+      return { ok: false, message: LOAD_ERROR }
+    }
+    const ads = (data ?? []) as unknown as BrowseAdRow[]
+    const listings = await toListingRows(client, ads, userId, null)
+    if (!listings) return { ok: false, message: APPLICATIONS_ERROR }
+    return { ok: true, listings, totalCount: count ?? null, hasMore: count !== null ? from + ads.length < count : ads.length === PAGE_SIZE }
   }
-  const ads = (adsData ?? []) as unknown as BrowseAdRow[]
+
+  // Előbb a két szakasz darabszáma, hogy tudjuk, a lap melyik szakaszba esik (a darabszámon túli tartomány hiba lenne).
+  const tierOf = (tier: LevelTier) => ({ fit, tier })
+  const [fitHead, restHead] = await Promise.all([
+    filteredAds(client, filters, boatIds, "id", { head: true, tier: tierOf("fit") }),
+    filteredAds(client, filters, boatIds, "id", { head: true, tier: tierOf("rest") }),
+  ])
+  const headError = fitHead.error ?? restHead.error
+  if (headError) {
+    console.error("Hirdetések darabszámának lekérdezési hiba:", headError)
+    return { ok: false, message: LOAD_ERROR }
+  }
+  const fitCount = fitHead.count ?? 0
+  const restCount = restHead.count ?? 0
+  const range = levelTierRanges(pageIndex, fitCount, restCount)
+
+  const [fitResult, restResult] = await Promise.all([
+    range.fit ? fetchAds(client, filters, boatIds, range.fit.from, range.fit.to, tierOf("fit")) : null,
+    range.rest ? fetchAds(client, filters, boatIds, range.rest.from, range.rest.to, tierOf("rest")) : null,
+  ])
+  const dataError = fitResult?.error ?? restResult?.error
+  if (dataError) {
+    console.error("Hirdetések lekérdezési hiba:", dataError)
+    return { ok: false, message: LOAD_ERROR }
+  }
+  const fitAds = (fitResult?.data ?? []) as unknown as BrowseAdRow[]
+  const restAds = (restResult?.data ?? []) as unknown as BrowseAdRow[]
+  const [fitRows, restRows] = await Promise.all([toListingRows(client, fitAds, userId, true), toListingRows(client, restAds, userId, false)])
+  if (!fitRows || !restRows) return { ok: false, message: APPLICATIONS_ERROR }
+  const total = fitCount + restCount
+  return {
+    ok: true,
+    listings: [...fitRows, ...restRows],
+    totalCount: total,
+    hasMore: from + fitAds.length + restAds.length < total,
+    levelCounts: { fit: fitCount, rest: restCount },
+  }
+}
+
+type Range = { from: number; to: number }
+
+// A pageIndex-edik lap (PAGE_SIZE hirdetés) a két szakasz egymás után fűzött listájából: melyik tartomány esik az
+// illők és melyik a többiek közé. null: abból a szakaszból nem kell semmi.
+export function levelTierRanges(pageIndex: number, fitCount: number, restCount: number): { fit: Range | null; rest: Range | null } {
+  const from = pageIndex * PAGE_SIZE
+  const end = from + PAGE_SIZE
+  const fitEnd = Math.min(end, fitCount)
+  const fit = from < fitEnd ? { from, to: fitEnd - 1 } : null
+  const restFrom = Math.max(from - fitCount, 0)
+  const restEnd = Math.min(end - fitCount, restCount)
+  const rest = restFrom < restEnd ? { from: restFrom, to: restEnd - 1 } : null
+  return { fit, rest }
+}
+
+const APPLICATIONS_ERROR = "A hirdetések jelentkezési adatait nem sikerült betölteni. Próbáld újra később."
+
+// A hirdetések sorai a jelentkezések számával és a látogató saját jelentkezésével; levelFit: a szakasz jelölése.
+// Hibánál null.
+async function toListingRows(client: SupabaseClient, ads: BrowseAdRow[], userId: string | null, levelFit: boolean | null): Promise<ListingRow[] | null> {
   const adIds = ads.map((ad) => String(ad.id))
 
   const activeApplications = new Map<string, number>()
@@ -189,14 +290,14 @@ export async function loadBrowsePage(client: SupabaseClient, filters: BrowseFilt
     ])
     if (counts.error) {
       console.error("Jelentkezési darabszámok lekérdezési hiba:", counts.error)
-      return { ok: false, message: "A hirdetések jelentkezési adatait nem sikerült betölteni. Próbáld újra később." }
+      return null
     }
     for (const row of counts.data ?? []) activeApplications.set(String(row.ad_id), Number(row.active_application_count))
     if (own?.error) console.error("Felhasználói jelentkezések lekérdezési hiba:", own.error)
     for (const row of own?.data ?? []) ownApplications.set(String(row.ad_id), row.status === "accepted" || row.status === "rejected" ? row.status : "pending")
   }
 
-  const listings = ads.filter((ad) => isAdVisibleByDate(ad)).map((ad): ListingRow => {
+  return ads.filter((ad) => isAdVisibleByDate(ad)).map((ad): ListingRow => {
     const boat = Array.isArray(ad.boat) ? ad.boat[0] : ad.boat
     const roles = normalizeCrewRoles(ad.positions)
     return {
@@ -221,8 +322,7 @@ export async function loadBrowsePage(client: SupabaseClient, filters: BrowseFilt
       applicationStatus: ownApplications.get(String(ad.id)) ?? null,
       maxApplicants: typeof ad.max_applicants === "number" ? ad.max_applicants : null,
       activeApplicationCount: activeApplications.get(String(ad.id)) ?? 0,
+      levelFit,
     }
   })
-
-  return { ok: true, listings, totalCount: count ?? null, hasMore: count !== null ? from + ads.length < count : ads.length === PAGE_SIZE }
 }

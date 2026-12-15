@@ -6,10 +6,16 @@ let userId: string | null = null
 vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams(query), usePathname: () => "/bongeszes" }))
 vi.mock("@/lib/supabase", () => ({ supabase: {} }))
 vi.mock("@/components/auth-provider", () => ({ useAuth: () => ({ user: userId ? { id: userId } : null, status: "ready", session: null }) }))
+// A belépett matróz szintje; alapból nincs (vendég, kapitány, szint nélkül).
+let viewerLevel: Level | null = null
+vi.mock("@/components/browse/use-viewer-level", () => ({
+  useViewerLevel: () => ({ ready: true, level: viewerLevel, fit: viewerLevel === "kezdo" ? ["kezdo"] : viewerLevel === "halado" ? ["kezdo", "halado"] : null }),
+}))
 
 import { BrowseBoats } from "@/components/browse-boats"
 import { forgetBrowseResults } from "@/components/listing/browse-memory"
 import { browseResultsKey, readBrowseFilters, type BrowseResults, type ListingRow } from "@/lib/browse-listings"
+import type { Level } from "@/lib/mock-data"
 
 const row = (patch: Partial<ListingRow> = {}): ListingRow => ({
   id: "a1", isOwnListing: false, boatName: "Szellő", boatType: "Bavaria 34", harbor: "Füred", image: null, imageFocusX: 50, imageFocusY: 50,
@@ -21,7 +27,8 @@ const row = (patch: Partial<ListingRow> = {}): ListingRow => ({
 // A szerver által betöltött első lap, ugyanazokkal a szűrőkkel, mint a címsor: így a komponens nem tölt újra.
 function renderPage(search: string, results: Partial<BrowseResults> = {}) {
   query = search
-  const key = browseResultsKey(userId, readBrowseFilters(new URLSearchParams(search)))
+  const fit: Level[] | null = viewerLevel === "kezdo" ? ["kezdo"] : viewerLevel === "halado" ? ["kezdo", "halado"] : null
+  const key = browseResultsKey(userId, readBrowseFilters(new URLSearchParams(search)), fit)
   render(<BrowseBoats initial={{ key, results: { listings: [], totalCount: 0, hasMore: false, nextPage: 1, ...results } }} />)
 }
 
@@ -32,6 +39,7 @@ beforeEach(() => {
   forgetBrowseResults()
   query = ""
   userId = null
+  viewerLevel = null
   window.history.replaceState(null, "", "/bongeszes")
 })
 
@@ -136,5 +144,52 @@ describe("BrowseBoats szűrők", () => {
     fireEvent.click(within(dialog).getByRole("switch", { name: "Csak kezdőbarát" }))
     expect(window.location.search).toBe("?level=kezdo")
     expect(within(dialog).getByRole("button", { name: "Bezárás" })).toBeInTheDocument()
+  })
+})
+
+describe("BrowseBoats szint szerint", () => {
+  const fitRow = (id: string, startDate: string) => row({ id, event: id, startDate, levelFit: true })
+  const restRow = (id: string, startDate: string) => row({ id, event: id, startDate, level: "halado", levelFit: false })
+
+  it("a belépett kezdő két szakaszt kap, a nem illők címkéje „Haladóknak”", () => {
+    userId = "u1"
+    viewerLevel = "kezdo"
+    renderPage("", { listings: [fitRow("Évadnyitó", `${YEAR + 1}-05-08`), restRow("Kékszalag", `${YEAR + 1}-07-10`)], totalCount: 2, levelCounts: { fit: 1, rest: 1 } })
+    expect(screen.getByRole("heading", { name: "neked illik · 1" })).toBeInTheDocument()
+    expect(screen.getByRole("heading", { name: "tapasztaltabb legénységet keresnek · 1" })).toBeInTheDocument()
+    expect(screen.getByText("Jelentkezhetsz, a kapitány dönt.")).toBeInTheDocument()
+    expect(screen.getByText("Haladóknak")).toBeInTheDocument()
+    expect(screen.getByText("Kezdő szinted szerint:")).toBeInTheDocument()
+  })
+
+  it("a „Csak nekem illők” kapcsoló kezdőnél ?level=kezdo", () => {
+    userId = "u1"
+    viewerLevel = "kezdo"
+    renderPage("", { listings: [fitRow("Évadnyitó", `${YEAR + 1}-05-08`)], totalCount: 1, levelCounts: { fit: 1, rest: 0 } })
+    fireEvent.click(screen.getAllByRole("switch", { name: "Csak nekem illők" })[0])
+    expect(window.location.search).toBe("?level=kezdo")
+  })
+
+  it("haladónál profi hirdetés nélkül marad a „Csak kezdőbarát”, és nincs szint-sáv", () => {
+    userId = "u1"
+    viewerLevel = "halado"
+    renderPage("", { listings: [fitRow("Évadnyitó", `${YEAR + 1}-05-08`)], totalCount: 1, levelCounts: { fit: 1, rest: 0 } })
+    expect(screen.queryByText("Haladó szinted szerint:")).not.toBeInTheDocument()
+    expect(screen.getAllByRole("switch", { name: "Csak kezdőbarát" }).length).toBeGreaterThan(0)
+  })
+
+  it("haladónál profi hirdetéssel a kapcsoló ?level=halado", () => {
+    userId = "u1"
+    viewerLevel = "halado"
+    renderPage("", { listings: [fitRow("Évadnyitó", `${YEAR + 1}-05-08`), row({ id: "p", event: "Profi", level: "profi", levelFit: false })], totalCount: 2, levelCounts: { fit: 1, rest: 1 } })
+    expect(screen.getByText("Profiknak")).toBeInTheDocument()
+    fireEvent.click(screen.getAllByRole("switch", { name: "Csak nekem illők" })[0])
+    expect(window.location.search).toBe("?level=halado")
+  })
+
+  it("vendégnél egy lista, szakaszok nélkül", () => {
+    renderPage("", { listings: [row()], totalCount: 1 })
+    expect(screen.queryByRole("heading", { name: /neked illik/ })).not.toBeInTheDocument()
+    expect(screen.queryByText(/szinted szerint/)).not.toBeInTheDocument()
   })
 })

@@ -20,13 +20,15 @@ import {
   type BrowseFilters,
   type BrowseResults,
   type CommitmentCounts,
+  type LevelCounts,
   type ListingRow,
   type SortMode,
 } from "@/lib/browse-listings"
-import { activeFilterCount, groupListings, isOffSeason, postedLabel, relaxOptions, type RelaxOption } from "@/lib/browse-groups"
+import { activeFilterCount, groupListings, isOffSeason, levelSections, postedLabel, relaxOptions, type ListingGroup, type RelaxOption } from "@/lib/browse-groups"
 import { capitalizeFirst } from "@/lib/event-format"
 import { BrowseListingRow } from "@/components/browse/listing-row"
-import { COMMITMENT_OPTIONS, FilterControls } from "@/components/browse/filter-controls"
+import { BEGINNER_TOGGLE, COMMITMENT_OPTIONS, FilterControls, LevelSwitch, type LevelToggle } from "@/components/browse/filter-controls"
+import { useViewerLevel } from "@/components/browse/use-viewer-level"
 
 export type { ListingRow } from "@/lib/browse-listings"
 
@@ -112,8 +114,12 @@ export function BrowseBoats({ initial }: { initial?: { key: string; results: Bro
 
   const { status: authStatus, user } = useAuth()
   const userId = user?.id ?? null
+  // A belépett matróz elöl a szintjéhez illő hirdetéseket kapja (vendégnél, kapitánynál, profinál és szint nélkül fit null).
+  const viewer = useViewerLevel(userId)
+  const fit = viewer.fit
+  const fitKey = fit?.join(",") ?? null
   // Egy hirdetés oldaláról visszalépve a korábbi találatok rögtön megjelennek, így a görgetés is a helyén marad.
-  const resultsKey = browseResultsKey(userId, filters)
+  const resultsKey = browseResultsKey(userId, filters, fit)
   const [recalled] = useState(() => recallBrowseResults<BrowseResults>(resultsKey) ?? (initial?.key === resultsKey ? initial.results : null))
   const recalledKey = useRef(recalled ? resultsKey : null)
   // Bejelentkezés után ugyanazok a hirdetések jönnek a saját jelöléseikkel: addig a régiek maradnak, töltő-váz nélkül.
@@ -126,6 +132,7 @@ export function BrowseBoats({ initial }: { initial?: { key: string; results: Bro
   const [loadingMore, setLoadingMore] = useState(false)
   const [totalCount, setTotalCount] = useState<number | null>(recalled?.totalCount ?? null)
   const [nextPage, setNextPage] = useState(recalled?.nextPage ?? 0)
+  const [levelCounts, setLevelCounts] = useState<LevelCounts | null>(recalled?.levelCounts ?? null)
 
   const loadAdsPage = useCallback(
     async (pageIndex: number, options: { append: boolean; quiet?: boolean }) => {
@@ -137,7 +144,7 @@ export function BrowseBoats({ initial }: { initial?: { key: string; results: Bro
       setLoadError(null)
 
       const current = { commitment, posts, level, search, sort }
-      const page = await loadBrowsePage(supabase, current, pageIndex, userId).catch((error: unknown) => {
+      const page = await loadBrowsePage(supabase, current, pageIndex, userId, fit).catch((error: unknown) => {
         console.error("Hirdetések betöltési hiba:", error)
         return { ok: false as const, message: "A hirdetések betöltése nem sikerült." }
       })
@@ -150,17 +157,22 @@ export function BrowseBoats({ initial }: { initial?: { key: string; results: Bro
 
       setListingsData((prev) => (options.append ? [...prev, ...page.listings] : page.listings))
       setTotalCount(page.totalCount)
+      setLevelCounts(page.levelCounts ?? null)
       setHasMore(page.hasMore)
       setNextPage(pageIndex + 1)
       setLoadingAds(false)
       setLoadingMore(false)
       shownFilters.current = browseResultsKey(null, current)
     },
-    [userId, commitment, posts, level, search, sort],
+    // A fit a fitKey-jel együtt változik.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [userId, fitKey, commitment, posts, level, search, sort],
   )
 
   useEffect(() => {
     if (authStatus === "loading") return
+    // Belépve megvárjuk a szintet, hogy a lista egyszer, a végleges sorrendben frissüljön.
+    if (!viewer.ready) return
     if (recalledKey.current === resultsKey) return
     recalledKey.current = null
     const quiet = shownFilters.current === browseResultsKey(null, { commitment, posts, level, search, sort })
@@ -171,13 +183,13 @@ export function BrowseBoats({ initial }: { initial?: { key: string; results: Bro
     void loadAdsPage(0, { append: false, quiet })
     // A resultsKey ugyanazokból áll, mint a loadAdsPage függőségei.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [loadAdsPage, authStatus])
+  }, [loadAdsPage, authStatus, viewer.ready])
 
   useEffect(() => {
-    if (!loadingAds && !loadingMore && !loadError) rememberBrowseResults(resultsKey, { listings: listingsData, totalCount, hasMore, nextPage } satisfies BrowseResults)
+    if (!loadingAds && !loadingMore && !loadError) rememberBrowseResults(resultsKey, { listings: listingsData, totalCount, hasMore, nextPage, levelCounts } satisfies BrowseResults)
     // Csak kész találatot jegyzünk meg.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [listingsData, totalCount, hasMore, nextPage, loadingAds, loadingMore, loadError])
+  }, [listingsData, totalCount, hasMore, nextPage, levelCounts, loadingAds, loadingMore, loadError])
 
   // A három csík darabszáma a többi szűrő szerint; a szűrőváltás után 300 ms-mal, hogy gépelés közben ne kérdezzünk.
   const currentCountsKey = countsKey(filters)
@@ -228,7 +240,18 @@ export function BrowseBoats({ initial }: { initial?: { key: string; results: Bro
   }, [emptyWithFilters, relaxKey])
   const relaxButtons = relaxed?.key === relaxKey ? relaxed.options : []
 
+  // A szint szerinti két szakasz csak a matróz saját szintje szerinti lekérdezés eredményén (fit) értelmes.
+  const sections = useMemo(() => (fit ? levelSections(listingsData, { sort, hasMore, levelCounts }) : null), [fit, listingsData, sort, hasMore, levelCounts])
   const groups = useMemo(() => groupListings(listingsData, { sort, hasMore }), [listingsData, sort, hasMore])
+  // „Csak nekem illők”: kezdőnél mindig, haladónál csak ha van nem illő (profi) hirdetés, vagy már be van kapcsolva.
+  const ownLevelValue = viewer.level === "kezdo" ? "kezdo" : viewer.level === "halado" ? "halado" : null
+  const ownToggleShown = ownLevelValue !== null && (ownLevelValue === "kezdo" || level === ownLevelValue || (levelCounts?.rest ?? 0) > 0)
+  const levelToggle: LevelToggle = ownToggleShown && ownLevelValue ? { label: "Csak nekem illők", value: ownLevelValue } : BEGINNER_TOGGLE
+  const levelBar = ownToggleShown && ownLevelValue
+    ? ownLevelValue === "kezdo"
+      ? { lead: "Kezdő szinted szerint:", rest: "elöl a kezdőbarát helyek." }
+      : { lead: "Haladó szinted szerint:", rest: "elöl a hozzád illő helyek." }
+    : null
   const shownTotal = totalCount ?? listingsData.length
   const countText = loadingAds
     ? "Hirdetések betöltése…"
@@ -249,6 +272,7 @@ export function BrowseBoats({ initial }: { initial?: { key: string; results: Bro
     commitment,
     posts,
     level,
+    levelToggle,
     sort,
     counts: commitmentCounts,
     onCommitment: (value: string) => applyFilters({ commitment: value }),
@@ -396,6 +420,18 @@ export function BrowseBoats({ initial }: { initial?: { key: string; results: Bro
             </p>
           ) : null}
 
+          {levelBar ? (
+            <div className="flex items-center justify-between gap-3 rounded-2xl bg-brand-soft px-4 py-3 text-brand-ink">
+              <p className="text-sm">
+                <span className="font-bold">{levelBar.lead}</span> {levelBar.rest}
+              </p>
+              <span className="flex shrink-0 items-center gap-2 text-sm font-semibold">
+                <span id="szint-sav" className="max-[379px]:sr-only">{levelToggle.label}</span>
+                <LevelSwitch toggle={levelToggle} level={level} onLevel={(value) => applyFilters({ level: value })} labelledBy="szint-sav" />
+              </span>
+            </div>
+          ) : null}
+
           {showsFullError ? (
             errorBox
           ) : loadingAds ? (
@@ -416,26 +452,23 @@ export function BrowseBoats({ initial }: { initial?: { key: string; results: Bro
               </div>
             </div>
           ) : listingsData.length > 0 ? (
-            groups.map((group) => (
-              <section key={group.key} aria-labelledby={`csoport-${group.key}`}>
-                <h2 id={`csoport-${group.key}`} className="mb-2 text-[13px] font-bold tracking-wide text-muted-foreground uppercase">
-                  {capitalizeFirst(group.label)}
-                  {group.count !== null ? ` · ${group.count}` : ""}
-                </h2>
-                <ul className="divide-y divide-border overflow-hidden rounded-2xl border border-border bg-card lg:grid lg:gap-3 lg:divide-y-0 lg:overflow-visible lg:rounded-none lg:border-0 lg:bg-transparent xl:grid-cols-2 min-[112.5rem]:grid-cols-3">
-                  {group.items.map((listing) => (
-                    <li key={listing.id}>
-                      <BrowseListingRow
-                        listing={listing}
-                        onOpen={noteOpenedFromBrowse}
-                        inList
-                        posted={sort === "newest" ? postedLabel(listing.createdAt) : null}
-                      />
-                    </li>
+            sections ? (
+              sections.map((section) => (
+                <section key={section.key} aria-labelledby={`szakasz-${section.key}`} className="flex flex-col gap-4">
+                  <div>
+                    <h2 id={`szakasz-${section.key}`} className="text-sm font-bold tracking-wide text-foreground uppercase">
+                      {section.label} · {section.count}
+                    </h2>
+                    {section.note ? <p className="mt-0.5 text-sm text-muted-foreground">{section.note}</p> : null}
+                  </div>
+                  {section.groups.map((group) => (
+                    <ListingGroupList key={group.key} group={group} idPrefix={section.key} heading="h3" sort={sort} />
                   ))}
-                </ul>
-              </section>
-            ))
+                </section>
+              ))
+            ) : (
+              groups.map((group) => <ListingGroupList key={group.key} group={group} idPrefix="csoport" heading="h2" sort={sort} />)
+            )
           ) : (
             <div className="flex flex-col items-center rounded-2xl border border-dashed border-border bg-card px-5 py-10 text-center">
               <Sailboat className="size-10 text-muted-foreground" aria-hidden="true" />
@@ -529,6 +562,26 @@ export function BrowseBoats({ initial }: { initial?: { key: string; results: Bro
           ) : null}
         </div>
       </div>
+    </section>
+  )
+}
+
+// Egy csoport (szezon, hónap) fejléccel és a soraival; a szint szerinti szakaszokban h3, különben h2 a fejléc.
+function ListingGroupList({ group, idPrefix, heading: Heading, sort }: { group: ListingGroup; idPrefix: string; heading: "h2" | "h3"; sort: SortMode }) {
+  const id = `${idPrefix}-${group.key}`
+  return (
+    <section aria-labelledby={id}>
+      <Heading id={id} className="mb-2 text-[13px] font-bold tracking-wide text-muted-foreground uppercase">
+        {capitalizeFirst(group.label)}
+        {group.count !== null ? ` · ${group.count}` : ""}
+      </Heading>
+      <ul className="divide-y divide-border overflow-hidden rounded-2xl border border-border bg-card lg:grid lg:gap-3 lg:divide-y-0 lg:overflow-visible lg:rounded-none lg:border-0 lg:bg-transparent xl:grid-cols-2 min-[112.5rem]:grid-cols-3">
+        {group.items.map((listing) => (
+          <li key={listing.id}>
+            <BrowseListingRow listing={listing} onOpen={noteOpenedFromBrowse} inList posted={sort === "newest" ? postedLabel(listing.createdAt) : null} />
+          </li>
+        ))}
+      </ul>
     </section>
   )
 }

@@ -18,6 +18,12 @@ const LEVEL_CLASSES: Record<Level, string> = {
   profi: "bg-brand-soft text-brand-ink",
 }
 
+// A belépett matróz szintjéhez nem illő hirdetés (levelFit === false) címkéje: kinek szól, halványan.
+function levelBadge(listing: Pick<ListingRow, "level" | "levelFit">) {
+  if (listing.levelFit === false) return { label: listing.level === "profi" ? "Profiknak" : "Haladóknak", className: "bg-secondary text-muted-foreground" }
+  return { label: LEVEL_LABELS[listing.level], className: LEVEL_CLASSES[listing.level] }
+}
+
 export type RowMark = "own" | "accepted" | "pending" | "rejected" | "full"
 
 const MARKS: Record<RowMark, { label: string; className: string }> = {
@@ -64,13 +70,14 @@ export function listingSpokenLabel(listing: ListingRow, mark: RowMark | null) {
   const posts = listing.roles.map((role) => crewRoleLabel(role).toLocaleLowerCase("hu-HU")).join(", ")
   // Létszám nélkül a posztok mondatot kezdenek: „Árbocnál.”
   const crew = listing.crewNeeded ? `${listing.crewNeeded} fő: ${posts}` : capitalizeFirst(posts)
-  return [first, boat, crew, LEVEL_LABELS[listing.level], mark ? MARKS[mark].label : null]
+  return [first, boat, crew, levelBadge(listing).label, mark ? MARKS[mark].label : null]
     .filter(Boolean)
     .map((part) => `${part}.`)
     .join(" ")
 }
 
 function RowBody({ listing, mark, posted }: { listing: ListingRow; mark: RowMark | null; posted?: string | null }) {
+  const badge = levelBadge(listing)
   const whenWhere = [listing.date, listing.location].filter(Boolean).join(" · ")
   return (
     <>
@@ -105,7 +112,7 @@ function RowBody({ listing, mark, posted }: { listing: ListingRow; mark: RowMark
         <span className="mt-1 flex flex-wrap gap-1.5">
           {posted ? <span className="rounded-md bg-brand-soft px-2 py-0.5 text-[13px] text-brand-ink">{posted}</span> : null}
           <span className="rounded-md bg-secondary px-2 py-0.5 text-[13px] text-secondary-foreground">{crewSummary(listing.roles, listing.crewNeeded)}</span>
-          <span className={`rounded-md px-2 py-0.5 text-[13px] font-semibold ${LEVEL_CLASSES[listing.level]}`}>{LEVEL_LABELS[listing.level]}</span>
+          <span className={`rounded-md px-2 py-0.5 text-[13px] font-semibold ${badge.className}`}>{badge.label}</span>
         </span>
       </span>
     </>
