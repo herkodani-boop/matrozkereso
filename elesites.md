@@ -21,7 +21,7 @@ A projekt egyetlen teendőlistája. Elöl az ütemterv és a döntések, utána 
 | dec. 12–14. | MI-agentek, moderálás, a Meta-alkalmazás élesítése, Search Console és Google-márka, karbantartás (a kapitányi felület felbontása, lint, migrációk rendje, sémamentés), a szerep a hajót követi, levélkorlátok, csapatonkénti mércék, e-mail-cím módosítása | kész | kész |
 | dec. 14. | Facebook-belépés (4.5) | elhalasztva | – |
 | dec. 14–20. | Füstteszt telefonon (6.3), havi költési keret az Anthropic Console-ban | | 30 perc |
-| december | Felhasználó letiltása és bejelentése, az ÁSZF kiegészítése (4.7) | kész a teszten, az éles lépés jóváhagyásra vár | az élesítés jóváhagyása |
+| december | Felhasználó letiltása és bejelentése, az ÁSZF kiegészítése (4.7) | kész, élesen december 15. | |
 | dec. 26. után | Éles adatbázis: időzóna-javítás és régi oszlopok (4.4), a `mentes_elesites` törlése (6.5) | | jóváhagyás |
 | december–április | Mobilalkalmazás (Capacitor): fejlesztői fiókok, alap, push-értesítés, Apple-belépés, bolti megjelenés | döntésre vár | fiókok, kb. 2 óra |
 | dec. 15. | A Szabad helyek átalakítása (4.6), öt lépésben | kész | kész |
@@ -161,7 +161,7 @@ A látványterv: „Belépés Google-lel és Facebookkal” vászon a claude.ai-
   - [x] Levélpróba a teszten, csak a saját (icloud-os) címre: `node scripts/run-daily-job.mjs https://test.matrozkereso.com --csak-szabad-hely <cím>` (csak ez a lépés fut, csak erre a címre megy, a küldés ideje nem íródik át). Felület a bemutatóadattal 360/390/430 és 1440 képponton, világosan és sötéten; képek: Letöltések › bongeszes-felmeres › kepek-ertesites (szkript: ertesites-kepek.mjs); a bemutatóadat és a próba-feliratkozások utána törölve.
   - [x] Élesen (december 15., jóváhagyással): a migráció az éles DB-n (RLS be, 2 szabály, 0 sor), utána a kód kiadva (`main` = d405c6b, gyors előreléptetés). Élesen ellenőrizve: a tájékoztató hatálya 2026.12.15., az API belépés nélkül 401, a hibás leiratkozási link 404, üres találatnál megjelenik a „Szólj, ha lesz ilyen hely”. Élesen valódi feliratkozással és levéllel még nem próbáltuk; az első valódi levél a következő esti futáskor mehet ki.
 
-### 4.7 Felhasználó bejelentése és letiltása (kész a teszten, december 15.)
+### 4.7 Felhasználó bejelentése és letiltása (kész, élesen december 15.)
 
 **Döntés (december 15.): az ajánlott változat.** A letiltás kölcsönös, az admin tiltása a meglévő „törlés” (letiltás és elrejtés, visszaállítható), a szövegeket jóváhagytad.
 
@@ -194,7 +194,11 @@ A látványterv: „Belépés Google-lel és Facebookkal” vászon a claude.ai-
   - képek: Letöltések › bongeszes-felmeres › kepek-tiltas (szkript: tiltas-kepek.mjs);
   - a teljes út végigpróbálva: bejelentés, letiltás, elutasított jelentkezés, eltűnő hirdetések, feloldás, admin döntés;
   - a próbaadat utána törölve.
-- [ ] Élesen: előbb a migráció az éles DB-n, utána a kód (jóváhagyással).
+- [x] Élesen (december 15., jóváhagyással):
+  - a migráció az éles DB-n: mindkét táblán RLS és szabály, az ads-elrejtő szabály és a jelentkezés-trigger aktív;
+  - utána a kód kiadva (`main` = f1e695b, gyors előreléptetés);
+  - élesen ellenőrizve: az ÁSZF és a tájékoztató hatálya 2026.12.15., az új szövegek kint vannak, a három új végpont belépés nélkül 401;
+  - valódi bejelentéssel és letiltással élesen még nem próbáltuk (a füstteszt, 6.3, kiegészíthető vele).
 
 ### 4.4 Később, a tapasztalatok alapján
 
