@@ -131,7 +131,10 @@ with checks (sorrend, migracio, ellenorzes, megvan) as (
       )),
     (45, 'email-change-sync-migration.sql', 'e-mail-cím módosítása után a profil és a csapatadatok követik (sync_user_email_change trigger)',
       exists (select 1 from pg_trigger where tgname = 'sync_user_email_change' and not tgisinternal)
-      and exists (select 1 from pg_proc where proname = 'sync_user_email_change' and prosrc like '%test_feedback%'))
+      and exists (select 1 from pg_proc where proname = 'sync_user_email_change' and prosrc like '%test_feedback%')),
+    (46, 'legacy-columns-and-timestamps-migration.sql', 'ads.created_at és applications.created_at timestamptz, az éles régi users/applications oszlopok nélkül',
+      (select count(*) from information_schema.columns where table_schema = 'public' and table_name in ('ads', 'applications') and column_name = 'created_at' and data_type = 'timestamp with time zone') = 2
+      and not exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'users' and column_name in ('hashed_password', 'boat_name', 'boat_yardstick', 'updated_at')))
 )
 select sorrend, migracio, megvan, ellenorzes
 from checks

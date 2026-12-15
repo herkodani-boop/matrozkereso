@@ -1,4 +1,4 @@
--- Matrózkereső adatbázis-séma, készült: 2026-12-13 22:07
+-- Matrózkereső adatbázis-séma, készült: 2026-12-13 22:07 (a teszt DB-ból; az éles 2026-12-15 óta a created_at és a users/applications oszlopok tekintetében is ezt követi)
 -- Üres Supabase projekten, egyben futtasd.
 set check_function_bodies = false;
 
