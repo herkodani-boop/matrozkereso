@@ -7,7 +7,7 @@ import { Sailboat, Search, SlidersHorizontal, XIcon } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogClose, DialogContent, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
 import { Skeleton } from "@/components/ui/skeleton"
-import { noteOpenedFromBrowse, recallBrowseResults, rememberBrowseResults } from "@/components/listing/browse-memory"
+import { noteOpenedFromBrowse, recallBrowseResults, rememberBrowseResults, takeOpenedFromBrowse } from "@/components/listing/browse-memory"
 import { supabase } from "@/lib/supabase"
 import { useAuth } from "@/components/auth-provider"
 import {
@@ -26,6 +26,7 @@ import {
 } from "@/lib/browse-listings"
 import { activeFilterCount, groupListings, isOffSeason, levelSections, postedLabel, relaxOptions, type ListingGroup, type RelaxOption } from "@/lib/browse-groups"
 import { capitalizeFirst } from "@/lib/event-format"
+import { listingPath } from "@/lib/listing"
 import { BrowseListingRow } from "@/components/browse/listing-row"
 import { BEGINNER_TOGGLE, COMMITMENT_OPTIONS, FilterControls, LevelSwitch, type LevelToggle } from "@/components/browse/filter-controls"
 import { useViewerLevel } from "@/components/browse/use-viewer-level"
@@ -122,6 +123,24 @@ export function BrowseBoats({ initial }: { initial?: { key: string; results: Bro
   const resultsKey = browseResultsKey(userId, filters, fit)
   const [recalled] = useState(() => recallBrowseResults<BrowseResults>(resultsKey) ?? (initial?.key === resultsKey ? initial.results : null))
   const recalledKey = useRef(recalled ? resultsKey : null)
+  // Visszalépéskor a megnyitott hirdetés sora 2 mp-ig kiemelt (csak ha a találatok a memóriából jöttek).
+  const [openedPath, setOpenedPath] = useState<string | null>(null)
+  const openedTaken = useRef(false)
+  useEffect(() => {
+    if (openedTaken.current) return
+    openedTaken.current = true
+    const path = takeOpenedFromBrowse()
+    // A memória csak a böngészőben él, ezért nem lehet a kezdőállapotban (a szerver és a hidratálás ne térjen el).
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (path && recalled) setOpenedPath(path)
+    // Csak betöltéskor.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+  useEffect(() => {
+    if (!openedPath) return
+    const timeoutId = window.setTimeout(() => setOpenedPath(null), 2000)
+    return () => window.clearTimeout(timeoutId)
+  }, [openedPath])
   // Bejelentkezés után ugyanazok a hirdetések jönnek a saját jelöléseikkel: addig a régiek maradnak, töltő-váz nélkül.
   const shownFilters = useRef(recalled ? browseResultsKey(null, filters) : null)
   const [listingsData, setListingsData] = useState<ListingRow[]>(recalled?.listings ?? [])
@@ -462,12 +481,12 @@ export function BrowseBoats({ initial }: { initial?: { key: string; results: Bro
                     {section.note ? <p className="mt-0.5 text-sm text-muted-foreground">{section.note}</p> : null}
                   </div>
                   {section.groups.map((group) => (
-                    <ListingGroupList key={group.key} group={group} idPrefix={section.key} heading="h3" sort={sort} />
+                    <ListingGroupList key={group.key} group={group} idPrefix={section.key} heading="h3" sort={sort} openedPath={openedPath} />
                   ))}
                 </section>
               ))
             ) : (
-              groups.map((group) => <ListingGroupList key={group.key} group={group} idPrefix="csoport" heading="h2" sort={sort} />)
+              groups.map((group) => <ListingGroupList key={group.key} group={group} idPrefix="csoport" heading="h2" sort={sort} openedPath={openedPath} />)
             )
           ) : (
             <div className="flex flex-col items-center rounded-2xl border border-dashed border-border bg-card px-5 py-10 text-center">
@@ -567,7 +586,7 @@ export function BrowseBoats({ initial }: { initial?: { key: string; results: Bro
 }
 
 // Egy csoport (szezon, hónap) fejléccel és a soraival; a szint szerinti szakaszokban h3, különben h2 a fejléc.
-function ListingGroupList({ group, idPrefix, heading: Heading, sort }: { group: ListingGroup; idPrefix: string; heading: "h2" | "h3"; sort: SortMode }) {
+function ListingGroupList({ group, idPrefix, heading: Heading, sort, openedPath }: { group: ListingGroup; idPrefix: string; heading: "h2" | "h3"; sort: SortMode; openedPath: string | null }) {
   const id = `${idPrefix}-${group.key}`
   return (
     <section aria-labelledby={id}>
@@ -578,7 +597,13 @@ function ListingGroupList({ group, idPrefix, heading: Heading, sort }: { group: 
       <ul className="divide-y divide-border overflow-hidden rounded-2xl border border-border bg-card lg:grid lg:gap-3 lg:divide-y-0 lg:overflow-visible lg:rounded-none lg:border-0 lg:bg-transparent xl:grid-cols-2 min-[112.5rem]:grid-cols-3">
         {group.items.map((listing) => (
           <li key={listing.id}>
-            <BrowseListingRow listing={listing} onOpen={noteOpenedFromBrowse} inList posted={sort === "newest" ? postedLabel(listing.createdAt) : null} />
+            <BrowseListingRow
+              listing={listing}
+              onOpen={noteOpenedFromBrowse}
+              inList
+              posted={sort === "newest" ? postedLabel(listing.createdAt) : null}
+              highlighted={openedPath !== null && openedPath === listingPath({ id: listing.id, title: listing.event })}
+            />
           </li>
         ))}
       </ul>

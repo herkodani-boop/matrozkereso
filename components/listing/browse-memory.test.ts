@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import { markIfOpenedFromBrowse, noteOpenedFromBrowse, stepBackToBrowse } from "@/components/listing/browse-memory"
+import { markIfOpenedFromBrowse, noteOpenedFromBrowse, stepBackToBrowse, takeOpenedFromBrowse } from "@/components/listing/browse-memory"
 
 const PATH = "/hirdetes/kekszalag-c2a037f4"
 const click = (changes: Partial<{ button: number; metaKey: boolean; ctrlKey: boolean; shiftKey: boolean; altKey: boolean }> = {}) => ({
@@ -78,5 +78,23 @@ describe("visszalépés a hirdetésről a Szabad helyekre", () => {
     for (const changes of [{ ctrlKey: true }, { metaKey: true }, { shiftKey: true }, { altKey: true }, { button: 1 }]) {
       expect(stepsBack(click(changes))).toBe(false)
     }
+  })
+})
+
+describe("a visszalépéskor kiemelt sor", () => {
+  it("a legutóbb megnyitott hirdetés útvonalát egyszer adja vissza", () => {
+    takeOpenedFromBrowse()
+    noteOpenedFromBrowse(PATH)
+    // A hirdetés oldalának betöltése nem veszi el a kiemelést.
+    markIfOpenedFromBrowse(PATH)
+    expect(takeOpenedFromBrowse()).toBe(PATH)
+    expect(takeOpenedFromBrowse()).toBeNull()
+  })
+
+  it("fél óra után már nem emel ki", () => {
+    vi.useFakeTimers()
+    noteOpenedFromBrowse(PATH)
+    vi.advanceTimersByTime(31 * 60_000)
+    expect(takeOpenedFromBrowse()).toBeNull()
   })
 })

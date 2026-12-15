@@ -131,3 +131,19 @@ describe("BrowseListingRow", () => {
     expect(screen.getByText("Balatoni Évadnyitó")).toBeInTheDocument()
   })
 })
+
+describe("BrowseListingRow visszalépéskor", () => {
+  it("a kiemelt sor kerete látszik, és a linkre kerül a fókusz", () => {
+    render(<BrowseListingRow listing={listing()} highlighted />)
+    const link = screen.getByRole("link")
+    expect(link.className).toContain("inset-ring-2")
+    expect(document.activeElement).toBe(link)
+  })
+
+  it("kiemelés nélkül nincs keret és nincs fókusz", () => {
+    render(<BrowseListingRow listing={listing()} />)
+    const link = screen.getByRole("link")
+    expect(link.className).not.toContain("inset-ring-2")
+    expect(document.activeElement).not.toBe(link)
+  })
+})

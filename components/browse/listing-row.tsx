@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react"
 import Image from "next/image"
 import Link from "next/link"
 import { BoatPlaceholder } from "@/components/boat-placeholder"
@@ -122,7 +123,17 @@ function RowBody({ listing, mark, posted }: { listing: ListingRow; mark: RowMark
 // onOpen: a Szabad helyek listája jegyzi meg vele, hogy innen nyílt a hirdetés, így annak oldaláról ugyanide lehet
 // visszalépni. inList: a Szabad helyek csoportjában telefonon a sorok egy közös kártyában, vonallal elválasztva állnak,
 // gépen külön kártyák. posted: a feladás ideje („Ma”, „Tegnap”) a „Legújabb” rendezésnél.
-export function BrowseListingRow({ listing, onOpen, preview = false, inList = false, posted = null }: { listing: ListingRow; onOpen?: (path: string) => void; preview?: boolean; inList?: boolean; posted?: string | null }) {
+// highlighted: a hirdetésről visszalépve ez a sor 2 mp-ig 2 px-es keretet kap, és rá kerül a fókusz.
+export function BrowseListingRow({ listing, onOpen, preview = false, inList = false, posted = null, highlighted = false }: { listing: ListingRow; onOpen?: (path: string) => void; preview?: boolean; inList?: boolean; posted?: string | null; highlighted?: boolean }) {
+  const linkRef = useRef<HTMLAnchorElement>(null)
+  useEffect(() => {
+    const link = linkRef.current
+    if (!highlighted || !link) return
+    // A görgetést a böngésző állítja vissza; csak ha a sor így sem látszik, hozzuk középre.
+    link.focus({ preventScroll: true })
+    const rect = link.getBoundingClientRect()
+    if (rect.bottom < 0 || rect.top > window.innerHeight) link.scrollIntoView({ block: "center" })
+  }, [highlighted])
   const frame = "flex gap-3 rounded-2xl p-3"
   if (preview) {
     return (
@@ -138,11 +149,12 @@ export function BrowseListingRow({ listing, onOpen, preview = false, inList = fa
       className={`transition-colors ${inList ? "lg:rounded-2xl lg:border lg:border-border lg:bg-card lg:hover:border-brand/40" : "rounded-2xl border border-border bg-card hover:border-brand/40"} ${mark === "rejected" ? "opacity-75" : ""}`}
     >
       <Link
+        ref={linkRef}
         href={path}
         prefetch={false}
         onClick={onOpen ? () => onOpen(path) : undefined}
         aria-label={listingSpokenLabel(listing, mark)}
-        className={`${frame} outline-none focus-visible:outline-2 focus-visible:outline-brand-ink ${inList ? "-outline-offset-2 lg:outline-offset-2" : "focus-visible:outline-offset-2"}`}
+        className={`${frame} outline-none focus-visible:outline-2 focus-visible:outline-brand-ink ${inList ? "-outline-offset-2 lg:outline-offset-2" : "focus-visible:outline-offset-2"} ${highlighted ? "inset-ring-2 inset-ring-brand-ink" : ""}`}
       >
         <RowBody listing={listing} mark={mark} posted={posted} />
       </Link>

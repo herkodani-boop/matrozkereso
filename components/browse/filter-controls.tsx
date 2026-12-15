@@ -33,9 +33,11 @@ export function LevelSwitch({ toggle, level, onLevel, labelledBy }: { toggle: Le
       aria-checked={on}
       aria-labelledby={labelledBy}
       onClick={() => onLevel(on ? ALL : toggle.value)}
-      className={`relative h-8 w-13 shrink-0 rounded-full border transition-colors ${on ? "border-brand bg-brand" : "border-border bg-secondary"}`}
+      className="inline-flex h-10 w-14 shrink-0 items-center justify-center rounded-full outline-none focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand-ink"
     >
-      <span aria-hidden="true" className={`absolute top-1/2 size-6 -translate-y-1/2 rounded-full shadow-sm transition-all ${on ? "left-6 bg-background" : "left-0.5 bg-muted-foreground"}`} />
+      <span className={`relative h-8 w-13 rounded-full border transition-colors ${on ? "border-brand bg-brand" : "border-border bg-secondary"}`}>
+        <span aria-hidden="true" className={`absolute top-1/2 size-6 -translate-y-1/2 rounded-full shadow-sm transition-all ${on ? "left-6 bg-background" : "left-0.5 bg-muted-foreground"}`} />
+      </span>
     </button>
   )
 }

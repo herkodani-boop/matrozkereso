@@ -26,9 +26,21 @@ const FROM_BROWSE = "matrozkeresoFromBrowse"
 const OPENING_MS = 60_000
 
 let opening: { path: string; at: number } | null = null
+// A legutóbb megnyitott hirdetés a visszalépéshez: a lista ezt a sort emeli ki. Más, mint az opening, mert azt a hirdetés
+// oldala betöltéskor elhasználja.
+const RETURN_MS = 30 * 60_000
+let lastOpened: { path: string; at: number } | null = null
 
 export function noteOpenedFromBrowse(path: string) {
   opening = { path, at: Date.now() }
+  lastOpened = { path, at: Date.now() }
+}
+
+// A lista betöltéskor kéri: melyik hirdetésről léptünk vissza. Egyszer ad választ, utána nincs kiemelés.
+export function takeOpenedFromBrowse(): string | null {
+  const found = lastOpened && Date.now() - lastOpened.at < RETURN_MS ? lastOpened.path : null
+  lastOpened = null
+  return found
 }
 
 // A hirdetés oldala hívja betöltéskor, a saját címével.
