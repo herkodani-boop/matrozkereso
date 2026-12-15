@@ -3,6 +3,7 @@ import { isAdVisibleByDate } from "@/lib/ad-visibility"
 import { isCrewRoleKey, normalizeCrewRoles } from "@/lib/crew-roles"
 import { budapestDateKey } from "@/lib/event-format"
 import type { Commitment, Level } from "@/lib/mock-data"
+import { formatListingDate } from "@/lib/open-listings"
 
 // A Szabad helyek oldal szűrői és lapjai. A szerver az első lapot rajzolja ki, így a keresők és a JavaScript nélküli
 // böngészők is látják a hirdetéseket; a böngésző tölti a további lapokat és a szűrés eredményét.
@@ -19,13 +20,19 @@ export type ListingRow = {
   id: string
   isOwnListing: boolean
   boatName: string
+  boatType: string
+  harbor: string
   image: string | null
   imageFocusX: number
   imageFocusY: number
   commitment: Commitment
   event: string
   location: string
+  // Olvasható dátum (lib/open-listings formatListingDate); dátum nélkül a kapitány szövege.
   date: string
+  startDate: string | null
+  endDate: string | null
+  createdAt: string | null
   roles: string[]
   crewNeeded: number | null
   level: Level
@@ -38,7 +45,7 @@ export type BrowseResults = { listings: ListingRow[]; totalCount: number | null;
 
 export type BrowsePage = { ok: true; listings: ListingRow[]; totalCount: number | null; hasMore: boolean } | { ok: false; message: string }
 
-type BoatEmbed = { id: string; name: string | null; image_url: string | null; original_image_url: string | null }
+type BoatEmbed = { id: string; name: string | null; type: string | null; harbor: string | null; image_url: string | null; original_image_url: string | null }
 type BrowseAdRow = {
   id: string
   user_id: string
@@ -52,13 +59,14 @@ type BrowseAdRow = {
   start_date: string | null
   end_date: string | null
   max_applicants: number | null
+  created_at: string | null
   image_focus_x: number | null
   image_focus_y: number | null
   boat: BoatEmbed | BoatEmbed[] | null
 }
 
 const ADS_SELECT =
-  "id, user_id, title, date_text, location, positions, crew_needed, commitment, experience_level, start_date, end_date, max_applicants, image_focus_x, image_focus_y, boat:boats(id, name, image_url, original_image_url)"
+  "id, user_id, title, date_text, location, positions, crew_needed, commitment, experience_level, start_date, end_date, max_applicants, created_at, image_focus_x, image_focus_y, boat:boats(id, name, type, harbor, image_url, original_image_url)"
 
 export function readBrowseFilters(params: { get(name: string): string | null }): BrowseFilters {
   const posts = (params.get("post") ?? "").split(",").map((value) => value.trim()).filter(isCrewRoleKey)
@@ -91,29 +99,61 @@ function visibleByDate(todayKey: string) {
   ].join(",")
 }
 
+// A hajó neve, típusa vagy kikötője egyezik a keresőszóval.
+async function searchBoatIds(client: SupabaseClient, search: string) {
+  if (!search) return []
+  const value = toIlikeValue(search)
+  const { data, error } = await client.from("boats").select("id").or(`name.ilike.${value},type.ilike.${value},harbor.ilike.${value}`)
+  if (error) {
+    console.error("Hajó keresési hiba:", error)
+    return []
+  }
+  return (data ?? []).map((boat) => String(boat.id))
+}
+
+// A Szabad helyek szűrői egy helyen: a lapok és a darabszámok ugyanazt a feltételt használják. commitment: a szűrőtől
+// eltérő érték (a csíkok darabszámához); head: csak darabszám.
+function filteredAds(client: SupabaseClient, filters: BrowseFilters, boatIds: string[], select: string, options: { commitment?: string; head?: boolean } = {}) {
+  const search = filters.search.trim()
+  const commitment = options.commitment ?? filters.commitment
+  let query = client.from("ads").select(select, { count: "exact", head: options.head ?? false }).eq("is_active", true).or(visibleByDate(budapestDateKey()))
+  if (commitment !== ALL) query = query.eq("commitment", commitment)
+  // A "halado" legfeljebb haladót jelent: a kezdőbarát és a szint nélküli régi hirdetés is idetartozik.
+  if (filters.level === "halado") query = query.or("experience_level.is.null,experience_level.in.(kezdo,halado)")
+  else if (filters.level !== ALL) query = query.eq("experience_level", filters.level)
+  // A „Bármit, segítek” hirdetés bármilyen posztszűrésnél jön, mert ott bárki segíthet.
+  if (filters.posts.length > 0) query = query.overlaps("positions", Array.from(new Set([...filters.posts, "mancsaft"])))
+  if (search) {
+    const value = toIlikeValue(search)
+    const parts = [`title.ilike.${value}`, `location.ilike.${value}`, `captain_note.ilike.${value}`]
+    if (boatIds.length > 0) parts.push(`boat_id.in.(${boatIds.join(",")})`)
+    query = query.or(parts.join(","))
+  }
+  return query
+}
+
+export type CommitmentCounts = { all: number; "egy-verseny": number; szezon: number }
+
+// A három csík (Mind / Egy alkalom / Egész szezon) darabszáma a többi szűrő szerint; a mindenkori mire-szól szűrőt
+// figyelmen kívül hagyja. Csak head-lekérdezések; hibánál null.
+export async function loadCommitmentCounts(client: SupabaseClient, filters: BrowseFilters): Promise<CommitmentCounts | null> {
+  const boatIds = await searchBoatIds(client, filters.search.trim())
+  const count = (commitment: string) => filteredAds(client, filters, boatIds, "id", { commitment, head: true })
+  const [all, single, season] = await Promise.all([count(ALL), count("egy-verseny"), count("szezon")])
+  const error = all.error ?? single.error ?? season.error
+  if (error) {
+    console.error("Csíkok darabszámának lekérdezési hiba:", error)
+    return null
+  }
+  return { all: all.count ?? 0, "egy-verseny": single.count ?? 0, szezon: season.count ?? 0 }
+}
+
 // userId: a bejelentkezett látogató, akinek a saját hirdetését és jelentkezéseit jelöljük; vendégnél null.
 export async function loadBrowsePage(client: SupabaseClient, filters: BrowseFilters, pageIndex: number, userId: string | null): Promise<BrowsePage> {
   const from = pageIndex * PAGE_SIZE
   const to = from + PAGE_SIZE - 1
-  const search = filters.search.trim()
 
-  let matchingBoatIds: string[] = []
-  if (search) {
-    const { data, error } = await client.from("boats").select("id").ilike("name", `%${search}%`)
-    if (error) console.error("Hajónév keresési hiba:", error)
-    else matchingBoatIds = (data ?? []).map((boat) => String(boat.id))
-  }
-
-  let query = client.from("ads").select(ADS_SELECT, { count: "exact" }).eq("is_active", true).or(visibleByDate(budapestDateKey()))
-  if (filters.commitment !== ALL) query = query.eq("commitment", filters.commitment)
-  if (filters.level !== ALL) query = query.eq("experience_level", filters.level)
-  if (filters.posts.length > 0) query = query.overlaps("positions", filters.posts)
-  if (search) {
-    const value = toIlikeValue(search)
-    const parts = [`title.ilike.${value}`, `location.ilike.${value}`, `captain_note.ilike.${value}`]
-    if (matchingBoatIds.length > 0) parts.push(`boat_id.in.(${matchingBoatIds.join(",")})`)
-    query = query.or(parts.join(","))
-  }
+  const query = filteredAds(client, filters, await searchBoatIds(client, filters.search.trim()), ADS_SELECT)
   // A legközelebbi alkalom elöl; dátum nélkül és egyezésnél a legújabb hirdetés.
   const sorted = filters.sort === "soon"
     ? query.order("start_date", { ascending: true, nullsFirst: false }).order("created_at", { ascending: false })
@@ -150,13 +190,18 @@ export async function loadBrowsePage(client: SupabaseClient, filters: BrowseFilt
       id: String(ad.id),
       isOwnListing: Boolean(userId && ad.user_id === userId),
       boatName: boat?.name ?? "Névtelen hajó",
+      boatType: boat?.type?.trim() ?? "",
+      harbor: boat?.harbor?.trim() ?? "",
       image: boat?.original_image_url ?? boat?.image_url ?? null,
       imageFocusX: typeof ad.image_focus_x === "number" ? ad.image_focus_x : 50,
       imageFocusY: typeof ad.image_focus_y === "number" ? ad.image_focus_y : 50,
       commitment: ad.commitment === "szezon" ? "szezon" : "egy-verseny",
       event: ad.title ?? "",
       location: ad.location ?? "",
-      date: ad.date_text ?? "",
+      date: formatListingDate(ad.start_date, ad.end_date, ad.date_text ?? ""),
+      startDate: ad.start_date ?? null,
+      endDate: ad.end_date ?? null,
+      createdAt: ad.created_at ?? null,
       roles: roles.length > 0 ? roles : ["mancsaft"],
       crewNeeded: typeof ad.crew_needed === "number" ? ad.crew_needed : null,
       level: ad.experience_level === "kezdo" || ad.experience_level === "profi" ? ad.experience_level : "halado",

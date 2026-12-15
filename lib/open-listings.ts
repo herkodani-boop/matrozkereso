@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js"
 import { isAdVisibleByDate } from "@/lib/ad-visibility"
 import { crewRoleLabel, normalizeCrewRole } from "@/lib/crew-roles"
+import { budapestDateKey, weekdayName } from "@/lib/event-format"
 import { LEVELS, type Level } from "@/lib/profile-completion"
 
 // A kezdőlapok "Most keresnek legénységet" listája. A vendég kezdőlapját a szerver is kirajzolja ezzel.
@@ -24,22 +25,38 @@ export type OpenListing = {
 
 type BoatEmbed = { name: string | null; type: string | null; image_url: string | null; original_image_url: string | null }
 
-const monthDay = new Intl.DateTimeFormat("hu-HU", { month: "long", day: "numeric" })
-const yearMonthDay = new Intl.DateTimeFormat("hu-HU", { year: "numeric", month: "long", day: "numeric" })
+const MONTHS = ["jan.", "febr.", "márc.", "ápr.", "máj.", "jún.", "júl.", "aug.", "szept.", "okt.", "nov.", "dec."]
+const DATE_KEY = /^(\d{4})-(\d{2})-(\d{2})/
 
-// A hirdetés időpontja olvasható formában a valódi dátumokból: az idei évet elhagyjuk, az egy hónapon
-// belüli tartományt összevonjuk ("július 8–11."). Dátum nélkül a kapitány által beírt szöveg marad.
+function parseDay(value: string | null) {
+  const match = value ? DATE_KEY.exec(value) : null
+  if (!match) return null
+  const month = Number(match[2])
+  if (month < 1 || month > 12) return null
+  return { key: match[0], year: Number(match[1]), month, day: Number(match[3]) }
+}
+
+// A hirdetés időpontja olvasható formában a valódi dátumokból; a Szabad helyek lista és a kezdőlap ajánlója is ezt
+// használja. Rövid hónapnév, az idei (budapesti) évet elhagyjuk: "máj. 8., szombat", "máj. 20–23.",
+// "máj. 30. – jún. 2."; más évben "2028. jan. 15.". Dátum nélkül a kapitány által beírt szöveg marad. A dátumok
+// naptári napok, ezért nincs időzónás számolás, így a szerver és a böngésző ugyanazt adja.
 export function formatListingDate(startDate: string | null, endDate: string | null, fallback: string, now = new Date()) {
-  if (!startDate) return fallback
-  const start = new Date(`${startDate}T12:00:00`)
-  if (Number.isNaN(start.getTime())) return fallback
-  const end = endDate && endDate !== startDate ? new Date(`${endDate}T12:00:00`) : null
-  const format = (date: Date) => (date.getFullYear() === now.getFullYear() ? monthDay : yearMonthDay).format(date)
-  if (!end || Number.isNaN(end.getTime())) return format(start)
-  if (start.getFullYear() === end.getFullYear() && start.getMonth() === end.getMonth()) {
-    return `${format(start).replace(/\.$/, "")}–${end.getDate()}.`
+  const start = parseDay(startDate)
+  if (!start) return fallback
+  const parsedEnd = parseDay(endDate)
+  const end = parsedEnd && parsedEnd.key !== start.key ? parsedEnd : null
+  const thisYear = Number(budapestDateKey(now).slice(0, 4))
+  const year = (day: { year: number }) => (day.year === thisYear ? "" : `${day.year}. `)
+  if (!end) {
+    const text = `${year(start)}${MONTHS[start.month - 1]} ${start.day}.`
+    return start.year === thisYear ? `${text}, ${weekdayName(start.key)}` : text
   }
-  return `${format(start)} – ${format(end).replace(/^\d{4}\. /, "")}`
+  if (start.year === end.year && start.month === end.month) {
+    return `${year(start)}${MONTHS[start.month - 1]} ${start.day}–${end.day}.`
+  }
+  // Az évet a második fele csak akkor kapja meg, ha más évre esik.
+  const endYear = start.year === end.year ? "" : year(end) || `${end.year}. `
+  return `${year(start)}${MONTHS[start.month - 1]} ${start.day}. – ${endYear}${MONTHS[end.month - 1]} ${end.day}.`
 }
 
 function listingLevel(value: unknown): Level {

@@ -41,6 +41,7 @@ import { authErrorMessage, authRetryAfterSeconds, isExistingAccount, isWrongLogi
 import { ensureProfile } from "@/lib/profile"
 import { crewRoleLabel } from "@/lib/crew-roles"
 import { placeName } from "@/lib/event-format"
+import { formatListingDate } from "@/lib/open-listings"
 import { listingDateText, listingPath, listingShareTitle, MAX_NOTE_LENGTH } from "@/lib/listing"
 
 // Ugyanarra a címre a Supabase percenként egy megerősítő levelet küld; addig a gomb visszaszámol.
@@ -669,17 +670,24 @@ export function AuthGateModal({
   }
 
   function buildPreviewListing(): ListingRow {
+    const startDate = listingStartDate || null
+    const endDate = !listingOneDay && listingEndDate ? listingEndDate : null
     return {
       id: "preview",
       isOwnListing: false,
       boatName: boatDisplayName || "Hajó",
+      boatType: boatClassValue.trim(),
+      harbor: boatHarbor.trim(),
       image: boatImageUrl || null,
       imageFocusX: listingFocus.x,
       imageFocusY: listingFocus.y,
       commitment: (listingCommitment === "szezon" ? "szezon" : "egy-verseny") as ListingRow["commitment"],
       event: listingTitle.trim(),
       location: placeName(listingLocation),
-      date: listingDateText(listingStartDate, !listingOneDay && listingEndDate ? listingEndDate : null),
+      date: formatListingDate(startDate, endDate, ""),
+      startDate,
+      endDate,
+      createdAt: null,
       roles: listingPositions,
       crewNeeded: listingCrewNeeded,
       level: listingLevel,
