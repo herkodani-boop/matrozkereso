@@ -1,44 +1,53 @@
 "use client"
 
-import { useCallback, useEffect, useRef, useState } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react"
+import Link from "next/link"
 import { usePathname, useSearchParams } from "next/navigation"
-import { Sailboat } from "lucide-react"
+import { Sailboat, Search, SlidersHorizontal, XIcon } from "lucide-react"
 import { Button } from "@/components/ui/button"
+import { Dialog, DialogClose, DialogContent, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
 import { Skeleton } from "@/components/ui/skeleton"
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select"
 import { noteOpenedFromBrowse, recallBrowseResults, rememberBrowseResults } from "@/components/listing/browse-memory"
 import { supabase } from "@/lib/supabase"
 import { useAuth } from "@/components/auth-provider"
-import { type Commitment } from "@/lib/mock-data"
-import { ALL, browseResultsKey, loadBrowsePage, readBrowseFilters, type BrowseResults, type ListingRow, type SortMode } from "@/lib/browse-listings"
-import { CREW_ROLES } from "@/lib/crew-roles"
+import {
+  ALL,
+  browseResultsKey,
+  loadBrowsePage,
+  loadCommitmentCounts,
+  loadFilteredCount,
+  readBrowseFilters,
+  type BrowseFilters,
+  type BrowseResults,
+  type CommitmentCounts,
+  type ListingRow,
+  type SortMode,
+} from "@/lib/browse-listings"
+import { activeFilterCount, groupListings, isOffSeason, postedLabel, relaxOptions, type RelaxOption } from "@/lib/browse-groups"
+import { capitalizeFirst } from "@/lib/event-format"
 import { BrowseListingRow } from "@/components/browse/listing-row"
+import { COMMITMENT_OPTIONS, FilterControls } from "@/components/browse/filter-controls"
 
 export type { ListingRow } from "@/lib/browse-listings"
 
-// Poszt-kulcs (lib/crew-roles) vagy a kapitány által beírt egyedi poszt.
-type ListingPost = string
+// Kevés hirdetésnél (legfeljebb ennyi, szűrő nélkül) a lista alatt elmondjuk, hogy hétről hétre jönnek az újak.
+const FEW_LISTINGS = 5
 
-const commitmentLabels: Record<Commitment, string> = {
-  "egy-verseny": "Egy alkalomra",
-  szezon: "Egész szezonra",
+// 380 px alatt (360-as telefon) rövidebb a kereső helykitöltője. A szerver a hosszabbat rajzolja, betöltés után vált.
+const NARROW_QUERY = "(max-width: 379px)"
+const narrowMedia = () => (typeof window.matchMedia === "function" ? window.matchMedia(NARROW_QUERY) : null)
+function subscribeNarrow(onChange: () => void) {
+  const media = narrowMedia()
+  media?.addEventListener("change", onChange)
+  return () => media?.removeEventListener("change", onChange)
+}
+function useNarrowPhone() {
+  return useSyncExternalStore(subscribeNarrow, () => narrowMedia()?.matches ?? false, () => false)
 }
 
-const commitmentFilterLabels: Record<string, string> = {
-  [ALL]: "Összes",
-  "egy-verseny": commitmentLabels["egy-verseny"],
-  szezon: commitmentLabels.szezon,
-}
-
-const sortLabels: Record<SortMode, string> = {
-  soon: "Legközelebbi esemény",
-  newest: "Legújabb hirdetés",
+// A darabszámok (csíkok, szűrőlazítás) a Mire szól? szűrőtől és a látogatótól függetlenek.
+function countsKey(filters: BrowseFilters) {
+  return JSON.stringify([filters.posts, filters.level, filters.search.trim()])
 }
 
 // initial: a szerver által betöltött első lap a vendég szemével (key: browseResultsKey). Így az oldal JavaScript nélkül
@@ -48,46 +57,22 @@ export function BrowseBoats({ initial }: { initial?: { key: string; results: Bro
   const pathname = usePathname()
 
   const [initialFilters] = useState(() => readBrowseFilters(searchParams))
-  const [commitment, setCommitmentState] = useState<string>(initialFilters.commitment)
-  const [posts, setPostsState] = useState<ListingPost[]>(initialFilters.posts)
-  const [level, setLevelState] = useState<string>(initialFilters.level)
-  const [sort, setSortState] = useState<SortMode>(initialFilters.sort)
-  const sortRef = useRef<SortMode>(sort)
+  const [commitment, setCommitment] = useState<string>(initialFilters.commitment)
+  const [posts, setPosts] = useState<string[]>(initialFilters.posts)
+  const [level, setLevel] = useState<string>(initialFilters.level)
+  const [sort, setSort] = useState<SortMode>(initialFilters.sort)
   const [searchInput, setSearchInput] = useState<string>(initialFilters.search)
   const [search, setSearch] = useState<string>(initialFilters.search)
+  const [sheetOpen, setSheetOpen] = useState(false)
+  const narrowPhone = useNarrowPhone()
 
-  function setCommitment(v: string) {
-    setCommitmentState(v)
-    updateUrl({ commitment: v, posts, level, q: search })
-  }
-
-  function togglePost(v: ListingPost) {
-    const nextPosts = posts.includes(v)
-      ? posts.filter((item) => item !== v)
-      : [...posts, v]
-
-    setPostsState(nextPosts)
-    updateUrl({ commitment, posts: nextPosts, level, q: search })
-  }
-
-  function setLevel(v: string) {
-    setLevelState(v)
-    updateUrl({ commitment, posts, level: v, q: search })
-  }
-
-  function setSort(v: SortMode) {
-    sortRef.current = v
-    setSortState(v)
-    updateUrl({ commitment, posts, level, q: search })
-  }
-
-  function updateUrl(filters: { commitment: string; posts: ListingPost[]; level: string; q: string }) {
+  function updateUrl(next: BrowseFilters) {
     const params = new URLSearchParams()
-    if (filters.commitment !== ALL) params.set("commitment", filters.commitment)
-    if (filters.posts.length > 0) params.set("post", filters.posts.join(","))
-    if (filters.level !== ALL) params.set("level", filters.level)
-    if (filters.q.trim()) params.set("q", filters.q.trim())
-    if (sortRef.current !== "soon") params.set("sort", sortRef.current)
+    if (next.commitment !== ALL) params.set("commitment", next.commitment)
+    if (next.posts.length > 0) params.set("post", next.posts.join(","))
+    if (next.level !== ALL) params.set("level", next.level)
+    if (next.search.trim()) params.set("q", next.search.trim())
+    if (next.sort !== "soon") params.set("sort", next.sort)
 
     const qs = params.toString()
     // Csak a címsor változik: a szerver az első lapot rajzolja, a szűrés eredményét a böngésző tölti be, így nem kell
@@ -95,10 +80,30 @@ export function BrowseBoats({ initial }: { initial?: { key: string; results: Bro
     window.history.replaceState(window.history.state, "", qs ? `${pathname}?${qs}` : pathname)
   }
 
+  const filters: BrowseFilters = { commitment, posts, level, search, sort }
+
+  function applyFilters(patch: Partial<BrowseFilters>) {
+    const next = { ...filters, ...patch }
+    setCommitment(next.commitment)
+    setPosts(next.posts)
+    setLevel(next.level)
+    setSort(next.sort)
+    if (patch.search !== undefined) {
+      setSearchInput(patch.search)
+      setSearch(patch.search)
+    }
+    updateUrl(next)
+  }
+
+  function togglePost(value: string) {
+    applyFilters({ posts: posts.includes(value) ? posts.filter((item) => item !== value) : [...posts, value] })
+  }
+
   useEffect(() => {
+    if (searchInput === search) return
     const timeoutId = window.setTimeout(() => {
       setSearch(searchInput)
-      updateUrl({ commitment, posts, level, q: searchInput })
+      updateUrl({ commitment, posts, level, search: searchInput, sort })
     }, 300)
 
     return () => window.clearTimeout(timeoutId)
@@ -108,14 +113,14 @@ export function BrowseBoats({ initial }: { initial?: { key: string; results: Bro
   const { status: authStatus, user } = useAuth()
   const userId = user?.id ?? null
   // Egy hirdetés oldaláról visszalépve a korábbi találatok rögtön megjelennek, így a görgetés is a helyén marad.
-  const filters = { commitment, posts, level, search, sort }
   const resultsKey = browseResultsKey(userId, filters)
   const [recalled] = useState(() => recallBrowseResults<BrowseResults>(resultsKey) ?? (initial?.key === resultsKey ? initial.results : null))
   const recalledKey = useRef(recalled ? resultsKey : null)
   // Bejelentkezés után ugyanazok a hirdetések jönnek a saját jelöléseikkel: addig a régiek maradnak, töltő-váz nélkül.
   const shownFilters = useRef(recalled ? browseResultsKey(null, filters) : null)
   const [listingsData, setListingsData] = useState<ListingRow[]>(recalled?.listings ?? [])
-  const [loadError, setLoadError] = useState<string | null>(null)
+  // append: a további lapok betöltése akadt el, a már látható hirdetések maradnak.
+  const [loadError, setLoadError] = useState<{ message: string; append: boolean } | null>(null)
   const [loadingAds, setLoadingAds] = useState(recalled === null)
   const [hasMore, setHasMore] = useState(recalled?.hasMore ?? true)
   const [loadingMore, setLoadingMore] = useState(false)
@@ -132,9 +137,12 @@ export function BrowseBoats({ initial }: { initial?: { key: string; results: Bro
       setLoadError(null)
 
       const current = { commitment, posts, level, search, sort }
-      const page = await loadBrowsePage(supabase, current, pageIndex, userId)
+      const page = await loadBrowsePage(supabase, current, pageIndex, userId).catch((error: unknown) => {
+        console.error("Hirdetések betöltési hiba:", error)
+        return { ok: false as const, message: "A hirdetések betöltése nem sikerült." }
+      })
       if (!page.ok) {
-        setLoadError(page.message)
+        setLoadError({ message: page.message, append: options.append })
         setLoadingAds(false)
         setLoadingMore(false)
         return
@@ -171,168 +179,376 @@ export function BrowseBoats({ initial }: { initial?: { key: string; results: Bro
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [listingsData, totalCount, hasMore, nextPage, loadingAds, loadingMore, loadError])
 
-  const filterTriggerClass = "h-8 w-full sm:w-56"
+  // A három csík darabszáma a többi szűrő szerint; a szűrőváltás után 300 ms-mal, hogy gépelés közben ne kérdezzünk.
+  const currentCountsKey = countsKey(filters)
+  const [counts, setCounts] = useState<{ key: string; value: CommitmentCounts } | null>(null)
+  useEffect(() => {
+    let active = true
+    const requested = { commitment, posts, level, search, sort }
+    const timeoutId = window.setTimeout(() => {
+      // A darabszám csak kiegészítés: ha nem jön meg, a csíkok szám nélkül maradnak.
+      loadCommitmentCounts(supabase, requested)
+        .then((value) => {
+          if (active && value) setCounts({ key: countsKey(requested), value })
+        })
+        .catch((error) => console.error("A csíkok darabszáma nem töltődött be:", error))
+    }, 300)
+    return () => {
+      active = false
+      window.clearTimeout(timeoutId)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentCountsKey])
+  const commitmentCounts = counts?.key === currentCountsKey ? counts.value : null
+
   // A rendezés nem szűr: üres találatnál csak akkor kérjük a szűrők lazítását, ha valóban van beállított szűrő.
   const filtersActive = commitment !== ALL || posts.length > 0 || level !== ALL || search.trim() !== ""
+  const emptyWithFilters = !loadingAds && !loadError && listingsData.length === 0 && filtersActive
+
+  // Üres találatnál az első két elhagyható szűrő darabszáma; ami nem ad találatot, az nem kap gombot.
+  const relaxKey = browseResultsKey(null, filters)
+  const [relaxed, setRelaxed] = useState<{ key: string; options: (RelaxOption & { count: number })[] } | null>(null)
+  useEffect(() => {
+    if (!emptyWithFilters) return
+    let active = true
+    const requested = { commitment, posts, level, search, sort }
+    const options = relaxOptions(requested).slice(0, 2)
+    Promise.all(options.map((option) => loadFilteredCount(supabase, { ...requested, ...option.patch })))
+      .then((found) => {
+        if (!active) return
+        const withCounts = options.map((option, index) => ({ ...option, count: found[index] ?? 0 })).filter((option) => option.count > 0)
+        setRelaxed({ key: browseResultsKey(null, requested), options: withCounts })
+      })
+      // Darabszám nélkül csak a „Szűrők törlése” marad.
+      .catch((error) => console.error("A szűrőlazítás darabszáma nem töltődött be:", error))
+    return () => {
+      active = false
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [emptyWithFilters, relaxKey])
+  const relaxButtons = relaxed?.key === relaxKey ? relaxed.options : []
+
+  const groups = useMemo(() => groupListings(listingsData, { sort, hasMore }), [listingsData, sort, hasMore])
+  const shownTotal = totalCount ?? listingsData.length
+  const countText = loadingAds
+    ? "Hirdetések betöltése…"
+    : search.trim()
+      ? `Keresve: ${shownTotal} találat`
+      : filtersActive
+        ? `Szűrve: ${shownTotal} találat`
+        : `${shownTotal} hirdetés`
+  const filterCount = activeFilterCount(filters)
+  const remaining = totalCount !== null ? Math.max(totalCount - listingsData.length, 0) : null
+  const hasOwnListing = listingsData.some((listing) => listing.isOwnListing)
+  const few = !loadingAds && !loadError && !filtersActive && !hasMore && listingsData.length > 0 && listingsData.length <= FEW_LISTINGS
+  const offSeason = isOffSeason()
+  const postListingHref = userId ? "/kapitany-dashboard?hirdetes=uj" : "/?auth=register"
+  const showsFullError = loadError !== null && (!loadError.append || listingsData.length === 0)
+
+  const filterControls = {
+    commitment,
+    posts,
+    level,
+    sort,
+    counts: commitmentCounts,
+    onCommitment: (value: string) => applyFilters({ commitment: value }),
+    onTogglePost: togglePost,
+    onLevel: (value: string) => applyFilters({ level: value }),
+    onSort: (value: SortMode) => applyFilters({ sort: value }),
+  }
+
+  // Egy keresőmező a telefonos sávban, egy a gépes szűrőoszlopban; mindig csak az egyik látszik.
+  const searchField = (className: string, placeholder = "Hajó, típus, verseny…") => (
+    <label className={`flex h-11 min-w-0 items-center gap-2 rounded-xl border border-input bg-card px-3 text-muted-foreground transition-colors focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/50 ${className}`}>
+      <Search className="size-4.5 shrink-0" aria-hidden="true" />
+      <input
+        type="search"
+        value={searchInput}
+        onChange={(event) => setSearchInput(event.target.value)}
+        placeholder={placeholder}
+        aria-label="Keresés hajóra, típusra, versenyre, helyszínre"
+        className="h-full w-full min-w-0 bg-transparent text-base text-foreground outline-none placeholder:text-muted-foreground lg:text-[15px]"
+      />
+    </label>
+  )
+
+  const retry = () => {
+    if (loadError?.append && listingsData.length > 0) void loadAdsPage(nextPage, { append: true })
+    else void loadAdsPage(0, { append: false })
+  }
+
+  const errorBox = (
+    <div role="alert" className="flex flex-col gap-3 rounded-2xl border border-destructive/20 bg-destructive/5 p-4 text-destructive">
+      <div>
+        <p className="font-bold">A hirdetések betöltése nem sikerült</p>
+        <p className="mt-1 text-sm">Lehet, hogy gyenge a térerő. A szűrőid megmaradtak.</p>
+      </div>
+      <Button type="button" className="h-11 self-start bg-brand px-5 font-bold text-white hover:bg-brand/90" onClick={retry}>
+        Újra
+      </Button>
+    </div>
+  )
 
   return (
-    <section className="mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-16">
-      <div className="max-w-2xl">
-        <h1 className="text-balance text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
-          Szabad helyek a fedélzeten
-        </h1>
-        <p className="mt-3 text-pretty leading-relaxed text-muted-foreground">
-          Nézd meg, hol keresnek legénységet, szűrj posztra és tapasztalatra, és jelentkezz egy rövid üzenettel.
-        </p>
-      </div>
+    <section className="mx-auto w-full max-w-6xl pb-14 lg:grid lg:max-w-[1240px] lg:grid-cols-[280px_minmax(0,1fr)] lg:items-start lg:gap-8 lg:px-6 lg:pt-10 min-[112.5rem]:max-w-[1640px] min-[112.5rem]:grid-cols-[300px_minmax(0,1fr)]">
+      <aside aria-label="Szűrés" className="sticky top-[85px] hidden max-h-[calc(100dvh-101px)] flex-col gap-5 overflow-y-auto rounded-2xl border border-border bg-card p-5 lg:flex">
+        <h2 className="text-lg font-bold text-foreground">Szűrés</h2>
+        {searchField("")}
+        <FilterControls variant="aside" {...filterControls} />
+      </aside>
 
-      <div className="mt-8 flex flex-col gap-4 rounded-2xl border border-border bg-card p-4 sm:flex-row sm:flex-wrap sm:items-end">
-        <FilterField label="Keresés">
-          <input
-            type="search"
-            value={searchInput}
-            onChange={(event) => setSearchInput(event.target.value)}
-            placeholder="Hajónév, esemény vagy helyszín..."
-            className="h-8 w-full rounded-lg border border-input bg-transparent px-2.5 text-sm outline-none transition-colors placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 sm:w-56"
-            aria-label="Keresés hajónév, esemény vagy helyszín alapján"
-          />
-        </FilterField>
+      <div className="min-w-0">
+        <div className="px-4 pt-5 sm:px-6 lg:px-0 lg:pt-0">
+          <h1 className="text-2xl font-bold tracking-tight text-foreground lg:text-[32px]">
+            Szabad helyek<span className="hidden lg:inline"> a fedélzeten</span>
+          </h1>
+          <p className="mt-0.5 text-sm text-muted-foreground lg:mt-1 lg:text-[15px]" aria-live="polite">
+            {countText}
+          </p>
+        </div>
 
-        <FilterField label="Mire szól?">
-          <Select value={commitment} onValueChange={(v) => setCommitment(v as string)}>
-            <SelectTrigger className={filterTriggerClass}>
-              <SelectValue>{(v: string) => commitmentFilterLabels[v] ?? "Összes"}</SelectValue>
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value={ALL}>Összes</SelectItem>
-              <SelectItem value="egy-verseny">{commitmentLabels["egy-verseny"]}</SelectItem>
-              <SelectItem value="szezon">{commitmentLabels.szezon}</SelectItem>
-            </SelectContent>
-          </Select>
-        </FilterField>
-
-        <FilterField label="Tapasztalat">
-          <label className="flex h-8 cursor-pointer items-center gap-2 text-sm font-medium text-foreground">
-            <input
-              type="checkbox"
-              checked={level === "kezdo"}
-              onChange={(event) => setLevel(event.target.checked ? "kezdo" : ALL)}
-              className="h-4 w-4 rounded border-border accent-accent"
-            />
-            Csak kezdőbarát
-          </label>
-        </FilterField>
-
-        <FilterField label="Rendezés">
-          <Select value={sort} onValueChange={(v) => setSort(v as SortMode)}>
-            <SelectTrigger className={filterTriggerClass}>
-              <SelectValue>{(v: string) => sortLabels[v as SortMode] ?? sortLabels.soon}</SelectValue>
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="soon">{sortLabels.soon}</SelectItem>
-              <SelectItem value="newest">{sortLabels.newest}</SelectItem>
-            </SelectContent>
-          </Select>
-        </FilterField>
-
-        <p className="text-sm text-muted-foreground sm:ml-auto sm:pb-2.5">
-          {loadingAds
-            ? "…"
-            : totalCount !== null && totalCount > listingsData.length
-              ? `${totalCount} szabad hely (${listingsData.length} betöltve)`
-              : `${listingsData.length} szabad hely`}
-        </p>
-
-        <div className="flex flex-col gap-2 sm:basis-full">
-          <span className="text-xs font-medium uppercase tracking-wider text-muted-foreground">Mit vállalnál?</span>
-          <div className="flex flex-wrap gap-2" role="group" aria-label="Mit vállalnál?">
-            {CREW_ROLES.map((role) => {
-              const selected = posts.includes(role.value)
-              return (
+        {/* Telefonon a kereső és a Szűrők gomb görgetéskor a fejléc alatt marad. A fejléc (site-navbar) 640 px alatt
+            kétsoros: 60 px + a menüsor 44 px + két vonal; fölötte egysoros: 68 px + vonal. */}
+        <div className="sticky top-[106px] z-30 flex gap-2 bg-background px-4 py-2.5 sm:top-[69px] sm:px-6 lg:hidden">
+          {searchField("flex-1", narrowPhone ? "Hajó, verseny, hely" : undefined)}
+          <Dialog open={sheetOpen} onOpenChange={setSheetOpen}>
+            <DialogTrigger
+              render={
                 <button
-                  key={role.value}
                   type="button"
-                  onClick={() => togglePost(role.value)}
-                  aria-pressed={selected}
-                  title={role.term}
-                  className={`inline-flex h-10 items-center rounded-full border px-4 text-sm font-medium transition-colors ${
-                    selected
-                      ? "border-brand bg-brand text-white"
-                      : "border-border bg-background text-foreground hover:border-brand/50"
+                  className={`inline-flex h-11 shrink-0 items-center gap-1.5 rounded-xl border px-3.5 font-semibold transition-colors ${
+                    filterCount > 0 ? "border-brand-ink bg-brand-soft text-brand-ink" : "border-border bg-card text-foreground"
                   }`}
+                />
+              }
+            >
+              <SlidersHorizontal className="size-4.5" aria-hidden="true" />
+              {filterCount > 0 ? `Szűrők · ${filterCount}` : "Szűrők"}
+            </DialogTrigger>
+            <DialogContent sheet showCloseButton={false} className="flex max-h-[calc(100dvh-1.5rem)] flex-col gap-0 overflow-hidden p-0 sm:max-w-md">
+              <div className="mx-auto mt-2 h-1.5 w-10 shrink-0 rounded-full bg-border sm:hidden" aria-hidden="true" />
+              <div className="flex shrink-0 items-center justify-between px-4 pt-2 pb-1">
+                <DialogTitle className="text-xl font-bold">Szűrés</DialogTitle>
+                <DialogClose
+                  render={
+                    <button type="button" aria-label="Bezárás" className="inline-flex size-11 items-center justify-center rounded-xl bg-secondary text-foreground" />
+                  }
                 >
-                  {role.shortLabel}
-                </button>
-              )
-            })}
-          </div>
+                  <XIcon className="size-5" aria-hidden="true" />
+                </DialogClose>
+              </div>
+              <div className="flex min-h-0 flex-col gap-5 overflow-y-auto overscroll-contain px-4 pt-2 pb-4">
+                <FilterControls variant="sheet" {...filterControls} />
+              </div>
+              <div className="grid shrink-0 grid-cols-[auto_minmax(0,1fr)] gap-3 border-t border-border px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="h-12 px-5 text-[15px] font-semibold"
+                  onClick={() => applyFilters({ commitment: ALL, posts: [], level: ALL, sort: "soon" })}
+                >
+                  Törlés
+                </Button>
+                <DialogClose render={<Button type="button" className="h-12 bg-brand text-[15px] font-bold text-white hover:bg-brand/90" />}>
+                  {loadingAds ? (
+                    "Hirdetések mutatása"
+                  ) : (
+                    <span>
+                      {shownTotal} hirdetés<span className="max-[379px]:hidden"> mutatása</span>
+                    </span>
+                  )}
+                </DialogClose>
+              </div>
+            </DialogContent>
+          </Dialog>
         </div>
-      </div>
 
-      {loadError ? (
-        <div className="mt-6 rounded-2xl border border-destructive/20 bg-destructive/5 px-4 py-3 text-sm text-destructive">
-          {loadError}
+        {/* A csíkok vízszintesen görgethetők, ha nem férnek ki. */}
+        <div role="group" aria-label="Mire szól?" className="flex gap-2 overflow-x-auto px-4 pt-1 pb-3 sm:px-6 lg:hidden">
+          {COMMITMENT_OPTIONS.map((option) => {
+            const selected = commitment === option.value
+            const count = commitmentCounts?.[option.countKey]
+            return (
+              <button
+                key={option.value}
+                type="button"
+                aria-pressed={selected}
+                onClick={() => applyFilters({ commitment: option.value })}
+                className={`inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-sm font-semibold transition-colors ${
+                  selected ? "border-brand bg-brand text-white" : "border-border bg-card text-foreground"
+                }`}
+              >
+                {option.label}
+                {count !== undefined ? <span className={selected ? "font-medium text-white" : "font-medium text-muted-foreground"}>{count}</span> : null}
+              </button>
+            )
+          })}
         </div>
-      ) : null}
 
-      {loadingAds ? (
-        <div className="mt-8 grid gap-4 lg:grid-cols-2 xl:grid-cols-3">
-          {[0, 1, 2, 3, 4, 5].map((i) => (
-            <div key={i} className="flex gap-3 rounded-2xl border border-border bg-card p-3">
-              <Skeleton className="size-[60px] shrink-0 rounded-xl min-[380px]:size-[72px]" />
-              <div className="flex flex-1 flex-col gap-2">
-                <Skeleton className="h-4 w-4/5" />
-                <Skeleton className="h-3.5 w-3/5" />
-                <Skeleton className="h-3.5 w-2/5" />
+        <div className="flex flex-col gap-5 px-4 pt-1 sm:px-6 lg:px-0 lg:pt-6">
+          {hasOwnListing ? (
+            <p className="rounded-xl bg-brand-soft px-4 py-3 text-sm text-brand-ink">
+              A saját hirdetéseidet a{" "}
+              <Link href="/kapitany-dashboard" className="font-bold underline-offset-4 hover:underline">
+                Hajóm
+              </Link>{" "}
+              oldalon szerkesztheted. Itt úgy látod őket, ahogy a matrózok.
+            </p>
+          ) : null}
+
+          {showsFullError ? (
+            errorBox
+          ) : loadingAds ? (
+            <div aria-busy="true">
+              <span className="sr-only">Hirdetések betöltése</span>
+              <Skeleton className="mb-2 h-3 w-28" />
+              <div className="divide-y divide-border overflow-hidden rounded-2xl border border-border bg-card lg:grid lg:gap-3 lg:divide-y-0 lg:overflow-visible lg:rounded-none lg:border-0 lg:bg-transparent xl:grid-cols-2 min-[112.5rem]:grid-cols-3">
+                {[0, 1, 2, 3, 4].map((i) => (
+                  <div key={i} className="flex gap-3 p-3 lg:rounded-2xl lg:border lg:border-border lg:bg-card">
+                    <Skeleton className="size-[60px] shrink-0 rounded-xl min-[380px]:size-[72px] lg:size-24" />
+                    <div className="flex flex-1 flex-col gap-2 pt-1">
+                      <Skeleton className="h-3.5 w-4/5" />
+                      <Skeleton className="h-3 w-3/5" />
+                      <Skeleton className="h-3 w-2/5" />
+                    </div>
+                  </div>
+                ))}
               </div>
             </div>
-          ))}
-        </div>
-      ) : listingsData.length > 0 ? (
-        <div className="mt-8 grid gap-4 lg:grid-cols-2 xl:grid-cols-3">
-          {listingsData.map((listing) => (
-            <BrowseListingRow key={listing.id} listing={listing} onOpen={noteOpenedFromBrowse} />
-          ))}
-        </div>
-      ) : (
-        <div className="mt-8 flex flex-col items-center justify-center rounded-2xl border border-dashed border-border bg-card px-6 py-16 text-center">
-          <Sailboat className="h-10 w-10 text-muted-foreground" aria-hidden="true" />
-          {filtersActive ? (
-            <>
-              <p className="mt-4 font-medium text-foreground">Nincs a szűrőknek megfelelő szabad hely</p>
-              <p className="mt-1 text-sm text-muted-foreground">Próbálj lazítani a szűrési feltételeken.</p>
-            </>
+          ) : listingsData.length > 0 ? (
+            groups.map((group) => (
+              <section key={group.key} aria-labelledby={`csoport-${group.key}`}>
+                <h2 id={`csoport-${group.key}`} className="mb-2 text-[13px] font-bold tracking-wide text-muted-foreground uppercase">
+                  {capitalizeFirst(group.label)}
+                  {group.count !== null ? ` · ${group.count}` : ""}
+                </h2>
+                <ul className="divide-y divide-border overflow-hidden rounded-2xl border border-border bg-card lg:grid lg:gap-3 lg:divide-y-0 lg:overflow-visible lg:rounded-none lg:border-0 lg:bg-transparent xl:grid-cols-2 min-[112.5rem]:grid-cols-3">
+                  {group.items.map((listing) => (
+                    <li key={listing.id}>
+                      <BrowseListingRow
+                        listing={listing}
+                        onOpen={noteOpenedFromBrowse}
+                        inList
+                        posted={sort === "newest" ? postedLabel(listing.createdAt) : null}
+                      />
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            ))
           ) : (
-            <>
-              <p className="mt-4 font-medium text-foreground">Most épp nincs meghirdetett szabad hely</p>
-              <p className="mt-1 text-sm text-muted-foreground">Amint egy kapitány szabad helyet hirdet, itt megtalálod.</p>
-            </>
+            <div className="flex flex-col items-center rounded-2xl border border-dashed border-border bg-card px-5 py-10 text-center">
+              <Sailboat className="size-10 text-muted-foreground" aria-hidden="true" />
+              {filtersActive ? (
+                <>
+                  <p className="mt-4 text-lg font-bold text-foreground">Nincs a szűrőknek megfelelő szabad hely</p>
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    {relaxButtons.length > 0 ? "Egy szűrő elhagyásával ennyi helyet találsz:" : "Próbálj lazítani a szűrési feltételeken."}
+                  </p>
+                  <div className="mt-5 flex w-full max-w-xs flex-col gap-2">
+                    {relaxButtons.map((option, index) => (
+                      <Button
+                        key={option.key}
+                        type="button"
+                        variant={index === 0 ? "default" : "outline"}
+                        className={`h-11 font-semibold ${index === 0 ? "bg-brand text-white hover:bg-brand/90" : ""}`}
+                        onClick={() => applyFilters(option.patch)}
+                      >
+                        {option.label}: {option.count} hely
+                      </Button>
+                    ))}
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      className="h-11 font-semibold text-brand-ink"
+                      onClick={() => applyFilters({ commitment: ALL, posts: [], level: ALL, search: "" })}
+                    >
+                      Szűrők törlése
+                    </Button>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <p className="mt-4 text-lg font-bold text-foreground">Most épp nincs meghirdetett szabad hely</p>
+                  <p className="mt-1 max-w-sm text-sm text-muted-foreground">
+                    {offSeason ? "A szezon áprilisban indul, hétről hétre jönnek az új helyek." : "Hétről hétre jönnek az új helyek."}
+                  </p>
+                  <CallToAction userId={userId} postListingHref={postListingHref} centered />
+                </>
+              )}
+            </div>
           )}
-        </div>
-      )}
 
-      {!loadingAds && hasMore ? (
-        <div className="mt-8 flex justify-center">
-          <Button
-            type="button"
-            variant="outline"
-            disabled={loadingMore}
-            onClick={() => void loadAdsPage(nextPage, { append: true })}
-          >
-            {loadingMore ? "Betöltés..." : "További hirdetések betöltése"}
-          </Button>
-        </div>
-      ) : null}
+          {loadError && !showsFullError ? errorBox : null}
 
+          {few ? (
+            <div className="flex flex-col gap-2 rounded-2xl border border-border bg-card p-4 lg:p-5">
+              {userId ? (
+                <>
+                  <p className="text-[17px] font-bold text-foreground">Hétről hétre jönnek az új helyek</p>
+                  <p className="text-sm text-muted-foreground">
+                    {offSeason ? "A szezon áprilisban indul. " : ""}Nézz vissza, vagy a kezdőlapon a szintedhez illő új helyeket is látod.
+                  </p>
+                  <Link
+                    href="/"
+                    className="mt-1 inline-flex h-11 items-center justify-center self-start rounded-xl border border-border px-4 font-semibold text-brand-ink hover:bg-muted"
+                  >
+                    Vissza a kezdőlapra
+                  </Link>
+                </>
+              ) : (
+                <>
+                  <p className="text-[17px] font-bold text-foreground">Most {listingsData.length} hirdetés van</p>
+                  <p className="text-sm text-muted-foreground">
+                    {offSeason ? "A szezon áprilisban indul, addig hétről hétre jönnek az új helyek. " : "Hétről hétre jönnek az új helyek. "}
+                    Regisztrálj, és egy koppintással jelentkezhetsz, ha megtaláltad a hajódat.
+                  </p>
+                  <CallToAction userId={userId} postListingHref={postListingHref} />
+                </>
+              )}
+            </div>
+          ) : null}
+
+          {!loadingAds && !showsFullError && hasMore && listingsData.length > 0 ? (
+            <div className="flex flex-col items-center gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                className="h-12 w-full bg-card font-bold sm:w-auto sm:px-8"
+                disabled={loadingMore}
+                onClick={() => void loadAdsPage(nextPage, { append: true })}
+              >
+                {loadingMore ? "Betöltés…" : remaining !== null ? `További hirdetések (még ${remaining})` : "További hirdetések"}
+              </Button>
+              {totalCount !== null ? (
+                <p className="text-[13px] text-muted-foreground">
+                  Betöltve: {listingsData.length} / {totalCount} hirdetés
+                </p>
+              ) : null}
+            </div>
+          ) : null}
+        </div>
+      </div>
     </section>
   )
 }
 
-function FilterField({ label, children }: { label: string; children: React.ReactNode }) {
+// Üres és kevés hirdetésnél: vendégnek regisztráció, és a kapitányoknak hirdetésfeladás.
+// centered: az üres lista közepén; különben a kevés hirdetés dobozában, balra igazítva.
+function CallToAction({ userId, postListingHref, centered = false }: { userId: string | null; postListingHref: string; centered?: boolean }) {
   return (
-    <div className="flex flex-col gap-1.5">
-      <span className="whitespace-nowrap text-xs font-medium uppercase tracking-wider text-muted-foreground">{label}</span>
-      {children}
+    <div className={`mt-3 flex w-full flex-col gap-2 sm:w-auto sm:flex-row ${centered ? "max-w-sm sm:max-w-none sm:justify-center" : "sm:self-start"}`}>
+      {userId ? null : (
+        <Link href="/?auth=register" className="inline-flex h-11 items-center justify-center rounded-xl bg-brand px-5 font-semibold text-white hover:bg-brand/90">
+          Regisztrálok
+        </Link>
+      )}
+      <Link
+        href={postListingHref}
+        className="inline-flex min-h-11 items-center justify-center rounded-xl border border-border px-4 py-2 text-center text-[15px] font-semibold text-brand-ink hover:bg-muted sm:whitespace-nowrap"
+      >
+        Kapitány vagy? Hirdess szabad helyet
+      </Link>
     </div>
   )
 }

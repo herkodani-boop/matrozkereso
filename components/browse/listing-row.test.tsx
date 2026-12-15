@@ -73,9 +73,20 @@ describe("BrowseListingRow", () => {
   })
 
   it("típus nélkül nincs lógó elválasztó", () => {
-    render(<BrowseListingRow listing={listing({ boatType: "", location: "" })} />)
+    render(<BrowseListingRow listing={listing({ boatType: "", harbor: "", location: "" })} />)
     expect(screen.getByText("máj. 8., szombat")).toBeInTheDocument()
     expect(screen.getByText("Szellő").parentElement?.textContent).toBe("Szellő")
+  })
+
+  it("létszám nélkül a posztok nagybetűvel kezdik a mondatot", () => {
+    const row = listing({ crewNeeded: null, roles: ["mast"] })
+    expect(listingSpokenLabel(row, null)).toContain(". Árbocnál. Kezdőbarát.")
+  })
+
+  it("a listában a feladás idejét és gépen a kikötőt is mutatja", () => {
+    render(<BrowseListingRow listing={listing()} inList posted="Tegnap" />)
+    expect(screen.getByText("Tegnap")).toBeInTheDocument()
+    expect(screen.getByText("· Balatonfüred", { exact: false, selector: "span.lg\\:inline" })).toBeInTheDocument()
   })
 
   it("a képernyőolvasó a vászon szerinti mondatot kapja", () => {

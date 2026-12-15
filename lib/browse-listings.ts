@@ -148,15 +148,28 @@ export async function loadCommitmentCounts(client: SupabaseClient, filters: Brow
   return { all: all.count ?? 0, "egy-verseny": single.count ?? 0, szezon: season.count ?? 0 }
 }
 
+// A találatok száma más szűrőkkel (az üres találatnál a szűrőlazító gombokhoz). Hibánál null.
+export async function loadFilteredCount(client: SupabaseClient, filters: BrowseFilters): Promise<number | null> {
+  const boatIds = await searchBoatIds(client, filters.search.trim())
+  const { count, error } = await filteredAds(client, filters, boatIds, "id", { head: true })
+  if (error) {
+    console.error("Darabszám lekérdezési hiba:", error)
+    return null
+  }
+  return count ?? 0
+}
+
 // userId: a bejelentkezett látogató, akinek a saját hirdetését és jelentkezéseit jelöljük; vendégnél null.
 export async function loadBrowsePage(client: SupabaseClient, filters: BrowseFilters, pageIndex: number, userId: string | null): Promise<BrowsePage> {
   const from = pageIndex * PAGE_SIZE
   const to = from + PAGE_SIZE - 1
 
   const query = filteredAds(client, filters, await searchBoatIds(client, filters.search.trim()), ADS_SELECT)
-  // A legközelebbi alkalom elöl; dátum nélkül és egyezésnél a legújabb hirdetés.
+  // Elöl az egész szezonra szóló hirdetések (a „szezon” betűrendben az „egy-verseny” után jön), utánuk a legközelebbi
+  // alkalom; dátum nélkül és egyezésnél a legújabb hirdetés. Így az „Egész szezonra” csoport a lapokon át is elöl marad
+  // (lib/browse-groups).
   const sorted = filters.sort === "soon"
-    ? query.order("start_date", { ascending: true, nullsFirst: false }).order("created_at", { ascending: false })
+    ? query.order("commitment", { ascending: false, nullsFirst: false }).order("start_date", { ascending: true, nullsFirst: false }).order("created_at", { ascending: false })
     : query.order("created_at", { ascending: false })
 
   const { data: adsData, count, error: adsError } = await sorted.range(from, to)

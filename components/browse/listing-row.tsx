@@ -5,6 +5,7 @@ import type { ListingRow } from "@/lib/browse-listings"
 import { CREW_ROLES, crewRoleLabel, normalizeCrewRole } from "@/lib/crew-roles"
 import { formatListingDays, listingPath } from "@/lib/listing"
 import type { Level } from "@/lib/mock-data"
+import { capitalizeFirst } from "@/lib/event-format"
 
 // Egy hirdetés a Szabad helyek listájában: kis kép, esemény, mikor és hol, hajó és típus, létszám és posztok, szint.
 // Az egész sor egy link a hirdetésre. preview: a hirdetésfeladás előnézete, ott a sor nem link, és nincs jelölés.
@@ -61,25 +62,26 @@ export function listingSpokenLabel(listing: ListingRow, mark: RowMark | null) {
   const first = [listing.event, days, listing.location].filter(Boolean).join(", ")
   const boat = [listing.boatName, listing.boatType].filter(Boolean).join(", ")
   const posts = listing.roles.map((role) => crewRoleLabel(role).toLocaleLowerCase("hu-HU")).join(", ")
-  const crew = listing.crewNeeded ? `${listing.crewNeeded} fő: ${posts}` : posts
+  // Létszám nélkül a posztok mondatot kezdenek: „Árbocnál.”
+  const crew = listing.crewNeeded ? `${listing.crewNeeded} fő: ${posts}` : capitalizeFirst(posts)
   return [first, boat, crew, LEVEL_LABELS[listing.level], mark ? MARKS[mark].label : null]
     .filter(Boolean)
     .map((part) => `${part}.`)
     .join(" ")
 }
 
-function RowBody({ listing, mark }: { listing: ListingRow; mark: RowMark | null }) {
+function RowBody({ listing, mark, posted }: { listing: ListingRow; mark: RowMark | null; posted?: string | null }) {
   const whenWhere = [listing.date, listing.location].filter(Boolean).join(" · ")
   return (
     <>
-      <span className="relative block size-[60px] shrink-0 overflow-hidden rounded-xl bg-brand-soft min-[380px]:size-[72px]">
+      <span className="relative block size-[60px] shrink-0 overflow-hidden rounded-xl bg-brand-soft min-[380px]:size-[72px] lg:size-24">
         {listing.image ? (
           <Image
             src={listing.image}
             alt=""
             fill
             loading="eager"
-            sizes="72px"
+            sizes="(min-width: 1024px) 96px, 72px"
             className="object-cover"
             style={{ objectPosition: `${listing.imageFocusX}% ${listing.imageFocusY}%` }}
           />
@@ -98,8 +100,10 @@ function RowBody({ listing, mark }: { listing: ListingRow; mark: RowMark | null 
         <span className="truncate text-sm text-card-foreground">
           <span className="font-semibold">{listing.boatName}</span>
           {listing.boatType ? ` · ${listing.boatType}` : ""}
+          {listing.harbor ? <span className="hidden lg:inline"> · {listing.harbor}</span> : null}
         </span>
         <span className="mt-1 flex flex-wrap gap-1.5">
+          {posted ? <span className="rounded-md bg-brand-soft px-2 py-0.5 text-[13px] text-brand-ink">{posted}</span> : null}
           <span className="rounded-md bg-secondary px-2 py-0.5 text-[13px] text-secondary-foreground">{crewSummary(listing.roles, listing.crewNeeded)}</span>
           <span className={`rounded-md px-2 py-0.5 text-[13px] font-semibold ${LEVEL_CLASSES[listing.level]}`}>{LEVEL_LABELS[listing.level]}</span>
         </span>
@@ -109,8 +113,9 @@ function RowBody({ listing, mark }: { listing: ListingRow; mark: RowMark | null 
 }
 
 // onOpen: a Szabad helyek listája jegyzi meg vele, hogy innen nyílt a hirdetés, így annak oldaláról ugyanide lehet
-// visszalépni.
-export function BrowseListingRow({ listing, onOpen, preview = false }: { listing: ListingRow; onOpen?: (path: string) => void; preview?: boolean }) {
+// visszalépni. inList: a Szabad helyek csoportjában telefonon a sorok egy közös kártyában, vonallal elválasztva állnak,
+// gépen külön kártyák. posted: a feladás ideje („Ma”, „Tegnap”) a „Legújabb” rendezésnél.
+export function BrowseListingRow({ listing, onOpen, preview = false, inList = false, posted = null }: { listing: ListingRow; onOpen?: (path: string) => void; preview?: boolean; inList?: boolean; posted?: string | null }) {
   const frame = "flex gap-3 rounded-2xl p-3"
   if (preview) {
     return (
@@ -122,15 +127,17 @@ export function BrowseListingRow({ listing, onOpen, preview = false }: { listing
   const mark = listingMark(listing)
   const path = listingPath({ id: listing.id, title: listing.event })
   return (
-    <article className={`rounded-2xl border border-border bg-card transition-colors hover:border-brand/40 ${mark === "rejected" ? "opacity-75" : ""}`}>
+    <article
+      className={`transition-colors ${inList ? "lg:rounded-2xl lg:border lg:border-border lg:bg-card lg:hover:border-brand/40" : "rounded-2xl border border-border bg-card hover:border-brand/40"} ${mark === "rejected" ? "opacity-75" : ""}`}
+    >
       <Link
         href={path}
         prefetch={false}
         onClick={onOpen ? () => onOpen(path) : undefined}
         aria-label={listingSpokenLabel(listing, mark)}
-        className={`${frame} outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-ink`}
+        className={`${frame} outline-none focus-visible:outline-2 focus-visible:outline-brand-ink ${inList ? "-outline-offset-2 lg:outline-offset-2" : "focus-visible:outline-offset-2"}`}
       >
-        <RowBody listing={listing} mark={mark} />
+        <RowBody listing={listing} mark={mark} posted={posted} />
       </Link>
     </article>
   )

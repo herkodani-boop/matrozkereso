@@ -36,6 +36,14 @@ function parseDay(value: string | null) {
   return { key: match[0], year: Number(match[1]), month, day: Number(match[3]) }
 }
 
+// Egy nap röviden, hét napja nélkül: "dec. 2.", más évben "2025. dec. 2.". A feladás ideje a Szabad helyeken.
+export function formatShortDay(dateKey: string, now = new Date()) {
+  const day = parseDay(dateKey)
+  if (!day) return ""
+  const thisYear = Number(budapestDateKey(now).slice(0, 4))
+  return `${day.year === thisYear ? "" : `${day.year}. `}${MONTHS[day.month - 1]} ${day.day}.`
+}
+
 // A hirdetés időpontja olvasható formában a valódi dátumokból; a Szabad helyek lista és a kezdőlap ajánlója is ezt
 // használja. Rövid hónapnév, az idei (budapesti) évet elhagyjuk: "máj. 8., szombat", "máj. 20–23.",
 // "máj. 30. – jún. 2."; más évben "2028. jan. 15.". Dátum nélkül a kapitány által beírt szöveg marad. A dátumok
