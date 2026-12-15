@@ -368,7 +368,7 @@ export function BrowseBoats({ initial }: { initial?: { key: string; results: Bro
               <SlidersHorizontal className="size-4.5" aria-hidden="true" />
               {filterCount > 0 ? `Szűrők · ${filterCount}` : "Szűrők"}
             </DialogTrigger>
-            <DialogContent sheet showCloseButton={false} className="flex max-h-[calc(100dvh-1.5rem)] flex-col gap-0 overflow-hidden p-0 sm:max-w-md">
+            <DialogContent sheet showCloseButton={false} aria-modal="true" className="flex max-h-[calc(100dvh-1.5rem)] flex-col gap-0 overflow-hidden p-0 sm:max-w-md">
               <div className="mx-auto mt-2 h-1.5 w-10 shrink-0 rounded-full bg-border sm:hidden" aria-hidden="true" />
               <div className="flex shrink-0 items-center justify-between px-4 pt-2 pb-1">
                 <DialogTitle className="text-xl font-bold">Szűrés</DialogTitle>
