@@ -55,7 +55,8 @@ create table if not exists public.ads (
   deletion_reason text,
   crew_needed integer,
   facts_changed_at timestamp with time zone,
-  cancelled_at timestamp with time zone
+  cancelled_at timestamp with time zone,
+  place_key text
 );
 
 create table if not exists public.app_errors (
@@ -106,7 +107,8 @@ create table if not exists public.boat_events (
   updated_at timestamp with time zone default now() not null,
   is_deleted boolean default false not null,
   deleted_at timestamp with time zone,
-  meeting_time time(0) without time zone
+  meeting_time time(0) without time zone,
+  place_key text
 );
 
 create table if not exists public.boat_invite_links (
@@ -167,7 +169,8 @@ create table if not exists public.boats (
   created_at timestamp with time zone default now(),
   original_image_url text,
   is_deleted boolean default false not null,
-  deleted_at timestamp with time zone
+  deleted_at timestamp with time zone,
+  place_key text
 );
 
 create table if not exists public.crew_notices (
@@ -1395,6 +1398,18 @@ BEGIN
 END;
 $function$;
 
+CREATE OR REPLACE FUNCTION public.normalize_place_text(value text)
+ RETURNS text
+ LANGUAGE sql
+ IMMUTABLE
+ SET search_path TO 'public'
+AS $function$
+  SELECT btrim(regexp_replace(
+    lower(translate(coalesce(value, ''), 'áéíóöőúüűÁÉÍÓÖŐÚÜŰ', 'aeiooouuuaeiooouuu')),
+    '[^a-z0-9]+', ' ', 'g'
+  ))
+$function$;
+
 CREATE OR REPLACE FUNCTION public.notify_event_cancelled()
  RETURNS trigger
  LANGUAGE plpgsql
@@ -1497,6 +1512,114 @@ AS $function$
     WHERE event.id = p_event_id
       AND public.owns_boat(event.boat_id)
   );
+$function$;
+
+CREATE OR REPLACE FUNCTION public.place_key_for(value text)
+ RETURNS text
+ LANGUAGE sql
+ IMMUTABLE
+ SET search_path TO 'public'
+AS $function$
+  SELECT a.place_key
+  FROM (VALUES
+      ('balatonvonyarcvashegy', 'vonyarcvashegy'),
+      ('balatonabrahamhegy', 'abrahamhegy'),
+      ('badacsonytordemic', 'badacsony'),
+      ('balatongyenesdias', 'gyenesdias'),
+      ('balatonmariafurdo', 'balatonmariafurdo'),
+      ('furedi yacht club', 'balatonfured'),
+      ('balatonakarattya', 'balatonakarattya'),
+      ('balatonbadacsony', 'badacsony'),
+      ('balatonkeszthely', 'keszthely'),
+      ('balatonszigliget', 'szigliget'),
+      ('balatonfoldvari', 'balatonfoldvar'),
+      ('balatonorvenyes', 'orvenyes'),
+      ('balatonpaloznak', 'paloznak'),
+      ('balatonrevfulop', 'revfulop'),
+      ('badacsonytomaj', 'badacsony'),
+      ('balatonalsoors', 'alsoors'),
+      ('balatonederics', 'balatonederics'),
+      ('balatonfenyves', 'balatonfenyves'),
+      ('balatonfoldvar', 'balatonfoldvar'),
+      ('balatonszantod', 'szantod'),
+      ('balatonszarszo', 'balatonszarszo'),
+      ('balatonszepezd', 'balatonszepezd'),
+      ('balatonvilagos', 'balatonvilagos'),
+      ('balatonzamardi', 'zamardi'),
+      ('vonyarcvashegy', 'vonyarcvashegy'),
+      ('balatonalmadi', 'balatonalmadi'),
+      ('balatonaszofo', 'aszofo'),
+      ('balatonbereny', 'balatonbereny'),
+      ('balatonboglar', 'balatonboglar'),
+      ('balatoncsopak', 'csopak'),
+      ('balatonfonyod', 'fonyod'),
+      ('balatonfuredi', 'balatonfured'),
+      ('balatongyorok', 'balatongyorok'),
+      ('balatonkenese', 'balatonkenese'),
+      ('balatonsiofok', 'siofok'),
+      ('balatonszemes', 'balatonszemes'),
+      ('balatontihany', 'tihany'),
+      ('balatonudvari', 'balatonudvari'),
+      ('balatonakali', 'balatonakali'),
+      ('balatonfured', 'balatonfured'),
+      ('balatonfuzfo', 'balatonfuzfo'),
+      ('balatonlelle', 'balatonlelle'),
+      ('balatonlovas', 'lovas'),
+      ('balatonoszod', 'balatonoszod'),
+      ('balatonzanka', 'zanka'),
+      ('szabadifurdo', 'siofok'),
+      ('abrahamhegy', 'abrahamhegy'),
+      ('deli kikoto', 'balatonfured'),
+      ('fenekpuszta', 'keszthely'),
+      ('abadszalok', 'abadszalok'),
+      ('fertorakos', 'fertorakos'),
+      ('gyenesdias', 'gyenesdias'),
+      ('mariafurdo', 'balatonmariafurdo'),
+      ('szantodrev', 'szantod'),
+      ('tiszafured', 'tiszafured'),
+      ('akarattya', 'balatonakarattya'),
+      ('badacsony', 'badacsony'),
+      ('keszthely', 'keszthely'),
+      ('spartacus', 'balatonfoldvar'),
+      ('szigliget', 'szigliget'),
+      ('tihanyrev', 'tihany'),
+      ('bdacsony', 'badacsony'),
+      ('budapest', 'budapest'),
+      ('orvenyes', 'orvenyes'),
+      ('paloznak', 'paloznak'),
+      ('poroszlo', 'poroszlo'),
+      ('revfulop', 'revfulop'),
+      ('alsoors', 'alsoors'),
+      ('foldvar', 'balatonfoldvar'),
+      ('gardony', 'gardony'),
+      ('siofoki', 'siofok'),
+      ('szantod', 'szantod'),
+      ('szarszo', 'balatonszarszo'),
+      ('szepezd', 'balatonszepezd'),
+      ('tihanyi', 'tihany'),
+      ('velence', 'velence'),
+      ('zamardi', 'zamardi'),
+      ('almadi', 'balatonalmadi'),
+      ('aszofo', 'aszofo'),
+      ('boglar', 'balatonboglar'),
+      ('csopak', 'csopak'),
+      ('fonyod', 'fonyod'),
+      ('kenese', 'balatonkenese'),
+      ('siofok', 'siofok'),
+      ('szemes', 'balatonszemes'),
+      ('tihany', 'tihany'),
+      ('agard', 'agard'),
+      ('fured', 'balatonfured'),
+      ('fuzfo', 'balatonfuzfo'),
+      ('lelle', 'balatonlelle'),
+      ('lovas', 'lovas'),
+      ('oszod', 'balatonoszod'),
+      ('zanka', 'zanka'),
+      ('byc', 'balatonfured')
+  ) AS a(alias, place_key)
+  WHERE ' ' || public.normalize_place_text(value) || ' ' LIKE '% ' || a.alias || ' %'
+  ORDER BY length(a.alias) DESC, a.alias COLLATE "C"
+  LIMIT 1
 $function$;
 
 CREATE OR REPLACE FUNCTION public.prevent_ad_reactivation_by_user()
@@ -1763,6 +1886,21 @@ BEGIN
 END;
 $function$;
 
+CREATE OR REPLACE FUNCTION public.set_place_key()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO 'public'
+AS $function$
+BEGIN
+  IF TG_TABLE_NAME = 'boats' THEN
+    NEW.place_key := public.place_key_for(NEW.harbor);
+  ELSE
+    NEW.place_key := public.place_key_for(NEW.location);
+  END IF;
+  RETURN NEW;
+END;
+$function$;
+
 CREATE OR REPLACE FUNCTION public.set_updated_at()
  RETURNS trigger
  LANGUAGE plpgsql
@@ -2021,6 +2159,8 @@ CREATE TRIGGER set_admin_user_email_snapshot BEFORE INSERT OR UPDATE OF user_id 
 
 CREATE TRIGGER ads_mark_facts_changed BEFORE UPDATE ON ads FOR EACH ROW EXECUTE FUNCTION mark_listing_facts_changed();
 
+CREATE TRIGGER ads_set_place_key BEFORE INSERT OR UPDATE ON ads FOR EACH ROW EXECUTE FUNCTION set_place_key();
+
 CREATE TRIGGER prevent_ad_reactivation_by_user BEFORE UPDATE OF is_active ON ads FOR EACH ROW EXECUTE FUNCTION prevent_ad_reactivation_by_user();
 
 CREATE TRIGGER prevent_soft_delete_by_user BEFORE UPDATE OF is_deleted, deleted_at, deletion_reason ON ads FOR EACH ROW EXECUTE FUNCTION prevent_soft_delete_by_user();
@@ -2049,6 +2189,8 @@ CREATE TRIGGER boat_events_log_saved AFTER INSERT OR UPDATE ON boat_events FOR E
 
 CREATE TRIGGER boat_events_notify_cancelled BEFORE DELETE ON boat_events FOR EACH ROW EXECUTE FUNCTION notify_event_cancelled();
 
+CREATE TRIGGER boat_events_set_place_key BEFORE INSERT OR UPDATE ON boat_events FOR EACH ROW EXECUTE FUNCTION set_place_key();
+
 CREATE TRIGGER boat_events_set_updated_at BEFORE UPDATE ON boat_events FOR EACH ROW EXECUTE FUNCTION set_updated_at();
 
 CREATE TRIGGER boat_events_sync_listings AFTER UPDATE OF title, start_date, end_date, location ON boat_events FOR EACH ROW WHEN (old.title IS DISTINCT FROM new.title OR old.start_date IS DISTINCT FROM new.start_date OR old.end_date IS DISTINCT FROM new.end_date OR old.location IS DISTINCT FROM new.location) EXECUTE FUNCTION sync_event_listings();
@@ -2056,6 +2198,8 @@ CREATE TRIGGER boat_events_sync_listings AFTER UPDATE OF title, start_date, end_
 CREATE TRIGGER prevent_soft_delete_by_user BEFORE UPDATE OF is_deleted, deleted_at ON boat_events FOR EACH ROW EXECUTE FUNCTION prevent_soft_delete_by_user();
 
 CREATE TRIGGER boat_team_members_handle_removed AFTER UPDATE OF status ON boat_team_members FOR EACH ROW WHEN (old.status = 'active'::text AND new.status = 'removed'::text AND new.user_id IS NOT NULL) EXECUTE FUNCTION handle_team_member_removed();
+
+CREATE TRIGGER boats_set_place_key BEFORE INSERT OR UPDATE ON boats FOR EACH ROW EXECUTE FUNCTION set_place_key();
 
 CREATE TRIGGER prevent_soft_delete_by_user BEFORE UPDATE OF is_deleted, deleted_at ON boats FOR EACH ROW EXECUTE FUNCTION prevent_soft_delete_by_user();
 

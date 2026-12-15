@@ -7,6 +7,7 @@ import { ImagePlus } from "lucide-react"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { PlaceInput } from "@/components/place-input"
 import { Label } from "@/components/ui/label"
 import type { Boat } from "./types"
 import { crewTypeOptions } from "./format-utils"
@@ -454,18 +455,17 @@ export function BoatRegistrationModal({
 
               <div className="flex flex-col gap-1.5">
                 <Label htmlFor="boat-harbor">Bázis kikötő</Label>
-                <Input
+                <PlaceInput
                   id="boat-harbor"
                   value={harbor}
-                  onChange={(e) => {
-                    setHarbor(e.target.value)
+                  onValueChange={(next) => {
+                    setHarbor(next)
                     if (errors.harbor) {
                       setErrors((prev) => ({ ...prev, harbor: undefined }))
                     }
                   }}
                   placeholder="Pl. Balatonfüred"
-                  className="h-11"
-                  aria-invalid={!!errors.harbor}
+                  invalid={!!errors.harbor}
                 />
                 {errors.harbor ? (
                   <p className="text-sm text-destructive" role="alert">

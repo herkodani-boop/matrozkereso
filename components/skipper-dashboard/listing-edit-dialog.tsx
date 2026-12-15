@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button"
 import { DatePicker } from "@/components/ui/date-picker"
 import { Dialog, DialogContent, DialogDescription } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
+import { PlaceInput } from "@/components/place-input"
 import { budapestDateKey, capitalizeFirst, weekdayRange } from "@/lib/event-format"
 import { checkListingForm, MAX_NOTE_LENGTH, MIN_CREW_NEEDED, type ListingForm, type ListingFormErrors } from "@/lib/listing"
 
@@ -119,7 +120,7 @@ export function ListingEditDialog({
                   <Input id="edit-listing-title" value={form.title} maxLength={120} onChange={(event) => change({ title: event.target.value })} className="h-11" aria-invalid={Boolean(errors.title)} />
                 </Field>
                 <Field id="edit-listing-location" label="Helyszín" error={errors.location}>
-                  <Input id="edit-listing-location" value={form.location} maxLength={120} onChange={(event) => change({ location: event.target.value })} className="h-11" aria-invalid={Boolean(errors.location)} />
+                  <PlaceInput id="edit-listing-location" value={form.location} maxLength={120} onValueChange={(location) => change({ location })} invalid={Boolean(errors.location)} />
                 </Field>
                 <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
                   <Field id="edit-listing-start" label={season ? "Szezon kezdete" : "Kezdete"} error={errors.startDate}>

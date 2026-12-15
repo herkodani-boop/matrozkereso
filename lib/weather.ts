@@ -98,7 +98,7 @@ export function locationCandidates(location: string) {
   const trimmed = location.trim()
   if (!trimmed) return []
   const parts = trimmed.split(/[,;/]/).map((part) => part.trim()).filter(Boolean)
-  const cleaned = parts.map((part) => part.replace(PLACE_NOISE, " ").replace(/s+/g, " ").trim()).filter(Boolean)
+  const cleaned = parts.map((part) => part.replace(PLACE_NOISE, " ").replace(/\s+/g, " ").trim()).filter(Boolean)
   return Array.from(new Set([trimmed, ...parts, ...cleaned]))
 }
 

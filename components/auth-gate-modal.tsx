@@ -24,6 +24,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { DatePicker } from "@/components/ui/date-picker"
 import { BoatTypeInput } from "@/components/boat-type-input"
+import { PlaceInput } from "@/components/place-input"
 import { findProfanity, PROFANITY_ERROR } from "@/lib/profanity"
 import { requestModeration } from "@/lib/moderation-client"
 
@@ -1270,18 +1271,16 @@ export function AuthGateModal({
 
                 <div className="flex flex-col gap-1.5">
                   <Label htmlFor="boat-harbor">Bázis kikötő</Label>
-                  <Input
+                  <PlaceInput
                     id="boat-harbor"
-                    type="text"
                     required
                     placeholder="Pl. Balatonfüred"
                     value={boatHarbor}
-                    onChange={(e) => {
-                      setBoatHarbor(e.target.value)
+                    onValueChange={(next) => {
+                      setBoatHarbor(next)
                       clearAuthError("boatHarbor")
                     }}
-                    className="h-11"
-                    aria-invalid={!!authErrors.boatHarbor}
+                    invalid={!!authErrors.boatHarbor}
                   />
                   {authErrors.boatHarbor ? <p className="text-sm text-destructive" role="alert">{authErrors.boatHarbor}</p> : null}
                 </div>
@@ -1476,17 +1475,15 @@ export function AuthGateModal({
 
                     <div className="flex flex-col gap-1.5">
                       <Label htmlFor="listing-location">Helyszín</Label>
-                      <Input
+                      <PlaceInput
                         id="listing-location"
-                        type="text"
                         value={listingLocation}
-                        onChange={(e) => {
-                          setListingLocation(e.target.value)
+                        onValueChange={(next) => {
+                          setListingLocation(next)
                           if (listingErrors.location) setListingErrors((prev) => ({ ...prev, location: undefined }))
                         }}
                         placeholder="Pl. Balatonfüred"
-                        className="h-11"
-                        aria-invalid={!!listingErrors.location}
+                        invalid={!!listingErrors.location}
                       />
                       {listingErrors.location ? <p className="text-sm text-destructive" role="alert">{listingErrors.location}</p> : null}
                     </div>

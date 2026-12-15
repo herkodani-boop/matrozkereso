@@ -1,4 +1,5 @@
 // Az MVSZ (hunsail.hu) versenynaptárának feldolgozása eseményűrlap-kitöltéshez.
+import { canonicalPlaceName } from "@/lib/places"
 
 export type RaceCalendarEntry = {
   id: number
@@ -86,6 +87,20 @@ export function extractRaceEvents(html: string): RawRaceEvent[] {
   throw new Error("A versenynaptár adatai hiányosak.")
 }
 
+// A naptár helyneveit a helylista szabályos nevére javítja („Siofok” → „Siófok”, „Bdacsony” → „Badacsony”). Ami nem
+// egyszerűen egy település ismert alakja (kikötő, több hely, ismeretlen), változatlan marad.
+export function fixRaceLocation(location: string) {
+  return canonicalPlaceName(location) ?? location
+}
+
+// A korábban mentett példányokat is ugyanígy javítjuk, amikor kiszolgáljuk őket.
+export function fixRaceLocations<T extends { location: string }>(races: T[]): T[] {
+  return races.map((race) => {
+    const location = fixRaceLocation(race.location)
+    return location === race.location ? race : { ...race, location }
+  })
+}
+
 export function normalizeRaceEvents(events: RawRaceEvent[]): RaceCalendarEntry[] {
   const entries: RaceCalendarEntry[] = []
 
@@ -109,7 +124,7 @@ export function normalizeRaceEvents(events: RawRaceEvent[]): RaceCalendarEntry[]
       startDate,
       endDate: endDate < startDate ? startDate : endDate,
       oneDay: endDate <= startDate,
-      location: cleanText(event.location) ?? "",
+      location: fixRaceLocation(cleanText(event.location) ?? ""),
       category: typeof event.category === "number" ? CATEGORY_LABELS[event.category] ?? null : null,
       host: cleanText(event.eventMeta?.host),
       boatClasses,

@@ -134,7 +134,11 @@ with checks (sorrend, migracio, ellenorzes, megvan) as (
       and exists (select 1 from pg_proc where proname = 'sync_user_email_change' and prosrc like '%test_feedback%')),
     (46, 'legacy-columns-and-timestamps-migration.sql', 'ads.created_at és applications.created_at timestamptz, az éles régi users/applications oszlopok nélkül',
       (select count(*) from information_schema.columns where table_schema = 'public' and table_name in ('ads', 'applications') and column_name = 'created_at' and data_type = 'timestamp with time zone') = 2
-      and not exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'users' and column_name in ('hashed_password', 'boat_name', 'boat_yardstick', 'updated_at')))
+      and not exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'users' and column_name in ('hashed_password', 'boat_name', 'boat_yardstick', 'updated_at'))),
+    (47, 'place-keys-migration.sql', 'place_key a hajó kikötőjén, a hirdetés és az esemény helyszínén (egységes helyszín, szerveroldali trigger)',
+      (select count(*) from information_schema.columns where table_schema = 'public' and column_name = 'place_key' and table_name in ('boats', 'ads', 'boat_events')) = 3
+      and exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'place_key_for')
+      and (select count(*) from pg_trigger where tgname in ('boats_set_place_key', 'ads_set_place_key', 'boat_events_set_place_key') and not tgisinternal) = 3)
 )
 select sorrend, migracio, megvan, ellenorzes
 from checks

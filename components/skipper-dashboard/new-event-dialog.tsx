@@ -4,6 +4,7 @@ import { Trophy } from "lucide-react"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { PlaceInput } from "@/components/place-input"
 import { DatePicker } from "@/components/ui/date-picker"
 import { Label } from "@/components/ui/label"
 import { nextDigestLabel } from "@/lib/event-format"
@@ -178,16 +179,15 @@ export function NewEventDialog({
 
             <div className="space-y-1.5 md:col-span-2">
               <Label htmlFor="event-location">Helyszín</Label>
-              <Input
+              <PlaceInput
                 id="event-location"
                 value={newEventForm.location}
-                onChange={(event) => {
-                  setNewEventForm((prev) => ({ ...prev, location: event.target.value }))
+                onValueChange={(location) => {
+                  setNewEventForm((prev) => ({ ...prev, location }))
                   clearEventError("location")
                 }}
                 placeholder="Pl. Balatonfüred, Déli kikötő"
-                className="h-11"
-                aria-invalid={!!eventErrors.location}
+                invalid={!!eventErrors.location}
               />
               {eventErrors.location ? <p className="text-sm text-destructive" role="alert">{eventErrors.location}</p> : null}
             </div>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { buildRaceNotes, isBigBoatRace, parseRaceCalendarHtml } from "@/lib/race-calendar"
+import { buildRaceNotes, fixRaceLocations, isBigBoatRace, parseRaceCalendarHtml } from "@/lib/race-calendar"
 import snapshot2027 from "@/lib/race-calendar-2027.json"
 
 // A hunsail.hu oldal szerkezetét utánozza: az adatok több flight-darabra bontva, JSON stringként érkeznek.
@@ -48,6 +48,17 @@ describe("parseRaceCalendarHtml", () => {
       homepage: null,
       detailsUrl: "https://mvszhirdetotabla.hu/raiffeisen-ifjusagi-kupa-2027",
     })
+  })
+
+  it("fixes misspelled place names from the place list and leaves other texts alone", () => {
+    const races = parseRaceCalendarHtml(buildHtml([
+      { ...raiffeisen, id: 1, slug: "a", location: "Siofok" },
+      { ...raiffeisen, id: 2, slug: "b", location: "Bdacsony" },
+      { ...raiffeisen, id: 3, slug: "c", location: "BYC, Balatonfüred" },
+      { ...raiffeisen, id: 4, slug: "d", location: "Pécs" },
+    ]))
+    expect(races.map((race) => race.location).sort()).toEqual(["BYC, Balatonfüred", "Badacsony", "Pécs", "Siófok"])
+    expect(fixRaceLocations([{ location: "Siofok" }, { location: "Tihany" }])).toEqual([{ location: "Siófok" }, { location: "Tihany" }])
   })
 
   it("marks same-day races as one-day and sorts by start date", () => {

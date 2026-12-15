@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server"
 import { createAdminClient } from "@/lib/api-request"
+import { fixRaceLocations } from "@/lib/race-calendar"
 import { BUNDLED_RACE_CALENDARS, fetchRaceCalendar, isPlausible, loadSavedRaceCalendar } from "@/lib/race-calendar-store"
 
 // A szövetség oldalát évenként legfeljebb naponta egyszer kérjük le.
@@ -31,6 +32,6 @@ export async function GET(request: NextRequest) {
   const fallback = saved ?? BUNDLED_RACE_CALENDARS[year] ?? null
 
   if (live && isPlausible(live, fallback)) return NextResponse.json({ year, source: "live", races: live })
-  if (fallback) return NextResponse.json({ year, source: "snapshot", fetchedAt: fallback.fetchedAt, races: fallback.races })
+  if (fallback) return NextResponse.json({ year, source: "snapshot", fetchedAt: fallback.fetchedAt, races: fixRaceLocations(fallback.races) })
   return NextResponse.json({ error: "A versenynaptár most nem érhető el." }, { status: 502 })
 }

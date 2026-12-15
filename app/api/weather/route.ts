@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server"
+import { findPlace } from "@/lib/places"
 import {
   buildEventWeather,
   DEFAULT_PLACE,
@@ -27,7 +28,12 @@ async function fetchJson<T>(url: string, revalidate: number): Promise<T> {
   return (await response.json()) as T
 }
 
+// A helylistából ismert településnek nem kell az Open-Meteo keresője: a lista koordinátáját használjuk. A település
+// ugyanazzal a szabállyal jön ki a szövegből, mint a mentéskor számolt place_key (lib/places.ts findPlace és a
+// place_key_for adatbázis-függvény), ezért a kliensnek nem kell külön kulcsot küldenie. Egyezés nélkül marad a keresés.
 async function geocode(location: string) {
+  const known = findPlace(location)
+  if (known) return { name: known.name, latitude: known.latitude, longitude: known.longitude }
   for (const candidate of locationCandidates(location)) {
     const url = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(candidate)}&count=1&language=hu&countryCode=HU`
     const data = await fetchJson<{ results?: { name: string; latitude: number; longitude: number }[] }>(url, GEOCODE_REVALIDATE)
