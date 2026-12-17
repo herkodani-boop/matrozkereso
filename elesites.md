@@ -1,6 +1,6 @@
 # Matrózkereső: terv és élesítés
 
-A projekt egyetlen teendőlistája. Elöl az ütemterv és a döntések, utána a feladatok, a végén a kiadás pontos lépései. Utolsó átnézés: 2026. december 14.
+A projekt egyetlen teendőlistája. Elöl az ütemterv és a döntések, utána a feladatok, a végén a kiadás pontos lépései. Utolsó átnézés: 2026. december 17.
 
 ## 1. Hol tartunk
 
@@ -9,7 +9,7 @@ A projekt egyetlen teendőlistája. Elöl az ütemterv és a döntések, utána 
 - **Próbaüzem funkciói:** a meghívó link, a csapatlevelek, a találkozó és a 4.2 többi pontja kint van az élesen. A heti jelentés csapatonként mutatja a próbaüzem mércéit (7.).
 - **Nyílt indulás:** a 4.3 minden pontja kint van az élesen. A szövegek a „Kampányszövegek” dokumentumban vannak a claude.ai-on, csak a te fiókodból nyílik meg.
 - **Éles adatok:** december 11-én a mintaadatok törölve, azóta valódi fiókok is vannak.
-- **Következő lépés:** a füstteszt telefonon (6.3), a végén a próbafiókok törlése a fióktörléssel; utána a 2. pont szerint.
+- **Következő lépés:** a mobilalkalmazás (4.8): december 17–22. között a fejlesztői fiókok (te), közben az app alapja (Claude). Mellette a füstteszt telefonon (6.3), a végén a próbafiókok törlése a fióktörléssel.
 - **Teszt oldal:** a test.matrozkereso.com marad a fejlesztés helye, „Tesztüzem” sávval.
 - **Határidő:** a szövetségi naptárban az első verseny 2027. április 17-én van, az első nagyhajós verseny május 1-jén, a Balatoni Évadnyitó május 8-án. A kapitányok a tavasz előtt szervezik a csapatot, ezért a próbaüzemnek februárban indulnia kell.
 
@@ -24,9 +24,9 @@ A projekt egyetlen teendőlistája. Elöl az ütemterv és a döntések, utána 
 | december | Felhasználó letiltása és bejelentése, az ÁSZF kiegészítése (4.7) | kész, élesen december 15. | |
 | dec. 15. | Éles adatbázis: időzóna-javítás és régi oszlopok (4.4) | kész | kész |
 | dec. 26. után | A `mentes_elesites` séma törlése (6.5) | | jóváhagyás |
-| december–április | Mobilalkalmazás (Capacitor): fejlesztői fiókok, alap, push-értesítés, Apple-belépés, bolti megjelenés | döntésre vár | fiókok, kb. 2 óra |
+| dec. 17. – jan. 31. | Mobilalkalmazás (4.8): fiókok, alap, belépés, push-értesítés, bolti anyag, Android zárt teszt (jan. 15-től), App Store-beküldés | elkezdve | fiókok, tesztelők, kb. 3 óra |
 | dec. 15. | A Szabad helyek átalakítása (4.6), öt lépésben | kész | kész |
-| január második fele | 2–3 kapitány megkérése (Kampányszövegek) | | 10 perc |
+| január eleje (jan. 10-ig) | 2–3 kapitány megkérése (Kampányszövegek); a csapataik androidos tagjai az app zárt tesztjébe is kellenek (4.8) | | 30 perc |
 | február | **Próbaüzem** 2–3 csapattal (7.) | | heti 10 perc |
 | március eleje | Jogász, biztonsági átnézés, Supabase Pro (9.) | | jogász |
 | március közepe | **Nyílt indulás** (8.) | | posztok, klubok |
@@ -201,6 +201,47 @@ A látványterv: „Belépés Google-lel és Facebookkal” vászon a claude.ai-
   - élesen ellenőrizve: az ÁSZF és a tájékoztató hatálya 2026.12.15., az új szövegek kint vannak, a három új végpont belépés nélkül 401;
   - valódi bejelentéssel és letiltással élesen még nem próbáltuk (a füstteszt, 6.3, kiegészíthető vele).
 
+### 4.8 Mobilalkalmazás (iPhone és Android, a próbaüzemre)
+
+**Döntés (december 17.):**
+- **Határidő:** az app a februári próbaüzemre kint legyen.
+- **Fiókok:** Google Play-magánfiók és Apple-fiók egyéni fejlesztőként.
+- **Mac nincs:** az iPhone-os változatot a GitHub macOS-gépe építi. A repó nyilvános, ezért ez ingyenes. Innen kerül a TestFlightra és az App Store-ba.
+
+**Felépítés:**
+- **Capacitor:** az app a www.matrozkereso.com oldalt nyitja meg, saját ablakban, böngészősáv nélkül. Minden új funkció egyszerre kerül a webre és az appba, és a bolti frissítés csak a telefonos részek változásakor kell.
+- **Tesztépítés:** a `test.matrozkereso.com` oldalt nyitja. Csak a belső tesztelők kapják meg.
+- **Az Apple elutasítási kockázata (4.2-es pont):** az Apple elutasíthatja a puszta weboldal-csomagolást. Ezért az app sajátos telefonos funkciókat kap (push-értesítés, a telefon megosztó ablaka, Apple-belépés, hálózat nélküli képernyő, visszalépés). Az ütemtervben két hét tartalék van egy esetleges második körre.
+- **Ami a boltokhoz már megvan:** fióktörlés az appon belül, bejelentés, letiltás és moderálás (az Apple ezeket a felhasználói tartalmat kezelő appoktól megköveteli), valamint az ÁSZF és az adatkezelési tájékoztató.
+
+**Menetrend** (mindegyik lépés új session; a modell és a méret zárójelben):
+
+| Mikor | Lépés | Ki |
+|---|---|---|
+| dec. 17–22. | 0. Fiókok: Apple Developer egyéniként (99 USD/év; azonosítás az Apple Developer appban, az ünnepek előtt napokig is tarthat), Google Play-magánfiók (25 USD; személyazonosítás, néhány nap). Mindkettőt a matrozkereso@gmail.com címmel. Firebase-projekt ugyanebben a Google-fiókban (a push-értesítéshez; Claude a Chrome-odban is beállíthatja). | **te**, kb. 1 óra |
+| dec. 18–23. | 1. Alap (Opus, L): Capacitor-projekt a repóban; ikon és nyitókép a logóból; telefonos szélek (notch, alsó sáv); a fejléc színe világos és sötét módban; Android vissza gomb; külső linkek a böngészőben; hálózat nélküli képernyő. A webes oldal felismeri az appot, és ott elrejti a „Telefonra tehető” tippet. Androidos építés és próba emulátoron. | Claude |
+| dec. 23–27. | Az Apple ünnepi szünete (ilyenkor általában nincs átnézés). Ha az Apple-fiók addigra megvan: iOS-építés GitHub Actionsben, első TestFlight-változat az iPhone-odra. | Claude, te próbálod |
+| dec. 28. – jan. 3. | 2. Belépés az appban (Opus, L): a matrozkereso.com linkjei (megerősítő és jelszó-visszaállító levél, meghívó link, hirdetés) az appban nyílnak meg (Universal Links, App Links). A Google-belépés natív ablakban történik, mert a Google a beágyazott böngészőben tiltja. Apple-belépés csak iPhone-on, natívan. A levelek az Apple rejtett címeire is kimenjenek: a küldő domaint fel kell venni az Apple levéltovábbítójába. A Supabase-ben (teszt, majd éles) és a Google Cloudban új azonosítók kellenek. | Claude, te a jóváhagyások |
+| jan. 4–10. | 3. Push-értesítés (Opus, L): Firebase mindkét telefonra (iPhone-hoz az Apple push-kulcsával). Migráció: eszközazonosítók táblája, előbb a teszten, élesen jóváhagyással. Mikor megy értesítés: új jelentkező (kapitány), elfogadás vagy elutasítás (matróz), 3 napon belüli esemény változása vagy elmaradása, meghívó, válaszra váró esemény emlékeztetője. Ugyanazok a szabályok, mint a leveleknél, és a levéllel együtt sem megy kétszer. Kikapcsolható a Profilom › Értesítések alatt. Az engedélyt nem induláskor kérjük, hanem az első jelentkezés vagy csapatba lépés után. | Claude |
+| jan. 8–12. | 4. Telefonos csiszolás (Sonnet, M): a telefon megosztó ablaka a hirdetésnél és a meghívónál; értesítésről a megfelelő oldalra; frissítés lehúzással; ellenőrzés 360/390/430 képponton, világosan és sötéten, az appban. | Claude |
+| jan. 11–14. | 5. Bolti anyag (Sonnet, M): leírás, kulcsszavak, képernyőképek (a teaser-videók szkriptjeivel, bemutatóadattal, valódi nevek nélkül); adatvédelmi címkék (Apple) és adatbiztonsági űrlap (Google); korhatár-besorolás; az Apple ellenőrzőinek próbafiók és magyarázat. Az adatkezelési tájékoztató kiegészítése: eszközazonosító, Firebase (Google), Apple-belépés. | Claude, te jóváhagyod |
+| jan. 10-ig | Androidos tesztelők: legalább 12, inkább 15–20 ember androidos telefonnal és Google-fiókkal, akik 14 napig bent maradnak a zárt tesztben. Legjobb, ha a próbacsapatok tagjai, ezért **a kapitányok megkeresése január elejére kerül** (a második fele helyett); kiegészíthető családdal és ismerősökkel. | **te** |
+| jan. 15. | 6. Android zárt teszt indul a Play Áruházban (14 nap). iPhone: TestFlight a próbacsapatoknak, és beküldés az App Store-ba. | Claude, te a beküldéseket |
+| jan. 15–31. | Tartalék: az Apple esetleges elutasítása, javítások a tesztelők visszajelzése alapján. Jan. 29. után kérjük az androidos éles hozzáférést (a Google néhány nap alatt átnézi). | Claude |
+| febr. 1. | **Próbaüzem:** iPhone-on az App Store-ból, Androidon a zárt tesztből (ugyanaz az app a Play Áruházból, a meghívó linkkel); február közepétől Androidon is bárkinek. A webes oldal marad, azzal is lehet használni. | |
+
+**Neked kell eldönteni, mire beküldjük:**
+- **Kereskedői státusz:** az EU-ban az Apple és a Google is megkérdezi, hogy kereskedő vagy-e. Egyéni vállalkozóként valószínűleg igen, és akkor a címed, a telefonszámod és az e-mail-címed nyilvánosan látszik a bolti adatlapon.
+- **A fejlesztő neve:** egyéni fejlesztői fióknál a boltban a saját neved látszik eladóként, az app neve „Matrózkereső” marad.
+
+**Költség:** az Apple 99 USD/év, a Google egyszer 25 USD. A Firebase push-értesítései ingyenesek, és a GitHub macOS-építése is (nyilvános repó).
+
+**Kockázatok:**
+- **Az Apple elutasítja (4.2):** erre van a januári tartalék.
+- **Kevés androidos tesztelő:** ha 14 napon belül valaki kilép, csúszik az androidos éles indulás. A próbaüzem a zárt tesztben ettől még mehet.
+- **A fiókok azonosítása elhúzódik az ünnepek miatt.**
+- **Az Apple új Xcode-ot követel:** ez a Capacitor frissítésével jár.
+
 ### 4.4 Később, a tapasztalatok alapján
 
 - [ ] Társkapitány: más is kezelheti a csapatot.
@@ -244,8 +285,10 @@ A látványterv: „Belépés Google-lel és Facebookkal” vászon a claude.ai-
 | dec. 14–20. | Füstteszt telefonon, két valódi e-mail-címmel (6.3); benne az e-mail-cím cseréje, utána belépés Google-lel (4.4) | 30 perc |
 | dec. 14–20. | Havi költési keret az Anthropic Console-ban | 2 perc |
 | dec. 16. után | Az első kitett Facebook-poszt megnézése kijelentkezve (6.5) | 2 perc |
-| december | Ha lesz mobilapp: Apple- (99 USD/év) és Google Play-fejlesztői fiók (25 USD), egyéni vállalkozóként | kb. 1 óra |
-| január második fele | 2–3 kapitány megkérése (szöveg: Kampányszövegek) | 10 perc |
+| dec. 17–22. | Apple Developer (egyéni, 99 USD/év) és Google Play-magánfiók (25 USD) a matrozkereso@gmail.com címmel (4.8) | kb. 1 óra |
+| jan. 10-ig | Legalább 12 (inkább 15–20) androidos tesztelő a zárt teszthez (4.8) | kb. 30 perc |
+| jan. 15. körül | Kereskedői státusz és a bolti adatlap jóváhagyása, beküldés (4.8) | kb. 30 perc |
+| január eleje | 2–3 kapitány megkérése (szöveg: Kampányszövegek) | 10 perc |
 | március közepe | Posztok és levelek kiküldése (szöveg: Kampányszövegek) | kb. 1 óra |
 
 ## 6. Kiadás az élesre
