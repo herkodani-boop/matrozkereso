@@ -276,7 +276,7 @@ export function SiteNavbar() {
 
   return (
     <>
-      <header className="sticky top-0 z-50 border-b border-border bg-background">
+      <header className="sticky top-0 z-50 border-b border-border bg-background pt-[env(safe-area-inset-top)]">
         <div className="mx-auto flex h-15 max-w-6xl items-center gap-2 px-4 sm:h-17 sm:gap-7 sm:px-6">
           <Link href="/" className="flex min-w-0 shrink-0 items-center gap-2.5">
             <span className="relative h-9 w-9 overflow-hidden rounded-lg">
@@ -352,7 +352,7 @@ export function SiteNavbar() {
                         ref={menuSheetRef}
                         role="menu"
                         aria-label="Profil menü"
-                        className="fixed inset-x-0 bottom-0 z-50 rounded-t-2xl border border-border bg-popover p-3 pb-6 shadow-xl max-sm:touch-none sm:absolute sm:inset-x-auto sm:right-0 sm:bottom-auto sm:top-full sm:mt-2 sm:w-72 sm:rounded-2xl sm:p-2"
+                        className="fixed inset-x-0 bottom-0 z-50 rounded-t-2xl border border-border bg-popover p-3 pb-[max(1.5rem,env(safe-area-inset-bottom))] shadow-xl max-sm:touch-none sm:absolute sm:inset-x-auto sm:right-0 sm:bottom-auto sm:top-full sm:mt-2 sm:w-72 sm:rounded-2xl sm:p-2"
                       >
                         <div className="mx-auto mb-2 h-1 w-10 rounded-full bg-border sm:hidden" aria-hidden="true" />
                         <div className="flex items-center gap-3 px-3 pt-1 pb-3">

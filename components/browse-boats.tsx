@@ -341,7 +341,7 @@ export function BrowseBoats({ initial }: { initial?: { key: string; results: Bro
 
   return (
     <section className="mx-auto w-full max-w-6xl pb-14 lg:grid lg:max-w-[1240px] lg:grid-cols-[280px_minmax(0,1fr)] lg:items-start lg:gap-8 lg:px-6 lg:pt-10 min-[112.5rem]:max-w-[1640px] min-[112.5rem]:grid-cols-[300px_minmax(0,1fr)]">
-      <aside aria-label="Szűrés" className="sticky top-[85px] hidden max-h-[calc(100dvh-101px)] flex-col gap-5 overflow-y-auto rounded-2xl border border-border bg-card p-5 lg:flex">
+      <aside aria-label="Szűrés" className="sticky top-[calc(85px+env(safe-area-inset-top))] hidden max-h-[calc(100dvh-101px)] flex-col gap-5 overflow-y-auto rounded-2xl border border-border bg-card p-5 lg:flex">
         <h2 className="text-lg font-bold text-foreground">Szűrés</h2>
         {searchField("")}
         <FilterControls variant="aside" {...filterControls} />
@@ -359,7 +359,7 @@ export function BrowseBoats({ initial }: { initial?: { key: string; results: Bro
 
         {/* Telefonon a kereső és a Szűrők gomb görgetéskor a fejléc alatt marad. A fejléc (site-navbar) 640 px alatt
             kétsoros: 60 px + a menüsor 44 px + két vonal; fölötte egysoros: 68 px + vonal. */}
-        <div className="sticky top-[106px] z-30 flex gap-2 bg-background px-4 py-2.5 sm:top-[69px] sm:px-6 lg:hidden">
+        <div className="sticky top-[calc(106px+env(safe-area-inset-top))] z-30 flex gap-2 bg-background px-4 py-2.5 sm:top-[calc(69px+env(safe-area-inset-top))] sm:px-6 lg:hidden">
           {searchField("flex-1", narrowPhone ? "Hajó, verseny, hely" : undefined)}
           <Dialog open={sheetOpen} onOpenChange={setSheetOpen}>
             <DialogTrigger
@@ -390,7 +390,7 @@ export function BrowseBoats({ initial }: { initial?: { key: string; results: Bro
               <div className="flex min-h-0 flex-col gap-5 overflow-y-auto overscroll-contain px-4 pt-2 pb-4">
                 <FilterControls variant="sheet" {...filterControls} />
               </div>
-              <div className="grid shrink-0 grid-cols-[auto_minmax(0,1fr)] gap-3 border-t border-border px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+              <div className="grid shrink-0 grid-cols-[auto_minmax(0,1fr)] gap-3 border-t border-border px-4 pt-3 pb-3">
                 <Button
                   type="button"
                   variant="outline"

@@ -110,8 +110,10 @@ export function SocialLoginButtons({
     }
   }
 
+  // A telefonos alkalmazásban egyelőre nem látszik: a Google a beágyazott böngészőben tiltja a belépést, a natív
+  // belépés a mobilapp 2. lépése (elesites.md 4.8).
   return (
-    <div className="flex flex-col gap-4">
+    <div data-hide-in-app className="flex flex-col gap-4">
       <div className="flex flex-col gap-2.5">
         {SOCIAL_PROVIDERS.map((provider) => (
           <SocialLoginButton key={provider} provider={provider} disabled={busy} onClick={() => void start(provider)} />

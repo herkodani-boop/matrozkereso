@@ -1,0 +1,22 @@
+{
+  "name": "matrozkereso-mobile",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A Matrózkereső telefonos alkalmazása (Capacitor): a www.matrozkereso.com oldalt nyitja meg.",
+  "dependencies": {
+    "@capacitor/android": "^9.2.0",
+    "@capacitor/app": "^9.0.2",
+    "@capacitor/core": "^9.2.0",
+    "@capacitor/ios": "^9.2.0",
+    "@capacitor/splash-screen": "^9.0.2"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^9.2.0"
+  },
+  "scripts": {
+    "sync": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/sync.mjs android",
+    "assets": "node scripts/generate-assets.mjs",
+    "build:teszt": "npm run sync && cd android && gradlew assembleTesztDebug",
+    "build:eles": "npm run sync && cd android && gradlew assembleElesDebug"
+  }
+}

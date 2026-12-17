@@ -161,3 +161,16 @@
     @apply font-sans;
   }
 }
+
+/* A telefonos alkalmazás (mobile/, lib/native-app.ts). Ott az oldal a rendszersávok alá is kiér (viewport-fit=cover):
+   a fejléc a felső sáv (óra, notch) alá nyúlik, a lap alja az alsó sáv (home-csík, gesztussáv) fölött ér véget. A
+   böngészőben az env(safe-area-inset-*) értéke 0, ott semmi sem változik. */
+html[data-native-app] [data-hide-in-app] {
+  display: none !important;
+}
+html[data-native-app] body {
+  padding-right: env(safe-area-inset-right);
+  padding-bottom: env(safe-area-inset-bottom);
+  padding-left: env(safe-area-inset-left);
+  -webkit-tap-highlight-color: transparent;
+}

@@ -310,7 +310,7 @@ export function NotificationsMenu({ userId, boatId, crewHref }: { userId: string
             ref={sheetRef}
             role="dialog"
             aria-label="Értesítések"
-            className="fixed inset-x-0 bottom-0 z-50 max-h-[80dvh] overflow-y-auto overscroll-contain rounded-t-2xl border border-border bg-popover pb-4 shadow-xl sm:absolute sm:inset-x-auto sm:right-0 sm:bottom-auto sm:top-full sm:mt-2 sm:max-h-[70vh] sm:w-[380px] sm:rounded-2xl sm:pb-1.5"
+            className="fixed inset-x-0 bottom-0 z-50 max-h-[80dvh] overflow-y-auto overscroll-contain rounded-t-2xl border border-border bg-popover pb-[max(1rem,env(safe-area-inset-bottom))] shadow-xl sm:absolute sm:inset-x-auto sm:right-0 sm:bottom-auto sm:top-full sm:mt-2 sm:max-h-[70vh] sm:w-[380px] sm:rounded-2xl sm:pb-1.5"
           >
             {/* A fejlécnél fogva akkor is lehúzható, ha a lista le van görgetve. */}
             <div data-sheet-handle className="sticky top-0 bg-popover px-4 pt-3 pb-2">

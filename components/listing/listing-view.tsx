@@ -120,7 +120,7 @@ export function ListingView({ listing, others }: { listing: PublicListing; other
               </div>
             </article>
 
-            <aside aria-label="Jelentkezés" className="sticky top-24 hidden flex-col gap-4.5 rounded-[20px] border border-border bg-card px-5.5 pb-5 pt-2 lg:flex">
+            <aside aria-label="Jelentkezés" className="sticky top-[calc(6rem+env(safe-area-inset-top))] hidden flex-col gap-4.5 rounded-[20px] border border-border bg-card px-5.5 pb-5 pt-2 lg:flex">
               <ListingFacts listing={listing} />
               {actions(true)}
               <div className="border-t border-border/70 pt-4">
