@@ -218,7 +218,7 @@ A látványterv: „Belépés Google-lel és Facebookkal” vászon a claude.ai-
 
 | Mikor | Lépés | Ki |
 |---|---|---|
-| dec. 17–22. | 0. Fiókok: Apple Developer egyéniként (99 USD/év; azonosítás az Apple Developer appban, az ünnepek előtt napokig is tarthat), Google Play-magánfiók (25 USD; személyazonosítás, néhány nap). Mindkettőt a matrozkereso@gmail.com címmel. Firebase-projekt ugyanebben a Google-fiókban (a push-értesítéshez; Claude a Chrome-odban is beállíthatja). | **te**, kb. 1 óra |
+| dec. 17–22. | 0. Fiókok: Apple Developer egyéniként (99 USD/év; azonosítás az Apple Developer appban, az ünnepek előtt napokig is tarthat), Google Play-magánfiók (25 USD; személyazonosítás, néhány nap). Az Apple a saját Apple ID-ddal (december 17.: a fejlesztői szerződés és a tagság az Apple Developer appból; a matrozkereso@gmail.com később társként vehető fel az App Store Connectbe), a Google Play a matrozkereso@gmail.com címmel. Firebase-projekt ugyanebben a Google-fiókban (a push-értesítéshez; Claude a Chrome-odban is beállíthatja). | **te**, kb. 1 óra |
 | dec. 18–23. | 1. Alap (Opus, L): Capacitor-projekt a repóban; ikon és nyitókép a logóból; telefonos szélek (notch, alsó sáv); a fejléc színe világos és sötét módban; Android vissza gomb; külső linkek a böngészőben; hálózat nélküli képernyő. A webes oldal felismeri az appot, és ott elrejti a „Telefonra tehető” tippet. Androidos építés és próba emulátoron. | Claude |
 | dec. 23–27. | Az Apple ünnepi szünete (ilyenkor általában nincs átnézés). Ha az Apple-fiók addigra megvan: iOS-építés GitHub Actionsben, első TestFlight-változat az iPhone-odra. | Claude, te próbálod |
 | dec. 28. – jan. 3. | 2. Belépés az appban (Opus, L): a matrozkereso.com linkjei (megerősítő és jelszó-visszaállító levél, meghívó link, hirdetés) az appban nyílnak meg (Universal Links, App Links). A Google-belépés natív ablakban történik, mert a Google a beágyazott böngészőben tiltja. Apple-belépés csak iPhone-on, natívan. A levelek az Apple rejtett címeire is kimenjenek: a küldő domaint fel kell venni az Apple levéltovábbítójába. A Supabase-ben (teszt, majd éles) és a Google Cloudban új azonosítók kellenek. | Claude, te a jóváhagyások |
@@ -285,7 +285,7 @@ A látványterv: „Belépés Google-lel és Facebookkal” vászon a claude.ai-
 | dec. 14–20. | Füstteszt telefonon, két valódi e-mail-címmel (6.3); benne az e-mail-cím cseréje, utána belépés Google-lel (4.4) | 30 perc |
 | dec. 14–20. | Havi költési keret az Anthropic Console-ban | 2 perc |
 | dec. 16. után | Az első kitett Facebook-poszt megnézése kijelentkezve (6.5) | 2 perc |
-| dec. 17–22. | Apple Developer (egyéni, 99 USD/év) és Google Play-magánfiók (25 USD) a matrozkereso@gmail.com címmel (4.8) | kb. 1 óra |
+| dec. 17–22. | Apple Developer (egyéni, 99 USD/év, a saját Apple ID-ddal) és Google Play-magánfiók (25 USD, a matrozkereso@gmail.com címmel) (4.8) | kb. 1 óra |
 | jan. 10-ig | Legalább 12 (inkább 15–20) androidos tesztelő a zárt teszthez (4.8) | kb. 30 perc |
 | jan. 15. körül | Kereskedői státusz és a bolti adatlap jóváhagyása, beküldés (4.8) | kb. 30 perc |
 | január eleje | 2–3 kapitány megkérése (szöveg: Kampányszövegek) | 10 perc |
