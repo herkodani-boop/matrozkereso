@@ -4,8 +4,9 @@ import Link from "next/link"
 import Image from "next/image"
 import { useEffect, useRef, useState, type FormEvent, type MouseEvent as ReactMouseEvent } from "react"
 import { usePathname, useRouter } from "next/navigation"
-import { LogOut, ChevronDown, MessageSquare, Sailboat, ShieldCheck, User as UserIcon } from "lucide-react"
+import { Search, House, LogIn, LogOut, ChevronDown, MessageSquare, Sailboat, ShieldCheck, User as UserIcon, Users } from "lucide-react"
 import { useAuth } from "@/components/auth-provider"
+import { MobileTabBar, type MobileTab } from "@/components/mobile-tab-bar"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { AuthGateModal } from "@/components/auth-gate-modal"
@@ -24,7 +25,7 @@ type UserProfile = {
   avatar_url: string | null
 }
 
-// shortLabel: mobilon, ahol négy menüpont osztozik a képernyő szélességén.
+// shortLabel: telefonon az alsó sávban, ahol öt gomb osztozik a képernyő szélességén.
 type NavLink = { href: string; label: string; shortLabel?: string; badge?: number }
 
 function getInitials(fullName: string) {
@@ -75,7 +76,7 @@ export function SiteNavbar() {
   const pathname = usePathname()
   const [authOpen, setAuthOpen] = useState(false)
   const [authView, setAuthView] = useState<"login" | "register">("login")
-  const { user } = useAuth()
+  const { user, status: authStatus } = useAuth()
   const userId = user?.id ?? null
   // A betöltött adatot a felhasználóhoz kötjük, így kijelentkezéskor vagy fiókváltáskor
   // a régi felhasználó adatai külön nullázás nélkül sem jelennek meg.
@@ -107,6 +108,41 @@ export function SiteNavbar() {
     ...(showTeams ? [{ href: "/csapataim", label: "Csapataim", badge: awaitingCount }] : []),
     { href: "/bongeszes", label: "Szabad helyek", shortLabel: "Helyek" },
   ]
+
+  // Telefonon az alsó sáv, szerepenként fix gombszámmal: kijelentkezve 3, matróz 4, kapitány 5. Itt a Csapataim a
+  // csapat nélküli matróznak is látszik (üresen magyarázat van rajta), gépen csak akkor, ha van csapat.
+  const mobileTabsReady = authStatus === "ready" && (!user || boat !== null)
+  const profileOpenOrActive = menuOpen || pathname.startsWith("/profil")
+  const mobileTabs: MobileTab[] = (() => {
+    const home: MobileTab = { key: "home", label: "Kezdőlap", icon: House, href: "/", active: pathname === "/" }
+    const browse: MobileTab = {
+      key: "browse",
+      label: "Szabad helyek",
+      shortLabel: isCaptain ? "Helyek" : undefined,
+      icon: Search,
+      href: "/bongeszes",
+      active: isActivePath(pathname, "/bongeszes"),
+      onClick: (event) => openNavLink(event as ReactMouseEvent<HTMLAnchorElement>, "/bongeszes"),
+    }
+    if (!user) {
+      return [home, browse, { key: "login", label: "Belépés", icon: LogIn, accent: true, onClick: () => openAuth("login") }]
+    }
+    const teams: MobileTab = { key: "teams", label: "Csapataim", icon: Users, href: "/csapataim", active: isActivePath(pathname, "/csapataim"), badge: awaitingCount }
+    // A menü csak betöltött profillal rajzolódik ki; amíg a profil nincs meg, a gomb a profiloldalra visz.
+    const me: MobileTab = profile
+      ? {
+          key: "profile",
+          label: "Profilom",
+          avatar: <ProfileAvatar profile={profile} className="h-6 w-6 text-[10px]" />,
+          active: profileOpenOrActive,
+          popup: { open: menuOpen },
+          onClick: () => setMenuOpen((prev) => !prev),
+        }
+      : { key: "profile", label: "Profilom", icon: UserIcon, href: "/profil", active: profileOpenOrActive }
+    return isCaptain
+      ? [home, { key: "boat", label: "Hajóm", icon: Sailboat, href: "/kapitany-dashboard", active: isActivePath(pathname, "/kapitany-dashboard") }, teams, browse, me]
+      : [home, browse, teams, me]
+  })()
 
   // A listáról nyitott hirdetés oldaláról a Szabad helyek menüpont is visszalép, így a lista ott folytatódik, ahol
   // abbahagyta (görgetés, szűrők). Máskor a menüpont a lista elejére visz.
@@ -325,13 +361,14 @@ export function SiteNavbar() {
                 ) : null}
 
                 <div className="relative" ref={menuRef}>
+                  {/* Telefonon a Profilom az alsó sávban van, ugyanezt a menüt nyitja (a lap lent, az alsó sáv fölött). */}
                   <button
                     type="button"
                     aria-haspopup="menu"
                     aria-expanded={menuOpen}
                     aria-label="Profil menü"
                     onClick={() => setMenuOpen((prev) => !prev)}
-                    className="flex h-11 items-center gap-2 rounded-full border border-border bg-card p-0.5 transition-colors hover:border-brand/40 sm:pr-2.5"
+                    className="hidden h-11 items-center gap-2 rounded-full border border-border bg-card p-0.5 transition-colors hover:border-brand/40 sm:flex sm:pr-2.5"
                   >
                     <ProfileAvatar profile={profile} className="h-9 w-9 text-sm" />
                     <span className="hidden max-w-32 truncate text-[15px] font-semibold text-foreground sm:block">
@@ -413,34 +450,14 @@ export function SiteNavbar() {
                 <Button type="button" className="hidden h-11 bg-brand px-4.5 text-[15px] font-bold text-white hover:bg-brand/90 sm:inline-flex" onClick={() => openAuth("register")}>
                   Regisztráció
                 </Button>
-                <Button type="button" className="h-11 bg-brand px-4 text-[15px] font-bold text-white hover:bg-brand/90 sm:hidden" onClick={() => openAuth("login")}>
-                  Belépés
-                </Button>
               </>
             )}
           </div>
         </div>
 
-        <nav aria-label="Fő navigáció" className="flex border-t border-border/60 sm:hidden">
-          {navLinks.map((link) => {
-            const active = isActivePath(pathname, link.href)
-            return (
-              <Link
-                key={link.href}
-                href={link.href}
-                onClick={(event) => openNavLink(event, link.href)}
-                aria-current={active ? "page" : undefined}
-                className={`flex h-11 min-w-0 flex-1 items-center justify-center gap-1.5 border-b-[3px] pt-[3px] text-[15px] font-semibold ${
-                  active ? "border-brand text-brand-ink" : "border-transparent text-muted-foreground"
-                }`}
-              >
-                <span className="truncate" aria-label={link.label}>{navLinks.length > 3 ? link.shortLabel ?? link.label : link.label}</span>
-                <NavBadge count={link.badge} />
-              </Link>
-            )
-          })}
-        </nav>
       </header>
+
+      <MobileTabBar tabs={mobileTabs} ready={mobileTabsReady} />
 
       {(isTestMode || userId) && (
         <Dialog open={feedbackOpen} onOpenChange={setFeedbackOpen}>

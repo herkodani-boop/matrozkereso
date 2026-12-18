@@ -212,6 +212,7 @@ A látványterv: „Belépés Google-lel és Facebookkal” vászon a claude.ai-
 - **Capacitor:** az app a www.matrozkereso.com oldalt nyitja meg, saját ablakban, böngészősáv nélkül. Minden új funkció egyszerre kerül a webre és az appba, és a bolti frissítés csak a telefonos részek változásakor kell.
 - **Tesztépítés:** a `test.matrozkereso.com` oldalt nyitja. Csak a belső tesztelők kapják meg.
 - **Az Apple elutasítási kockázata (4.2-es pont):** az Apple elutasíthatja a puszta weboldal-csomagolást. Ezért az app sajátos telefonos funkciókat kap (push-értesítés, a telefon megosztó ablaka, Apple-belépés, hálózat nélküli képernyő, visszalépés). Az ütemtervben két hét tartalék van egy esetleges második körre.
+- **Alsó menüsor telefonon (december 18., a `test` ágon):** 640 px alatt a fő menü alul van, ikonnal és felirattal, a fejlécben csak a logó és a csengő marad; a böngészőben és az appban is. Szerepenként fix gombszám: kijelentkezve 3 (Kezdőlap, Szabad helyek, Belépés), matróz 4 (+ Csapataim csapat nélkül is, + Profilom), kapitány 5 (+ Hajóm; „Helyek” rövid felirattal). A Profilom a profilmenüt nyitja alulról. Gépen minden marad. Kód: `components/mobile-tab-bar.tsx`; az alsó elemek helyét a `--bottom-inset` változó adja (`app/globals.css`).
 - **Ami a boltokhoz már megvan:** fióktörlés az appon belül, bejelentés, letiltás és moderálás (az Apple ezeket a felhasználói tartalmat kezelő appoktól megköveteli), valamint az ÁSZF és az adatkezelési tájékoztató.
 
 **Menetrend** (mindegyik lépés új session; a modell és a méret zárójelben):

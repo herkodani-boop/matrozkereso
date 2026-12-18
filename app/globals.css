@@ -182,10 +182,24 @@ html[data-native-app] [data-hide-in-app] {
   }
 }
 
+/* Az alsó sáv (components/mobile-tab-bar.tsx) telefonon, 640 px alatt: 56 px + 1 px keret + a home-csík helye.
+   --bottom-inset az alsó elemek helye: a lap alja, a toastok és a rögzített gombsávok ez fölé kerülnek. 640 px
+   felett nincs alsó sáv, ott csak a rendszersáv (home-csík) helye. A felugró lapok és ablakok eltakarják a sávot
+   (sötét háttér, z-50), ezért a --dialog-max-h és --sheet-max-h nem veszi figyelembe. */
+:root {
+  --tab-bar-h: 3.5625rem;
+  --bottom-inset: calc(var(--tab-bar-h) + env(safe-area-inset-bottom));
+}
+@media (min-width: 40rem) {
+  :root {
+    --bottom-inset: env(safe-area-inset-bottom);
+  }
+}
+
 /* viewport-fit=cover mindenhol (app/layout.tsx): a fekvő iPhone notchja és a home-csík a böngészőben is kimarad. */
 body {
   padding-right: env(safe-area-inset-right);
-  padding-bottom: env(safe-area-inset-bottom);
+  padding-bottom: var(--bottom-inset);
   padding-left: env(safe-area-inset-left);
 }
 html[data-native-app] body {

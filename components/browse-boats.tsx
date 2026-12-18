@@ -358,8 +358,8 @@ export function BrowseBoats({ initial }: { initial?: { key: string; results: Bro
         </div>
 
         {/* Telefonon a kereső és a Szűrők gomb görgetéskor a fejléc alatt marad. A fejléc (site-navbar) 640 px alatt
-            kétsoros: 60 px + a menüsor 44 px + két vonal; fölötte egysoros: 68 px + vonal. */}
-        <div className="sticky top-[calc(106px+env(safe-area-inset-top))] z-30 flex gap-2 bg-background px-4 py-2.5 sm:top-[calc(69px+env(safe-area-inset-top))] sm:px-6 lg:hidden">
+            60 px + vonal (a menü az alsó sávban van); fölötte 68 px + vonal. */}
+        <div className="sticky top-[calc(61px+env(safe-area-inset-top))] z-30 flex gap-2 bg-background px-4 py-2.5 sm:top-[calc(69px+env(safe-area-inset-top))] sm:px-6 lg:hidden">
           {searchField("flex-1", narrowPhone ? "Hajó, verseny, hely" : undefined)}
           <Dialog open={sheetOpen} onOpenChange={setSheetOpen}>
             <DialogTrigger

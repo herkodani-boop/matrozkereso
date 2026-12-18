@@ -34,7 +34,7 @@ export function AnswerToast({ notice, busy, onUndo, onClose }: { notice: AnswerN
   const captain = givenName(notice?.captainName)
   return (
     // A tároló mindig jelen van, hogy a képernyőolvasó a megjelenő szöveget is felolvassa.
-    <div role="status" className="pointer-events-none fixed inset-x-0 bottom-[calc(1rem+env(safe-area-inset-bottom))] z-[60] flex justify-center px-4">
+    <div role="status" className="pointer-events-none fixed inset-x-0 bottom-[calc(1rem+var(--bottom-inset))] z-[60] flex justify-center px-4">
       {notice ? (
         <div className="pointer-events-auto flex max-w-full items-center gap-2 rounded-xl bg-[#0c2536] py-1.5 pl-4 pr-2 text-[15px] text-white shadow-lg">
           <span className="min-w-0 py-1.5">

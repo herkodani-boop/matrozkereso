@@ -14,7 +14,7 @@ export function ActionToast({
 
   return (
     // Nyitott ablaknál a sikeres művelet üzenete telefonon az ablak gombjait takarná, ezért olyankor nem látszik.
-    <div className={`pointer-events-none fixed inset-x-0 bottom-[calc(1rem+env(safe-area-inset-bottom))] z-[60] flex justify-center px-4 sm:bottom-[calc(1.5rem+env(safe-area-inset-bottom))] ${actionError ? "" : "[body:has([data-slot=dialog-content])_&]:hidden"}`}>
+    <div className={`pointer-events-none fixed inset-x-0 bottom-[calc(1rem+var(--bottom-inset))] z-[60] flex justify-center px-4 sm:bottom-[calc(1.5rem+var(--bottom-inset))] ${actionError ? "" : "[body:has([data-slot=dialog-content])_&]:hidden"}`}>
       <div
         role={actionError ? "alert" : "status"}
         aria-live={actionError ? "assertive" : "polite"}

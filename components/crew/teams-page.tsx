@@ -1013,7 +1013,7 @@ function NoTeams() {
       </span>
       <div>
         <h2 id="no-teams" className="text-xl font-bold">Még nem vagy csapattag</h2>
-        <p className="mt-1 text-muted-foreground">Itt látod majd a csapatod naptárát, eseményeit és tagjait. Csapatba a kapitány hív meg.</p>
+        <p className="mt-1 text-muted-foreground">Itt látod majd a csapatod naptárát, eseményeit és tagjait. Csapatba a kapitány hív meg: a tőle kapott meghívó linkre koppintva csatlakozol.</p>
       </div>
       <ol className="flex w-full flex-col gap-3 text-left">
         {steps.map((step, index) => (
