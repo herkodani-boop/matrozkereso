@@ -168,6 +168,16 @@
 html[data-native-app] [data-hide-in-app] {
   display: none !important;
 }
+/* Az iPhone ránagyít a lapra, ha 16 px-nél kisebb betűs mezőbe kerül a fókusz, és az alkalmazásban ez nem is áll vissza.
+   Érintőképernyőn ezért minden szövegmező legalább 16 px (szándékosan a rétegeken kívül, hogy a text-sm/text-xs
+   osztályokat is felülírja). Gépen marad a kisebb betű. */
+@media (pointer: coarse) {
+  input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="color"]),
+  textarea,
+  select {
+    font-size: 16px;
+  }
+}
 /* A felugró ablakok legnagyobb magassága: a képernyő a felső sáv (óra, notch) és az alsó sáv (home-csík) nélkül, a
    components/ui/dialog.tsx térközeivel. A 100dvh a sávokat is tartalmazza (viewport-fit=cover), azzal az ablak alja lelógna.
    --dialog-max-h: középre tett ablak; --sheet-max-h: alulról nyíló lap telefonon (az alsó sáv helyét a lap maga hagyja ki). */
