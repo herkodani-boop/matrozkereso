@@ -1,7 +1,7 @@
 "use client"
 
-import { useEffect } from "react"
-import { capacitorBridge, nativePlatform } from "@/lib/native-app"
+import { useEffect, useSyncExternalStore } from "react"
+import { capacitorBridge, nativePlatform, type NativePlatform } from "@/lib/native-app"
 
 // A telefonos alkalmazás és az oldal kapcsolata (lib/native-app.ts). Böngészőben nem csinál semmit.
 // - A nyitókép eltűnik, amint az oldal megjelent (különben legfeljebb 5 másodpercig marad, mobile/capacitor.config.ts).
@@ -35,6 +35,12 @@ export function handleBackButton(canGoBack: boolean, actions: { back: () => void
   lastEscaped = null
   if (canGoBack) actions.back()
   else actions.minimize()
+}
+
+// A komponensben: melyik telefonos appban fut az oldal (null: böngészőben, és a szerveren is).
+const noSubscription = () => () => {}
+export function useNativePlatform(): NativePlatform | null {
+  return useSyncExternalStore(noSubscription, nativePlatform, () => null)
 }
 
 export function NativeAppBridge() {

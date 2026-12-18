@@ -40,6 +40,7 @@ import { isValidPhoneNumber } from "@/lib/phone"
 import { TERMS_ERROR } from "@/lib/profile-completion"
 import { SOCIAL_PROVIDERS } from "@/lib/social-login"
 import { SocialLoginButtons } from "@/components/social-login-buttons"
+import { useNativePlatform } from "@/components/native-app-bridge"
 import { authErrorMessage, authRetryAfterSeconds, isExistingAccount, isWrongLogin } from "@/lib/auth-messages"
 import { ensureProfile } from "@/lib/profile"
 import { crewRoleLabel } from "@/lib/crew-roles"
@@ -231,7 +232,9 @@ export function AuthGateModal({
   // A Google- vagy Facebook-belépés innen tér vissza; ha nincs megadva, a mostani oldalra. E-mailes csapatmeghívónál
   // nincs ilyen gomb: a meghívó a meghívott címre szól, más fiókkal belépve nem találna rá.
   const socialNext = returnTo ?? (application ? `/hirdetes/${application.listingId}` : mode === "skipper" ? "/kapitany-dashboard" : undefined)
-  const showSocial = SOCIAL_PROVIDERS.length > 0 && !(teamInvite && inviteEmail)
+  // A telefonos alkalmazásban egyelőre nincs közösségi belépés (components/social-login-buttons.tsx).
+  const inNativeApp = useNativePlatform() !== null
+  const showSocial = SOCIAL_PROVIDERS.length > 0 && !(teamInvite && inviteEmail) && !inNativeApp
 
   // Ide vezet vissza a megerősítő levél (supabase/templates/confirmation.html).
   function getConfirmationRedirectUrl() {

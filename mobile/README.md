@@ -9,7 +9,7 @@ Capacitor-alkalmazás, amely a weboldalt nyitja meg saját ablakban (`server.url
 | éles | www.matrozkereso.com | `eles` változat, `com.matrozkereso.app` | Matrózkereső |
 | teszt | test.matrozkereso.com | `teszt` változat, `com.matrozkereso.app.teszt` | Matrózkereső Teszt |
 
-iPhone-on a teszt változathoz az építés előtt `MATROZ_ENV=test` kell (`MATROZ_ENV=test npx cap sync ios`).
+iPhone-on egy építés egy változat: `node scripts/sync.mjs ios teszt` a tesztet, `node scripts/sync.mjs ios` az élest készíti elő.
 
 ## Mi hol van
 
@@ -18,7 +18,7 @@ iPhone-on a teszt változathoz az építés előtt `MATROZ_ENV=test` kell (`MATR
 - **A fejléc színe**: a rendszersávok ikonjai a készülék világos vagy sötét módját követik (SystemBars), mögöttük az oldal fejléce látszik.
 - **Android vissza gomb**: [components/native-app-bridge.tsx](../components/native-app-bridge.tsx): előbb a nyitott ablakot zárja be, aztán visszalép, a kezdő oldalon a háttérbe teszi az appot.
 - **Külső linkek**: a Capacitor minden más címet (Facebook, térkép, e-mail, telefon) a telefon böngészőjében vagy alkalmazásában nyit meg.
-- **Hálózat nélkül**: [www/offline.html](www/offline.html), újrapróbál, amint visszajön a net.
+- **Hálózat nélkül**: [www/offline.html](www/offline.html), 5 másodpercenként csendben újrapróbálja, és betölt, amint visszajön a net. Androidon ez a lap a mellékfájlokat nem éri el, ezért minden benne van.
 - **Ikon és nyitókép**: `npm run assets` ([scripts/generate-assets.mjs](scripts/generate-assets.mjs)) a logóból.
 
 ## Android építése Windowson

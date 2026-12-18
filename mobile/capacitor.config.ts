@@ -3,8 +3,8 @@ import type { CapacitorConfig } from "@capacitor/cli"
 // A Matrózkereső telefonos alkalmazása: a weboldalt nyitja meg saját ablakban, böngészősáv nélkül. Minden új funkció
 // a webbel együtt érkezik; bolti frissítés csak a telefonos részek (ikon, jogosultságok, natív kód) változásakor kell.
 //
-// MATROZ_ENV=test: a tesztépítés a test.matrozkereso.com oldalt nyitja. Androidon ezt a `teszt` változat kapja (a
-// scripts/sync.mjs külön konfigurációt ír neki), iPhone-on az építés előtt kell megadni.
+// MATROZ_ENV=test: a tesztépítés a test.matrozkereso.com oldalt nyitja. Androidon ezt a `teszt` változat kapja, iPhone-on
+// a `node scripts/sync.mjs ios teszt` (a scripts/sync.mjs a hálózat nélküli lap címét is átírja).
 const isTest = process.env.MATROZ_ENV === "test"
 const host = isTest ? "test.matrozkereso.com" : "www.matrozkereso.com"
 

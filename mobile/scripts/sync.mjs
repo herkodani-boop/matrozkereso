@@ -1,6 +1,6 @@
 // A Capacitor-szinkron (npx cap sync) mindkét androidos változatra. A main az éles konfigurációt kapja
-// (www.matrozkereso.com), a `teszt` változat saját capacitor.config.json-t és app-url.js-t (test.matrozkereso.com).
-// Futtatás a mobile mappából: npm run sync. iPhone-on: MATROZ_ENV=test npx cap sync ios (a macOS-es építésben).
+// (www.matrozkereso.com), a `teszt` változat saját capacitor.config.json-t és hálózat nélküli lapot (test.matrozkereso.com).
+// Futtatás a mobile mappából: npm run sync. iPhone-on (a macOS-es építésben): node scripts/sync.mjs ios [teszt].
 import { execSync } from "node:child_process"
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs"
 import { dirname, join } from "node:path"
@@ -8,6 +8,8 @@ import { fileURLToPath } from "node:url"
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..")
 const platform = process.argv[2] ?? "android"
+// iPhone-on egy építés egy változat: a második argumentum „teszt” esetén a test.matrozkereso.com.
+const iosTest = platform === "ios" && process.argv[3] === "teszt"
 
 async function loadConfig(env) {
   if (env) process.env.MATROZ_ENV = env
@@ -17,12 +19,23 @@ async function loadConfig(env) {
   return module.default
 }
 
-const appUrl = (url) =>
-  `// A mobile/scripts/sync.mjs írja a capacitor.config.ts alapján.\nwindow.MATROZ_APP_URL = ${JSON.stringify(url)}\n`
+// A hálózat nélküli lap (www/offline.html) az éles címmel készül; más változatnál a benne álló cím cserélődik.
+const ELES_URL_LINE = 'window.MATROZ_APP_URL = "https://www.matrozkereso.com"'
+function offlinePage(url) {
+  const page = readFileSync(join(root, "www/offline.html"), "utf8")
+  if (!page.includes(ELES_URL_LINE)) throw new Error("A www/offline.html-ben nincs meg az éles cím sora.")
+  return page.replace(ELES_URL_LINE, `window.MATROZ_APP_URL = ${JSON.stringify(url)}`)
+}
 
 const eles = await loadConfig(null)
-writeFileSync(join(root, "www/app-url.js"), appUrl(eles.server.url))
-execSync(`npx cap sync ${platform}`, { cwd: root, stdio: "inherit", env: { ...process.env, MATROZ_ENV: "" } })
+if (eles.server.url !== "https://www.matrozkereso.com") throw new Error(`Váratlan éles cím: ${eles.server.url}`)
+execSync(`npx cap sync ${platform}`, { cwd: root, stdio: "inherit", env: { ...process.env, MATROZ_ENV: iosTest ? "test" : "" } })
+
+if (iosTest) {
+  const teszt = await loadConfig("test")
+  writeFileSync(join(root, "ios/App/App/public/offline.html"), offlinePage(teszt.server.url))
+  console.log(`iPhone, teszt változat: ${teszt.server.url}`)
+}
 
 if (platform === "android") {
   const teszt = await loadConfig("test")
@@ -31,6 +44,6 @@ if (platform === "android") {
   const assets = join(root, "android/app/src/teszt/assets")
   mkdirSync(join(assets, "public"), { recursive: true })
   writeFileSync(join(assets, "capacitor.config.json"), JSON.stringify(config, null, "\t") + "\n")
-  writeFileSync(join(assets, "public/app-url.js"), appUrl(teszt.server.url))
+  writeFileSync(join(assets, "public/offline.html"), offlinePage(teszt.server.url))
   console.log(`A teszt változat: ${teszt.server.url}`)
 }

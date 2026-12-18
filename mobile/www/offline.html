@@ -47,19 +47,15 @@
   <button id="retry" type="button">Újra</button>
   <p class="status" id="status" role="status"></p>
 </main>
-<script src="app-url.js"></script>
 <script>
-  (function () {
-    var url = window.MATROZ_APP_URL || "https://www.matrozkereso.com"
+  // A cím a lapban áll (Androidon a hibalap a mellékfájlokat nem éri el); a teszt változatét a scripts/sync.mjs írja át.
+  window.MATROZ_APP_URL = "https://www.matrozkereso.com"
+  ;(function () {
+    var url = window.MATROZ_APP_URL
     var button = document.getElementById("retry")
     var status = document.getElementById("status")
     var busy = false
-    function retry() {
-      if (busy) return
-      if (navigator.onLine === false) {
-        status.textContent = "Még mindig nincs kapcsolat."
-        return
-      }
+    function load() {
       busy = true
       button.disabled = true
       status.textContent = "Betöltés…"
@@ -67,9 +63,17 @@
       // Ha a betöltés közben újra elmegy a net, a gomb ne maradjon letiltva (a lap nem cserélődik le).
       setTimeout(function () { busy = false; button.disabled = false; status.textContent = "" }, 10000)
     }
-    button.addEventListener("click", retry)
-    // Ha visszajön a net, magától újrapróbálja.
-    window.addEventListener("online", retry)
+    // Elérhető-e az oldal: a válasz tartalma nem kell (no-cors), csak az, hogy megjön-e.
+    function check(manual) {
+      if (busy) return
+      fetch(url + "/manifest.webmanifest", { mode: "no-cors", cache: "no-store" }).then(load, function () {
+        if (manual) status.textContent = "Még mindig nincs kapcsolat."
+      })
+    }
+    button.addEventListener("click", function () { check(true) })
+    // Ha visszajön a net, magától betölt: az online eseményre és 5 másodpercenként csendben megnézi.
+    window.addEventListener("online", function () { check(false) })
+    setInterval(function () { if (!document.hidden) check(false) }, 5000)
   })()
 </script>
 </body>
