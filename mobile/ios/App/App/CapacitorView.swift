@@ -1,10 +1,2 @@
-import SwiftUI
-import Capacitor
-
-public struct CapacitorView: UIViewControllerRepresentable {
-    public func makeUIViewController(context: Context) -> CAPBridgeViewController {
-        CAPBridgeViewController()
-    }
-
-    public func updateUIViewController(_ vc: CAPBridgeViewController, context: Context) {}
-}
+// A Capacitor SwiftUI-s sablonjának nézete; az app már UIKit-tel indul (SceneDelegate.swift), ez nincs használatban.
+// A fájl azért maradt, mert az Xcode-projekt hivatkozik rá.
