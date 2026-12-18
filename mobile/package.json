@@ -11,7 +11,8 @@
     "@capacitor/splash-screen": "^9.0.2"
   },
   "devDependencies": {
-    "@capacitor/cli": "^9.2.0"
+    "@capacitor/cli": "^9.2.0",
+    "typescript": "^5.7.3"
   },
   "scripts": {
     "sync": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/sync.mjs android",
