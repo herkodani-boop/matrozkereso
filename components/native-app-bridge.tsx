@@ -1,7 +1,8 @@
 "use client"
 
-import { useEffect, useSyncExternalStore } from "react"
+import { useEffect, useState, useSyncExternalStore } from "react"
 import { capacitorBridge, nativePlatform, type NativePlatform } from "@/lib/native-app"
+import { isTestMode } from "@/lib/test-mode"
 
 // A telefonos alkalmazás és az oldal kapcsolata (lib/native-app.ts). Böngészőben nem csinál semmit.
 // - A nyitókép eltűnik, amint az oldal megjelent (különben legfeljebb 5 másodpercig marad, mobile/capacitor.config.ts).
@@ -62,5 +63,38 @@ export function NativeAppBridge() {
     return () => void listener.remove()
   }, [])
 
-  return null
+  return <SafeAreaProbe />
+}
+
+// IDEIGLENES (2026-12-18, az iPhone-os notch-hiba kivizsgálása): az iPhone-os appban, csak a tesztszerveren, egy apró
+// sor mutatja a mért széleket és a viewport beállítását. A hiba javítása után törlendő.
+function SafeAreaProbe() {
+  const platform = useNativePlatform()
+  const [text, setText] = useState("")
+  useEffect(() => {
+    if (!isTestMode || platform !== "ios") return
+    const probe = document.createElement("div")
+    probe.style.cssText =
+      "position:fixed;visibility:hidden;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)"
+    document.body.appendChild(probe)
+    const measure = () => {
+      const style = getComputedStyle(probe)
+      const viewport = document.querySelector('meta[name="viewport"]')?.getAttribute("content") ?? "nincs"
+      setText(
+        `szélek f${style.paddingTop} j${style.paddingRight} a${style.paddingBottom} b${style.paddingLeft} · ${window.innerWidth}×${window.innerHeight} · ${viewport}`,
+      )
+    }
+    measure()
+    const timer = window.setInterval(measure, 2000)
+    return () => {
+      window.clearInterval(timer)
+      probe.remove()
+    }
+  }, [platform])
+  if (!text) return null
+  return (
+    <div className="pointer-events-none fixed inset-x-0 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-[100] mx-2 rounded bg-black/75 px-2 py-1 text-center text-[10px] leading-tight text-white">
+      {text}
+    </div>
+  )
 }

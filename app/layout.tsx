@@ -56,6 +56,10 @@ export const metadata: Metadata = {
 }
 
 export const viewport: Viewport = {
+  // A lap a képernyő széléig ér (notch, óra, home-csík alá is), a helyüket az env(safe-area-inset-*) értékekkel
+  // hagyjuk ki (app/globals.css, fejléc). A telefonos alkalmazásnak ez kell; az iPhone webnézete az utólag,
+  // szkripttel beírt viewport-fit-et nem vette át. Böngészőben, ahol nincs ilyen sáv, az értékek 0-k.
+  viewportFit: 'cover',
   colorScheme: 'light dark',
   themeColor: [
     { media: '(prefers-color-scheme: light)', color: 'white' },

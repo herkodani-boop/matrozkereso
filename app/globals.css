@@ -168,9 +168,12 @@
 html[data-native-app] [data-hide-in-app] {
   display: none !important;
 }
-html[data-native-app] body {
+/* viewport-fit=cover mindenhol (app/layout.tsx): a fekvő iPhone notchja és a home-csík a böngészőben is kimarad. */
+body {
   padding-right: env(safe-area-inset-right);
   padding-bottom: env(safe-area-inset-bottom);
   padding-left: env(safe-area-inset-left);
+}
+html[data-native-app] body {
   -webkit-tap-highlight-color: transparent;
 }
