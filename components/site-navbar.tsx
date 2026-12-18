@@ -16,6 +16,7 @@ import { stepBackToBrowse } from "@/components/listing/browse-memory"
 import { useSwipeToClose } from "@/components/use-swipe-to-close"
 import { useCrewData } from "@/components/crew/crew-data"
 import { NEW_BOAT_HREF } from "@/components/crew/own-boat-card"
+import { APP_REFRESH_STARTED_EVENT } from "@/lib/native-app"
 import { supabase } from "@/lib/supabase"
 import { isTestMode } from "@/lib/test-mode"
 import { clearHungarianValidationMessage, setHungarianValidationMessage } from "@/lib/hungarian-form-validation"
@@ -252,10 +253,13 @@ export function SiteNavbar() {
       void fetchProfile()
     }
     window.addEventListener("profile-updated", handleProfileUpdated)
+    // Lehúzásos frissítés a telefonos alkalmazásban (lib/native-app.ts).
+    window.addEventListener(APP_REFRESH_STARTED_EVENT, handleProfileUpdated)
 
     return () => {
       active = false
       window.removeEventListener("profile-updated", handleProfileUpdated)
+      window.removeEventListener(APP_REFRESH_STARTED_EVENT, handleProfileUpdated)
     }
   }, [userId])
 
@@ -283,9 +287,11 @@ export function SiteNavbar() {
     // A kapitányi pulton felvett első hajó után (skipper-dashboard: boats-updated).
     const handleBoatsUpdated = () => void fetchBoat()
     window.addEventListener("boats-updated", handleBoatsUpdated)
+    window.addEventListener(APP_REFRESH_STARTED_EVENT, handleBoatsUpdated)
     return () => {
       active = false
       window.removeEventListener("boats-updated", handleBoatsUpdated)
+      window.removeEventListener(APP_REFRESH_STARTED_EVENT, handleBoatsUpdated)
     }
   }, [userId, pathname])
 

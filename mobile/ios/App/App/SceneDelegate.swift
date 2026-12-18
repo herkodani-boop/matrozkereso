@@ -6,6 +6,8 @@ import Capacitor
 // voltak, és a fejléc becsúszott a notch és az óra alá. Itt a webnézet a teljes képernyőt kitölti (contentInset:
 // "never"), de a notch, az óra és a home-csík helyét ismeri, és az oldal azzal hagy helyet (viewport-fit=cover).
 //
+// A gyökér az AppViewController (lehúzásos frissítés, AppViewController.swift).
+//
 // A megnyitott linkek (egyedi séma, Universal Links) a Capacitor saját továbbítójához mennek.
 class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     var window: UIWindow?
@@ -17,7 +19,7 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     ) {
         guard let windowScene = scene as? UIWindowScene else { return }
         let window = UIWindow(windowScene: windowScene)
-        window.rootViewController = CAPBridgeViewController()
+        window.rootViewController = AppViewController()
         self.window = window
         window.makeKeyAndVisible()
         SceneDelegateProxy.shared.scene(scene, willConnectTo: session, options: connectionOptions)

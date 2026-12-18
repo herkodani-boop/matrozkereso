@@ -1,5 +1,12 @@
 import { afterEach, describe, expect, it, vi } from "vitest"
-import { NATIVE_APP_SCRIPT, nativePlatform, nativePlatformFromUserAgent } from "@/lib/native-app"
+import {
+  NATIVE_APP_SCRIPT,
+  nativePlatform,
+  nativePlatformFromUserAgent,
+  reportRefreshDone,
+  trackNetworkActivity,
+  waitForNetworkIdle,
+} from "@/lib/native-app"
 
 const chrome = "Mozilla/5.0 (Linux; Android 16; Pixel 9) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0 Mobile Safari/537.36"
 
@@ -50,5 +57,74 @@ describe("NATIVE_APP_SCRIPT", () => {
     expect(document.documentElement.hasAttribute("data-native-app")).toBe(false)
     expect(nativePlatform()).toBeNull()
     expect(document.querySelector('meta[name="viewport"]')?.getAttribute("content")).toBe("width=device-width, initial-scale=1")
+  })
+})
+
+describe("waitForNetworkIdle", () => {
+  it("waits for the minimum time, then for the requests to settle", async () => {
+    vi.useFakeTimers()
+    try {
+      const activity = { pending: 1, lastChange: Date.now() }
+      let done = false
+      void waitForNetworkIdle(activity, { minMs: 700, quietMs: 300, maxMs: 7000 }).then(() => (done = true))
+
+      await vi.advanceTimersByTimeAsync(1500)
+      expect(done).toBe(false) // még fut egy kérés
+
+      activity.pending = 0
+      activity.lastChange = Date.now()
+      await vi.advanceTimersByTimeAsync(200)
+      expect(done).toBe(false) // még nem volt elég csend
+      await vi.advanceTimersByTimeAsync(300)
+      expect(done).toBe(true)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it("gives up after the maximum time", async () => {
+    vi.useFakeTimers()
+    try {
+      const activity = { pending: 1, lastChange: Date.now() }
+      let done = false
+      void waitForNetworkIdle(activity, { minMs: 700, quietMs: 300, maxMs: 7000 }).then(() => (done = true))
+      await vi.advanceTimersByTimeAsync(6900)
+      expect(done).toBe(false)
+      await vi.advanceTimersByTimeAsync(200)
+      expect(done).toBe(true)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+})
+
+describe("trackNetworkActivity", () => {
+  it("counts the requests in flight", async () => {
+    let finish: (value: Response) => void = () => {}
+    const original = vi.fn(() => new Promise<Response>((resolve) => (finish = resolve)))
+    vi.stubGlobal("fetch", original)
+    window.fetch = original as unknown as typeof window.fetch
+    const activity = trackNetworkActivity()
+    expect(activity.pending).toBe(0)
+
+    const request = window.fetch("/x")
+    expect(activity.pending).toBe(1)
+    finish(new Response("ok"))
+    await request
+    expect(activity.pending).toBe(0)
+  })
+})
+
+describe("reportRefreshDone", () => {
+  it("tells the app that the refresh is over", () => {
+    const nativePromise = vi.fn(() => Promise.resolve())
+    ;(window as unknown as { Capacitor: unknown }).Capacitor = { nativePromise }
+    reportRefreshDone()
+    expect(nativePromise).toHaveBeenCalledWith("PullRefresh", "done", {})
+    delete (window as unknown as { Capacitor?: unknown }).Capacitor
+  })
+
+  it("does nothing in a browser", () => {
+    expect(() => reportRefreshDone()).not.toThrow()
   })
 })

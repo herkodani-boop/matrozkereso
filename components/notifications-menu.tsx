@@ -16,6 +16,7 @@ import {
 import { authorizedFetch } from "@/components/crew/crew-data"
 import { Skeleton } from "@/components/ui/skeleton"
 import { useSwipeToClose } from "@/components/use-swipe-to-close"
+import { APP_REFRESH_STARTED_EVENT } from "@/lib/native-app"
 import { loadJoinRequests } from "@/components/skipper-dashboard/join-requests-data"
 
 // Ha az "utoljára megnézve" mező még nincs az adatbázisban, a böngészőben tartjuk nyilván.
@@ -240,7 +241,12 @@ export function NotificationsMenu({ userId, boatId, crewHref }: { userId: string
   useEffect(() => {
     refresh()
     window.addEventListener("focus", refresh)
-    return () => window.removeEventListener("focus", refresh)
+    // Lehúzásos frissítés a telefonos alkalmazásban (lib/native-app.ts).
+    window.addEventListener(APP_REFRESH_STARTED_EVENT, refresh)
+    return () => {
+      window.removeEventListener("focus", refresh)
+      window.removeEventListener(APP_REFRESH_STARTED_EVENT, refresh)
+    }
   }, [refresh])
 
   useEffect(() => {

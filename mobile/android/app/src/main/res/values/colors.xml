@@ -4,4 +4,7 @@
     <color name="splash_background">#0E3F57</color>
     <!-- Az oldal háttere (app/globals.css, a background változó), hogy betöltéskor ne villanjon más szín. -->
     <color name="app_background">#FFFFFF</color>
+    <!-- A lehúzásos frissítés pörgettyűje: a logó kékje fehér körön. -->
+    <color name="refresh_spinner">#0E3F57</color>
+    <color name="refresh_background">#FFFFFF</color>
 </resources>

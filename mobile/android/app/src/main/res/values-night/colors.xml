@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="app_background">#0A0A0A</color>
+    <color name="refresh_spinner">#8CC7E6</color>
+    <color name="refresh_background">#262626</color>
 </resources>

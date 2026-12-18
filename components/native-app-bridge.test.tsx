@@ -1,5 +1,11 @@
-import { afterEach, describe, expect, it, vi } from "vitest"
-import { handleBackButton } from "@/components/native-app-bridge"
+import { act, render, screen } from "@testing-library/react"
+import { useEffect, useState } from "react"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { AppRefreshBoundary, handleBackButton } from "@/components/native-app-bridge"
+import { APP_REFRESH_EVENT, APP_REFRESH_STARTED_EVENT } from "@/lib/native-app"
+
+const refresh = vi.fn()
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }))
 
 // A jsdom nem számol elrendezést; a látható elemnek legyen egy téglalapja.
 function visible(element: HTMLElement) {
@@ -63,5 +69,77 @@ describe("handleBackButton", () => {
     handleBackButton(false, actions)
     expect(actions.minimize).toHaveBeenCalledTimes(1)
     expect(actions.back).not.toHaveBeenCalled()
+  })
+})
+
+describe("AppRefreshBoundary", () => {
+  const nativePromise = vi.fn(() => Promise.resolve())
+  let mounts = 0
+
+  // Betöltéskor „adatot kér”, mint a lapok.
+  function Page() {
+    const [value] = useState(() => ++mounts)
+    useEffect(() => {}, [])
+    return <p>lap {value}</p>
+  }
+
+  beforeEach(() => {
+    mounts = 0
+    refresh.mockClear()
+    nativePromise.mockClear()
+    document.documentElement.dataset.nativeApp = "ios"
+    ;(window as unknown as { Capacitor: unknown }).Capacitor = { nativePromise }
+    vi.useFakeTimers()
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+    delete document.documentElement.dataset.nativeApp
+    delete (window as unknown as { Capacitor?: unknown }).Capacitor
+  })
+
+  it("reloads the page content, then tells the app", async () => {
+    const started = vi.fn()
+    window.addEventListener(APP_REFRESH_STARTED_EVENT, started)
+    render(<AppRefreshBoundary><Page /></AppRefreshBoundary>)
+    expect(screen.getByText("lap 1")).toBeInTheDocument()
+
+    act(() => {
+      window.dispatchEvent(new Event(APP_REFRESH_EVENT))
+    })
+    expect(screen.getByText("lap 2")).toBeInTheDocument()
+    expect(refresh).toHaveBeenCalledTimes(1)
+    expect(started).toHaveBeenCalledTimes(1)
+    expect(nativePromise).not.toHaveBeenCalled()
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1200)
+    })
+    expect(nativePromise).toHaveBeenCalledWith("PullRefresh", "done", {})
+    window.removeEventListener(APP_REFRESH_STARTED_EVENT, started)
+  })
+
+  it("does not refresh while a dialog is open", () => {
+    const dialog = visible(document.createElement("div"))
+    dialog.setAttribute("role", "dialog")
+    document.body.append(dialog)
+    render(<AppRefreshBoundary><Page /></AppRefreshBoundary>)
+
+    act(() => {
+      window.dispatchEvent(new Event(APP_REFRESH_EVENT))
+    })
+    expect(screen.getByText("lap 1")).toBeInTheDocument()
+    expect(refresh).not.toHaveBeenCalled()
+    expect(nativePromise).toHaveBeenCalledWith("PullRefresh", "done", {})
+  })
+
+  it("ignores the event in a browser", () => {
+    delete document.documentElement.dataset.nativeApp
+    render(<AppRefreshBoundary><Page /></AppRefreshBoundary>)
+    act(() => {
+      window.dispatchEvent(new Event(APP_REFRESH_EVENT))
+    })
+    expect(screen.getByText("lap 1")).toBeInTheDocument()
+    expect(refresh).not.toHaveBeenCalled()
   })
 })

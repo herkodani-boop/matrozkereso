@@ -3,7 +3,7 @@ import { Geist, Geist_Mono } from 'next/font/google'
 import './globals.css'
 import { AuthProvider } from '@/components/auth-provider'
 import { ErrorReporter } from '@/components/error-reporter'
-import { NativeAppBridge } from '@/components/native-app-bridge'
+import { AppRefreshBoundary, NativeAppBridge } from '@/components/native-app-bridge'
 import { ProfileCompletionGate } from '@/components/profile-completion-gate'
 import { SiteAnalytics } from '@/components/site-analytics'
 import { SiteNavbar } from '@/components/site-navbar'
@@ -85,7 +85,7 @@ export default function RootLayout({
         <AuthProvider>
           <SiteNavbar />
           <ProfileCompletionGate />
-          {children}
+          <AppRefreshBoundary>{children}</AppRefreshBoundary>
         </AuthProvider>
         {process.env.NODE_ENV === 'production' && <SiteAnalytics />}
         {process.env.NODE_ENV === 'production' && <ErrorReporter />}

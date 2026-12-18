@@ -35,3 +35,56 @@ export function capacitorBridge(): CapacitorBridge | null {
   if (typeof window === "undefined") return null
   return (window as unknown as { Capacitor?: CapacitorBridge }).Capacitor ?? null
 }
+
+// Lehúzásos frissítés (a natív rész: mobile/ios/App/App/AppViewController.swift, mobile/android/.../MainActivity.java).
+// Az app a lehúzásra ezt az eseményt küldi az oldalnak; az oldal frissít, és a PullRefresh.done híváson át szól
+// vissza, hogy a pörgettyű leállhat (különben az app maga is leállítja pár másodperc után).
+export const APP_REFRESH_EVENT = "app:refresh"
+// Ezt az AppRefreshBoundary küldi, ha tényleg frissít (nincs nyitott ablak): a lapon kívüli részek (fejléc, csengő)
+// erre töltenek újra. A lap tartalma ilyenkor újraindul.
+export const APP_REFRESH_STARTED_EVENT = "app:refresh-started"
+
+export function reportRefreshDone() {
+  capacitorBridge()?.nativePromise?.("PullRefresh", "done", {})?.catch(() => {})
+}
+
+// A folyamatban lévő lekérdezések számlálója: ebből tudjuk, mikor ért véget a frissítés. Csak az appban kapcsoljuk be.
+export type NetworkActivity = { pending: number; lastChange: number }
+
+let networkActivity: NetworkActivity | null = null
+
+export function trackNetworkActivity(): NetworkActivity {
+  if (networkActivity) return networkActivity
+  const state: NetworkActivity = { pending: 0, lastChange: Date.now() }
+  networkActivity = state
+  const original = window.fetch.bind(window)
+  window.fetch = (...args) => {
+    state.pending += 1
+    state.lastChange = Date.now()
+    return original(...args).finally(() => {
+      state.pending -= 1
+      state.lastChange = Date.now()
+    })
+  }
+  return state
+}
+
+// Vár, amíg a lekérdezések lecsendesednek: legalább minMs-ig (hogy a frissítés elinduljon), utána amíg nincs
+// folyamatban lévő kérés és quietMs ideje nem volt új; legfeljebb maxMs-ig.
+export function waitForNetworkIdle(
+  activity: NetworkActivity,
+  { minMs, quietMs, maxMs }: { minMs: number; quietMs: number; maxMs: number },
+): Promise<void> {
+  const start = Date.now()
+  return new Promise((resolve) => {
+    const timer = setInterval(() => {
+      const now = Date.now()
+      const elapsed = now - start
+      const quiet = activity.pending <= 0 && now - activity.lastChange >= quietMs
+      if (elapsed >= maxMs || (elapsed >= minMs && quiet)) {
+        clearInterval(timer)
+        resolve()
+      }
+    }, 100)
+  })
+}

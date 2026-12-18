@@ -1,12 +1,23 @@
 "use client"
 
-import { useEffect, useSyncExternalStore } from "react"
-import { capacitorBridge, nativePlatform, type NativePlatform } from "@/lib/native-app"
+import { useRouter } from "next/navigation"
+import { Fragment, startTransition, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react"
+import {
+  APP_REFRESH_EVENT,
+  APP_REFRESH_STARTED_EVENT,
+  capacitorBridge,
+  nativePlatform,
+  reportRefreshDone,
+  trackNetworkActivity,
+  waitForNetworkIdle,
+  type NativePlatform,
+} from "@/lib/native-app"
 
 // A telefonos alkalmazás és az oldal kapcsolata (lib/native-app.ts). Böngészőben nem csinál semmit.
 // - A nyitókép eltűnik, amint az oldal megjelent (különben legfeljebb 5 másodpercig marad, mobile/capacitor.config.ts).
 // - Android vissza gombja: előbb a nyitott ablakot vagy lapot zárja be, aztán az előző oldalra lép, a kezdő oldalon
 //   pedig a háttérbe teszi az appot (mint a többi alkalmazás).
+// - Lehúzásos frissítés: AppRefreshBoundary (lent).
 
 // Ami a vissza gombra előbb bezárul: ablakok, alulról nyíló lapok, menük, legördülő listák.
 const OVERLAY_SELECTOR = '[role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"]'
@@ -63,4 +74,39 @@ export function NativeAppBridge() {
   }, [])
 
   return null
+}
+
+// Lehúzásos frissítés. A natív rész (iOS: UIRefreshControl, Android: SwipeRefreshLayout) az APP_REFRESH_EVENT-et küldi;
+// ilyenkor a szerveroldali lapok adatai újratöltődnek (router.refresh), a lap tartalma pedig újraindul, így minden
+// komponens, ami betöltéskor kér adatot, újra lekéri a sajátját. A fejléc és a csengő az APP_REFRESH_STARTED_EVENT-re
+// tölt újra. Nyitott ablaknál, alsó lapnál vagy menünél nem frissít (a bennük lévő szöveg ne vesszen el). Ha a
+// lekérdezések lecsendesedtek (de legfeljebb 7 mp után), szól az appnak, hogy a pörgettyű leállhat.
+export function AppRefreshBoundary({ children }: { children: ReactNode }) {
+  const router = useRouter()
+  const [generation, setGeneration] = useState(0)
+  const refreshing = useRef(false)
+
+  useEffect(() => {
+    if (!nativePlatform()) return
+    const activity = trackNetworkActivity()
+    const onRefresh = () => {
+      if (refreshing.current) return
+      if (openOverlay()) {
+        reportRefreshDone()
+        return
+      }
+      refreshing.current = true
+      window.dispatchEvent(new Event(APP_REFRESH_STARTED_EVENT))
+      startTransition(() => router.refresh())
+      setGeneration((value) => value + 1)
+      void waitForNetworkIdle(activity, { minMs: 700, quietMs: 300, maxMs: 7000 }).then(() => {
+        refreshing.current = false
+        reportRefreshDone()
+      })
+    }
+    window.addEventListener(APP_REFRESH_EVENT, onRefresh)
+    return () => window.removeEventListener(APP_REFRESH_EVENT, onRefresh)
+  }, [router])
+
+  return <Fragment key={generation}>{children}</Fragment>
 }
