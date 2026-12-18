@@ -14,7 +14,7 @@ iPhone-on egy építés egy változat: `node scripts/sync.mjs ios teszt` a teszt
 ## Mi hol van
 
 - **A weboldal felismeri az appot**: a böngészőazonosító végén `MatrozkeresoApp/android` vagy `MatrozkeresoApp/ios` áll. A [lib/native-app.ts](../lib/native-app.ts) a `<html>`-re `data-native-app` attribútumot tesz, a `data-hide-in-app` jelű elemek ott nem látszanak (a Súgó „Telefonra tehető” kérdése, egyelőre a Google-belépés).
-- **A telefon szélei**: az appban `viewport-fit=cover`, a fejléc a felső sáv alá nyúlik, a lapok és értesítések az alsó sáv fölött maradnak (`env(safe-area-inset-*)`, böngészőben 0).
+- **A telefon szélei**: a lap `viewport-fit=cover`-rel jön a szerverről ([app/layout.tsx](../app/layout.tsx); a szkripttel utólag beírtat az iPhone webnézete nem vette át), a fejléc a felső sáv alá nyúlik, a lapok és értesítések az alsó sáv fölött maradnak (`env(safe-area-inset-*)`, ahol nincs ilyen sáv, 0). iPhone-on az ablak UIKit-tel készül (SceneDelegate.swift), nem a sablon SwiftUI-jával.
 - **A fejléc színe**: a rendszersávok ikonjai a készülék világos vagy sötét módját követik (SystemBars), mögöttük az oldal fejléce látszik.
 - **Android vissza gomb**: [components/native-app-bridge.tsx](../components/native-app-bridge.tsx): előbb a nyitott ablakot zárja be, aztán visszalép, a kezdő oldalon a háttérbe teszi az appot.
 - **Külső linkek**: a Capacitor minden más címet (Facebook, térkép, e-mail, telefon) a telefon böngészőjében vagy alkalmazásában nyit meg.
