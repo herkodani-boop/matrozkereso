@@ -119,6 +119,26 @@ describe("AppRefreshBoundary", () => {
     window.removeEventListener(APP_REFRESH_STARTED_EVENT, started)
   })
 
+  it("shows the spinner on the iPhone while refreshing, and hides it afterwards", async () => {
+    render(<AppRefreshBoundary><Page /></AppRefreshBoundary>)
+    const spinner = document.querySelector("[data-refresh-spinner]")
+    expect(spinner).toHaveClass("opacity-0")
+    act(() => {
+      window.dispatchEvent(new Event(APP_REFRESH_EVENT))
+    })
+    expect(document.querySelector("[data-refresh-spinner]")).toHaveClass("opacity-100")
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1200)
+    })
+    expect(document.querySelector("[data-refresh-spinner]")).toHaveClass("opacity-0")
+  })
+
+  it("leaves the spinner to the system on Android", () => {
+    document.documentElement.dataset.nativeApp = "android"
+    render(<AppRefreshBoundary><Page /></AppRefreshBoundary>)
+    expect(document.querySelector("[data-refresh-spinner]")).toBeNull()
+  })
+
   it("does not refresh while a dialog is open", () => {
     const dialog = visible(document.createElement("div"))
     dialog.setAttribute("role", "dialog")

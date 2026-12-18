@@ -1,5 +1,6 @@
 "use client"
 
+import { Loader2 } from "lucide-react"
 import { useRouter } from "next/navigation"
 import { Fragment, startTransition, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react"
 import {
@@ -81,9 +82,27 @@ export function NativeAppBridge() {
 // komponens, ami betöltéskor kér adatot, újra lekéri a sajátját. A fejléc és a csengő az APP_REFRESH_STARTED_EVENT-re
 // tölt újra. Nyitott ablaknál, alsó lapnál vagy menünél nem frissít (a bennük lévő szöveg ne vesszen el). Ha a
 // lekérdezések lecsendesedtek (de legfeljebb 7 mp után), szól az appnak, hogy a pörgettyű leállhat.
+// Az iPhone-on a pörgettyűt az oldal rajzolja: a webnézet a notch alá is kinyúlik, a rendszer saját pörgettyűje oda
+// kerülne (vagy nem látszana). A felső sáv (óra, notch) alatt, vízszintesen középen áll. Androidon a natív pörgettyű
+// (SwipeRefreshLayout) látszik, ott nem kell.
+export function RefreshSpinner({ visible }: { visible: boolean }) {
+  return (
+    <div
+      aria-hidden="true"
+      data-refresh-spinner=""
+      className={`pointer-events-none fixed left-1/2 z-[60] flex size-10 -translate-x-1/2 items-center justify-center rounded-full bg-card text-foreground shadow-lg ring-1 ring-border transition-opacity duration-200 ${visible ? "opacity-100" : "opacity-0"}`}
+      style={{ top: "calc(env(safe-area-inset-top) + 12px)" }}
+    >
+      <Loader2 className="size-5 animate-spin" />
+    </div>
+  )
+}
+
 export function AppRefreshBoundary({ children }: { children: ReactNode }) {
   const router = useRouter()
   const [generation, setGeneration] = useState(0)
+  const [spinning, setSpinning] = useState(false)
+  const platform = useNativePlatform()
   const refreshing = useRef(false)
 
   useEffect(() => {
@@ -96,11 +115,13 @@ export function AppRefreshBoundary({ children }: { children: ReactNode }) {
         return
       }
       refreshing.current = true
+      setSpinning(nativePlatform() === "ios")
       window.dispatchEvent(new Event(APP_REFRESH_STARTED_EVENT))
       startTransition(() => router.refresh())
       setGeneration((value) => value + 1)
       void waitForNetworkIdle(activity, { minMs: 700, quietMs: 300, maxMs: 7000 }).then(() => {
         refreshing.current = false
+        setSpinning(false)
         reportRefreshDone()
       })
     }
@@ -108,5 +129,10 @@ export function AppRefreshBoundary({ children }: { children: ReactNode }) {
     return () => window.removeEventListener(APP_REFRESH_EVENT, onRefresh)
   }, [router])
 
-  return <Fragment key={generation}>{children}</Fragment>
+  return (
+    <>
+      <Fragment key={generation}>{children}</Fragment>
+      {platform === "ios" && <RefreshSpinner visible={spinning} />}
+    </>
+  )
 }
