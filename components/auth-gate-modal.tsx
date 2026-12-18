@@ -726,7 +726,7 @@ export function AuthGateModal({
       <DialogContent
         sheet={published !== null}
         showCloseButton={!isListingFlow && !published}
-        className={`max-h-[calc(100dvh-2rem)] gap-0 overflow-y-auto overscroll-y-contain touch-pan-y [-webkit-overflow-scrolling:touch] p-0 ${
+        className={`max-h-(--dialog-max-h) gap-0 overflow-y-auto overscroll-y-contain touch-pan-y [-webkit-overflow-scrolling:touch] p-0 ${
           published ? "sm:max-w-md" : isListingFlow ? "rounded-2xl sm:max-w-2xl" : "rounded-2xl sm:max-w-lg"
         }`}
       >

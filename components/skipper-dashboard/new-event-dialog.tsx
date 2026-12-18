@@ -46,7 +46,7 @@ export function NewEventDialog({
       }
     }}>
       {/* Fix fejléc és gombsor, köztük görgethető tartalom: így kis kijelzőn sem lóg ki a mentés gomb. */}
-      <DialogContent className="flex max-h-[calc(100dvh-2rem)] flex-col gap-0 overflow-hidden rounded-2xl p-0 sm:max-h-[calc(100dvh-3rem)] sm:max-w-2xl">
+      <DialogContent className="flex max-h-(--dialog-max-h) flex-col gap-0 overflow-hidden rounded-2xl p-0 sm:max-w-2xl">
         <form noValidate onSubmit={handleCreateEvent} className="flex min-h-0 flex-1 flex-col">
           <div className="shrink-0 border-b border-border px-5 py-4 pr-12 sm:px-6 sm:py-5">
             <DialogHeader className="gap-1.5">

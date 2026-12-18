@@ -168,6 +168,20 @@
 html[data-native-app] [data-hide-in-app] {
   display: none !important;
 }
+/* A felugró ablakok legnagyobb magassága: a képernyő a felső sáv (óra, notch) és az alsó sáv (home-csík) nélkül, a
+   components/ui/dialog.tsx térközeivel. A 100dvh a sávokat is tartalmazza (viewport-fit=cover), azzal az ablak alja lelógna.
+   --dialog-max-h: középre tett ablak; --sheet-max-h: alulról nyíló lap telefonon (az alsó sáv helyét a lap maga hagyja ki). */
+:root {
+  --dialog-max-h: calc(100dvh - max(1rem, env(safe-area-inset-top)) - max(1rem, env(safe-area-inset-bottom)));
+  --sheet-max-h: calc(100dvh - env(safe-area-inset-top));
+}
+@media (min-width: 40rem) {
+  :root {
+    --dialog-max-h: calc(100dvh - max(1.5rem, env(safe-area-inset-top)) - max(1.5rem, env(safe-area-inset-bottom)));
+    --sheet-max-h: var(--dialog-max-h);
+  }
+}
+
 /* viewport-fit=cover mindenhol (app/layout.tsx): a fekvő iPhone notchja és a home-csík a böngészőben is kimarad. */
 body {
   padding-right: env(safe-area-inset-right);
