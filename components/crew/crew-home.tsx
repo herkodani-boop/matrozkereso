@@ -6,6 +6,8 @@ import Link from "next/link"
 import { Check } from "lucide-react"
 import { useAuth } from "@/components/auth-provider"
 import { useCaptainBoats } from "@/components/captain-boats-provider"
+import { LoadingFrame } from "@/components/loading-frame"
+import { SURFACE_TONE, SkeletonListCard } from "@/components/loading-shapes"
 import { Skeleton } from "@/components/ui/skeleton"
 import { getTodayKey, formatLongDate } from "@/components/captain-home/use-captain-home-data"
 import type { Level } from "@/lib/profile-completion"
@@ -71,7 +73,7 @@ export function CrewHome() {
         <PendingJoins requests={invitations.requests} />
 
         {!ready ? (
-          <Skeleton className="h-64 w-full rounded-2xl" />
+          <CrewBodySkeleton />
         ) : isNew ? (
           <>
             <CrewGettingStarted profileDone={gaps !== null && !gaps.name && !gaps.phone && !gaps.level} />
@@ -102,6 +104,19 @@ export function CrewHome() {
         )}
       </main>
     </div>
+  )
+}
+
+// A "Vitorlázásaim" blokk váza. A közös kezdőlap-váz (components/home-skeleton.tsx) is ezt használja.
+export function CrewBodySkeleton() {
+  return (
+    <LoadingFrame className="flex flex-col gap-3.5">
+      <div className="flex flex-col gap-2">
+        <Skeleton className={`h-6 w-40 ${SURFACE_TONE}`} />
+        <Skeleton className={`h-4 w-72 max-w-full ${SURFACE_TONE}`} />
+      </div>
+      <SkeletonListCard rows={3} />
+    </LoadingFrame>
   )
 }
 

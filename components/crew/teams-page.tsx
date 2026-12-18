@@ -8,6 +8,8 @@ import { AlertTriangle, Check, ChevronLeft, ChevronRight, Contact, Eye, LogOut, 
 import { useAuth } from "@/components/auth-provider"
 import { EventMeta } from "@/components/event-facts"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { LoadingFrame } from "@/components/loading-frame"
+import { SkeletonCard, SkeletonListCard } from "@/components/loading-shapes"
 import { Skeleton } from "@/components/ui/skeleton"
 import { getTodayKey } from "@/components/captain-home/use-captain-home-data"
 import { UserSafetyButton } from "@/components/user-safety/user-safety-dialog"
@@ -58,6 +60,7 @@ const sinceFormat = new Intl.DateTimeFormat("hu-HU", { year: "numeric", month: "
 const WEEKDAYS = ["H", "K", "Sze", "Cs", "P", "Szo", "V"]
 
 const card = "overflow-hidden rounded-2xl border border-border bg-card"
+const TEAMS_SUBTITLE = "A csapatod naptára, eseményei és tagjai, egy helyen."
 const cardHeader = "flex flex-wrap items-center justify-between gap-3 border-b border-border/70 px-5 py-3.5"
 
 function isUpcoming(event: TeamEvent, todayKey: string) {
@@ -109,6 +112,44 @@ function AttendanceLine({ event, team, people }: { event: TeamEvent; team: TeamV
         </span>
       ) : null}
       {parts.filter(Boolean).join(" · ")}
+    </div>
+  )
+}
+
+// A csapat nézetének váza: naptár a bal oldalon, a közelgő események és a tagok a jobbon.
+function TeamsBodySkeleton() {
+  return (
+    <LoadingFrame className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
+      <SkeletonCard>
+        <div className="flex items-center justify-between gap-3 border-b border-border/70 px-5 py-3.5">
+          <Skeleton className="h-5 w-36" />
+          <Skeleton className="h-9 w-24 rounded-lg" />
+        </div>
+        <div className="grid grid-cols-7 gap-1.5 p-3 sm:gap-2 sm:p-4">
+          {Array.from({ length: 35 }, (_, index) => (
+            <Skeleton key={index} className="h-10 rounded-lg sm:h-14" />
+          ))}
+        </div>
+      </SkeletonCard>
+      <div className="flex min-w-0 flex-col gap-6">
+        <SkeletonListCard rows={2} button={false} />
+        <SkeletonListCard rows={3} button={false} />
+      </div>
+    </LoadingFrame>
+  )
+}
+
+// A RequireAuth és a Suspense ezt mutatja, amíg a bejelentkezés kiderül: ugyanaz a keret és cím, mint a kész oldalon.
+export function TeamsPageSkeleton() {
+  return (
+    <div className="flex-1 bg-secondary/60">
+      <main className="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-6 sm:px-6 sm:py-8">
+        <div>
+          <h1 className="text-3xl font-bold tracking-tight">Csapataim</h1>
+          <p className="mt-1 text-muted-foreground">{TEAMS_SUBTITLE}</p>
+        </div>
+        <TeamsBodySkeleton />
+      </main>
     </div>
   )
 }
@@ -215,7 +256,7 @@ export function TeamsPage() {
             <p className="mt-1 text-muted-foreground">
               {!current && teams.length > 1
                 ? "Az összesített naptárban látszik, ha ütközik valami."
-                : "A csapatod naptára, eseményei és tagjai, egy helyen."}
+                : TEAMS_SUBTITLE}
             </p>
           </div>
           {teams.length > 1 ? <TeamTabs teams={teams} selected={current?.boatId ?? null} onSelect={select} /> : null}
@@ -225,7 +266,7 @@ export function TeamsPage() {
         {actionError ? <p role="alert" className="rounded-xl border border-destructive/30 bg-card px-5 py-3.5 text-sm text-destructive">{actionError}</p> : null}
 
         {data.status === "loading" ? (
-          <Skeleton className="h-96 w-full rounded-2xl" />
+          <TeamsBodySkeleton />
         ) : data.status === "error" ? (
           <div role="alert" className={`${card} flex flex-wrap items-center justify-between gap-3 px-5 py-4`}>
             <p className="text-sm text-destructive">A csapataidat most nem sikerült betölteni.</p>

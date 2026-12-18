@@ -268,7 +268,7 @@ export function RaceCalendarPicker({
           </label>
         ) : null}
         {state.status === "loading" ? (
-          <p role="status" className="p-4 text-sm text-muted-foreground">Versenynaptár betöltése...</p>
+          <p role="status" className="p-4 text-sm text-muted-foreground">Versenynaptár betöltése…</p>
         ) : state.status === "error" ? (
           <p role="alert" className="p-4 text-sm text-destructive">
             A versenynaptár most nem érhető el. Az esemény adatait kézzel is megadhatod.

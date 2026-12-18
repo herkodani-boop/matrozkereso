@@ -10,6 +10,11 @@ const securityHeaders = [
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   poweredByHeader: false,
+  // A hirdetés oldal (app/hirdetes/[slug]/loading.tsx) a szerver válaszáig vázat mutat, a Next pedig a nem ismert
+  // böngészőknek a metaadatot (og:title, og:image) is csak a váz után, a törzsben küldi. A megosztás-előnézetet adó
+  // levelező- és üzenetküldő appok (Viber, Telegram, Signal stb.) a <head>-ben keresik, ezért mindenkinek blokkolva,
+  // a fejlécben kérjük (így volt a váz előtt is).
+  htmlLimitedBots: /.*/,
   images: {
     unoptimized: true,
   },

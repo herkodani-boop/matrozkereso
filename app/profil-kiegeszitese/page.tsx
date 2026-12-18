@@ -5,6 +5,7 @@ import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
 import { useAuth } from "@/components/auth-provider"
 import { authorizedFetch } from "@/components/crew/crew-data"
+import { CompleteProfileSkeleton } from "@/components/profile-skeletons"
 import { RequireAuth } from "@/components/require-auth"
 import { FacebookLogo, GoogleLogo } from "@/components/social-login-buttons"
 import { Button } from "@/components/ui/button"
@@ -18,8 +19,8 @@ import { supabase } from "@/lib/supabase"
 
 export default function CompleteProfilePage() {
   return (
-    <Suspense fallback={null}>
-      <RequireAuth>
+    <Suspense fallback={<CompleteProfileSkeleton />}>
+      <RequireAuth fallback={<CompleteProfileSkeleton />}>
         <CompleteProfile />
       </RequireAuth>
     </Suspense>

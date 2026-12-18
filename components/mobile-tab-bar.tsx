@@ -1,7 +1,7 @@
 "use client"
 
 import Link from "next/link"
-import type { MouseEvent as ReactMouseEvent, ReactNode } from "react"
+import { useEffect, useState, type MouseEvent as ReactMouseEvent, type ReactNode } from "react"
 import type { LucideIcon } from "lucide-react"
 
 // Telefonon (640 px alatt) a fő menü alsó sávja: ikon + felirat, egyenlő szélességű gombok. A sáv magasságát a
@@ -48,7 +48,25 @@ function TabGlyph({ tab }: { tab: MobileTab }) {
   )
 }
 
+// Ennyi idő után a megérintett gomb akkor is visszaáll, ha az oldalváltás végül nem történt meg.
+const PENDING_MAX_MS = 8000
+
 export function MobileTabBar({ tabs, ready }: { tabs: MobileTab[]; ready: boolean }) {
+  // Az oldalváltás végén (a szerver válaszára várva, lassú hálón akár másodpercekig) vált át az aktuális útvonal, és vele a
+  // tab.active. Addig a megérintett gomb már aktívnak látszik. A from a megérintéskori aktív gomb: ha az útvonal változik,
+  // a függő jelzés lejár.
+  const [pending, setPending] = useState<{ key: string; from: string | null } | null>(null)
+  const activeKey = tabs.find((tab) => tab.active)?.key ?? null
+  // Az útvonal váltásakor a függő jelzés lejár (különben egy későbbi visszatéréskor újra felbukkanna).
+  if (pending && pending.from !== activeKey) setPending(null)
+  const pendingKey = pending && pending.from === activeKey ? pending.key : null
+
+  useEffect(() => {
+    if (!pending) return
+    const timer = window.setTimeout(() => setPending(null), PENDING_MAX_MS)
+    return () => window.clearTimeout(timer)
+  }, [pending])
+
   return (
     <nav
       aria-label="Fő navigáció"
@@ -57,7 +75,8 @@ export function MobileTabBar({ tabs, ready }: { tabs: MobileTab[]; ready: boolea
     >
       {/* Amíg nem tudjuk, ki van bejelentkezve (és kapitány-e), a sáv üres, de a helye megvan: így a gombok nem ugrálnak. */}
       <div className={`flex h-14 ${ready ? "" : "invisible"}`} aria-hidden={ready ? undefined : true}>
-        {tabs.map((tab) => {
+        {tabs.map((original) => {
+          const tab = pendingKey ? { ...original, active: original.key === pendingKey } : original
           const className = `flex min-w-0 flex-1 flex-col items-center justify-center gap-[3px] outline-none focus-visible:bg-muted ${
             tab.active || tab.accent ? "text-brand-ink" : "text-muted-foreground"
           }`
@@ -76,7 +95,12 @@ export function MobileTabBar({ tabs, ready }: { tabs: MobileTab[]; ready: boolea
                 href={tab.href}
                 aria-label={tab.label}
                 aria-current={tab.active ? "page" : undefined}
-                onClick={tab.onClick}
+                onClick={(event) => {
+                  tab.onClick?.(event)
+                  // Csak a sima koppintás visz el az oldalról; Ctrl/Cmd-kattintás új lapot nyit, az aktuális marad.
+                  const plain = event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey
+                  if (plain && !event.defaultPrevented && !original.active) setPending({ key: original.key, from: activeKey })
+                }}
                 className={className}
               >
                 {content}

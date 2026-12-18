@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { DatePicker } from "@/components/ui/date-picker"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { ProfilePageSkeleton } from "@/components/profile-skeletons"
 import { RequireAuth } from "@/components/require-auth"
 import { useAuth } from "@/components/auth-provider"
 import type { User } from "@supabase/supabase-js"
@@ -415,16 +416,14 @@ export default function ProfilPage() {
 
   if (loading) {
     return (
-      <RequireAuth>
-        <main className="mx-auto flex min-h-[calc(100vh-4rem)] max-w-3xl items-center px-4 py-10 sm:px-6">
-          <p className="text-sm text-muted-foreground">Profil betöltése...</p>
-        </main>
+      <RequireAuth fallback={<ProfilePageSkeleton />}>
+        <ProfilePageSkeleton />
       </RequireAuth>
     )
   }
 
   return (
-    <RequireAuth>
+    <RequireAuth fallback={<ProfilePageSkeleton />}>
       <ImageUploadErrorDialog message={avatarError} onClose={() => setAvatarError(null)} />
       <main className="mx-auto max-w-3xl px-4 py-8 sm:px-6 sm:py-10">
         <Button variant="ghost" className="mb-4" onClick={() => router.back()}>

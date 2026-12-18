@@ -6,6 +6,8 @@ import Link from "next/link"
 import { CalendarDays, Check, ChevronDown, ChevronUp, Mail, Plus, UserCheck, UserPlus, Users } from "lucide-react"
 import { useAuth } from "@/components/auth-provider"
 import { useCaptainBoats } from "@/components/captain-boats-provider"
+import { LoadingFrame } from "@/components/loading-frame"
+import { SkeletonCard, SkeletonListCard } from "@/components/loading-shapes"
 import { Skeleton } from "@/components/ui/skeleton"
 import { CrewOverview, useCrewOverviewData, type CrewOverviewData } from "@/components/crew/crew-overview"
 import { useProfileGaps } from "@/components/crew/crew-data"
@@ -108,7 +110,7 @@ export function CaptainHome() {
               </button>
             </div>
           ) : status === "loading" || !data ? (
-            <HomeSkeleton />
+            <CaptainBodySkeleton />
           ) : (
             <>
               {/* Új hajónál a lépéssor mutatja az irányt; üres teendőlistát ilyenkor nem teszünk mellé. */}
@@ -727,14 +729,35 @@ function MyListings({ listings }: { listings: HomeListing[] }) {
   )
 }
 
-function HomeSkeleton() {
+// A "A hajóm" blokk váza: a teendők kártyája, alatta az esemény és az oldalsáv (hajókártya). A közös kezdőlap-váz
+// (components/home-skeleton.tsx) is ezt használja, így a kettő között nem változik az alak.
+export function CaptainBodySkeleton() {
   return (
-    <div className="flex flex-col gap-6" aria-busy="true" aria-label="Betöltés">
-      <Skeleton className="h-40 w-full rounded-2xl" />
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
-        <Skeleton className="h-72 rounded-2xl" />
-        <Skeleton className="h-72 rounded-2xl" />
+    <LoadingFrame className="flex flex-col gap-3.5">
+      <SkeletonListCard rows={2} />
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
+        <div className="flex min-w-0 flex-col gap-4">
+          <SkeletonCard className="flex flex-col gap-3 p-5">
+            <Skeleton className="h-4 w-24" />
+            <Skeleton className="h-6 w-3/5" />
+            <Skeleton className="h-4 w-4/5" />
+            <div className="mt-2 flex gap-2">
+              <Skeleton className="size-9 rounded-full" />
+              <Skeleton className="size-9 rounded-full" />
+              <Skeleton className="size-9 rounded-full" />
+            </div>
+            <Skeleton className="mt-2 h-11 w-36 rounded-lg" />
+          </SkeletonCard>
+        </div>
+        <SkeletonCard>
+          <Skeleton className="h-[150px] rounded-none" />
+          <div className="flex flex-col gap-2.5 p-5">
+            <Skeleton className="h-5 w-1/2" />
+            <Skeleton className="h-4 w-3/4" />
+            <Skeleton className="h-4 w-2/5" />
+          </div>
+        </SkeletonCard>
       </div>
-    </div>
+    </LoadingFrame>
   )
 }

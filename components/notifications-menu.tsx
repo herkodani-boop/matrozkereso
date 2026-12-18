@@ -14,6 +14,7 @@ import {
   type RawNotificationData,
 } from "@/lib/notifications"
 import { authorizedFetch } from "@/components/crew/crew-data"
+import { Skeleton } from "@/components/ui/skeleton"
 import { useSwipeToClose } from "@/components/use-swipe-to-close"
 import { loadJoinRequests } from "@/components/skipper-dashboard/join-requests-data"
 
@@ -321,7 +322,7 @@ export function NotificationsMenu({ userId, boatId, crewHref }: { userId: string
             {failed ? (
               <p className="px-4 py-3 text-sm text-muted-foreground">Az értesítéseket most nem sikerült betölteni.</p>
             ) : items === null ? (
-              <p className="px-4 py-3 text-sm text-muted-foreground">Betöltés…</p>
+              <NotificationsSkeleton />
             ) : items.length === 0 ? (
               <p className="px-4 py-3 text-sm text-muted-foreground">Az elmúlt két hétben nem történt semmi új.</p>
             ) : (
@@ -338,6 +339,24 @@ export function NotificationsMenu({ userId, boatId, crewHref }: { userId: string
           </div>
         </>
       )}
+    </div>
+  )
+}
+
+// Az értesítések sorai, amíg a lista töltődik (nincs késleltetés: a lenyitás után azonnal jelezni kell, hogy dolgozik).
+function NotificationsSkeleton() {
+  return (
+    <div aria-busy="true" className="px-1.5 pb-1.5">
+      <span className="sr-only">Betöltés…</span>
+      {[0, 1, 2].map((index) => (
+        <div key={index} className="flex gap-3 px-3 py-2.5">
+          <span className="mt-2 h-2 w-2 shrink-0" aria-hidden="true" />
+          <div className="flex min-w-0 flex-1 flex-col gap-2">
+            <Skeleton className="h-4 w-4/5" />
+            <Skeleton className="h-3 w-1/2" />
+          </div>
+        </div>
+      ))}
     </div>
   )
 }

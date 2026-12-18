@@ -1,10 +1,15 @@
-import { describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { fireEvent, render, screen, within } from "@testing-library/react"
 import { House, LogIn, Search, Users } from "lucide-react"
 import { MobileTabBar, type MobileTab } from "@/components/mobile-tab-bar"
 
 const home: MobileTab = { key: "home", label: "Kezdőlap", icon: House, href: "/", active: true }
 const browse: MobileTab = { key: "browse", label: "Szabad helyek", shortLabel: "Helyek", icon: Search, href: "/bongeszes" }
+
+// A jsdom nem tud lapot váltani: a linkre koppintás ne zajongjon ("navigation not implemented").
+const blockNavigation = (event: Event) => event.preventDefault()
+beforeEach(() => document.addEventListener("click", blockNavigation))
+afterEach(() => document.removeEventListener("click", blockNavigation))
 
 describe("MobileTabBar", () => {
   it("shows every tab as a link, the current one marked, and only below the sm breakpoint", () => {
@@ -61,5 +66,31 @@ describe("MobileTabBar", () => {
     const nav = screen.getByRole("navigation", { name: "Fő navigáció" })
     expect(nav.firstElementChild).toHaveClass("invisible", "h-14")
     expect(nav.firstElementChild).toHaveAttribute("aria-hidden", "true")
+  })
+  it("moves the active mark to the tapped tab at once, before the new page has arrived, and lets go of the old one", () => {
+    render(<MobileTabBar ready tabs={[home, browse]} />)
+
+    fireEvent.click(screen.getByRole("link", { name: "Szabad helyek" }))
+    expect(screen.getByRole("link", { name: "Szabad helyek" })).toHaveAttribute("aria-current", "page")
+    expect(screen.getByRole("link", { name: "Kezdőlap" })).not.toHaveAttribute("aria-current")
+  })
+
+  it("follows the real route again once the new page has arrived", () => {
+    const { rerender } = render(<MobileTabBar ready tabs={[home, browse]} />)
+    fireEvent.click(screen.getByRole("link", { name: "Szabad helyek" }))
+
+    rerender(<MobileTabBar ready tabs={[{ ...home, active: false }, { ...browse, active: true }]} />)
+    expect(screen.getByRole("link", { name: "Szabad helyek" })).toHaveAttribute("aria-current", "page")
+    // Ha később a Kezdőlap lesz az aktív, a régi függő jelzés már nem számít.
+    rerender(<MobileTabBar ready tabs={[home, browse]} />)
+    expect(screen.getByRole("link", { name: "Kezdőlap" })).toHaveAttribute("aria-current", "page")
+    expect(screen.getByRole("link", { name: "Szabad helyek" })).not.toHaveAttribute("aria-current")
+  })
+
+  it("does not mark a tab that was opened in a new tab with Ctrl-click", () => {
+    render(<MobileTabBar ready tabs={[home, browse]} />)
+
+    fireEvent.click(screen.getByRole("link", { name: "Szabad helyek" }), { ctrlKey: true })
+    expect(screen.getByRole("link", { name: "Kezdőlap" })).toHaveAttribute("aria-current", "page")
   })
 })

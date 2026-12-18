@@ -6,7 +6,7 @@ import { usePathname, useSearchParams } from "next/navigation"
 import { Sailboat, Search, SlidersHorizontal, XIcon } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogClose, DialogContent, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
-import { Skeleton } from "@/components/ui/skeleton"
+import { BrowseListSkeleton } from "@/components/browse/browse-skeleton"
 import { noteOpenedFromBrowse, recallBrowseResults, rememberBrowseResults, takeOpenedFromBrowse } from "@/components/listing/browse-memory"
 import { supabase } from "@/lib/supabase"
 import { useAuth } from "@/components/auth-provider"
@@ -463,19 +463,7 @@ export function BrowseBoats({ initial }: { initial?: { key: string; results: Bro
           ) : loadingAds ? (
             <div aria-busy="true">
               <span className="sr-only">Hirdetések betöltése</span>
-              <Skeleton className="mb-2 h-3 w-28" />
-              <div className="divide-y divide-border overflow-hidden rounded-2xl border border-border bg-card lg:grid lg:gap-3 lg:divide-y-0 lg:overflow-visible lg:rounded-none lg:border-0 lg:bg-transparent xl:grid-cols-2 min-[112.5rem]:grid-cols-3">
-                {[0, 1, 2, 3, 4].map((i) => (
-                  <div key={i} className="flex gap-3 p-3 lg:rounded-2xl lg:border lg:border-border lg:bg-card">
-                    <Skeleton className="size-[60px] shrink-0 rounded-xl min-[380px]:size-[72px] lg:size-24" />
-                    <div className="flex flex-1 flex-col gap-2 pt-1">
-                      <Skeleton className="h-3.5 w-4/5" />
-                      <Skeleton className="h-3 w-3/5" />
-                      <Skeleton className="h-3 w-2/5" />
-                    </div>
-                  </div>
-                ))}
-              </div>
+              <BrowseListSkeleton />
             </div>
           ) : listingsData.length > 0 ? (
             sections ? (

@@ -4,6 +4,7 @@ import Image from "next/image"
 import { useAuth } from "@/components/auth-provider"
 import { Plus, CalendarDays, Users, Trash2, PencilLine, ChevronDown } from "lucide-react"
 import { Button } from "@/components/ui/button"
+import { Skeleton } from "@/components/ui/skeleton"
 import { Badge } from "@/components/ui/badge"
 import { NoteText } from "@/components/crew/crew-ui"
 import { formatMeetingTime } from "@/lib/event-format"
@@ -399,7 +400,15 @@ export function EventsPanel({
                             .sort((first, second) => second.startDate.localeCompare(first.startDate))
                             .map((event) => renderEvent(event, true))}
                           {pastEventsLoading && pastEvents.length === 0 ? (
-                            <p className="px-5 py-4 text-center text-sm text-muted-foreground">Betöltés...</p>
+                            <div aria-busy="true" className="flex flex-col gap-4 px-5 py-4">
+                              <span className="sr-only">Betöltés…</span>
+                              {[0, 1].map((index) => (
+                                <div key={index} className="flex flex-col gap-2">
+                                  <Skeleton className="h-4 w-2/5" />
+                                  <Skeleton className="h-3.5 w-3/5" />
+                                </div>
+                              ))}
+                            </div>
                           ) : null}
                           {pastEvents.length < pastEventsTotal ? (
                             <div className="border-t border-border/70 px-5 py-3 text-center">
@@ -411,7 +420,7 @@ export function EventsPanel({
                                 onClick={() => void loadPastEvents()}
                               >
                                 {pastEventsLoading
-                                  ? "Betöltés..."
+                                  ? "Betöltés…"
                                   : `Továbbiak betöltése (${pastEventsTotal - pastEvents.length} hátra)`}
                               </Button>
                             </div>
