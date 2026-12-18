@@ -4,8 +4,9 @@ import Link from "next/link"
 import { useEffect, useState, type MouseEvent as ReactMouseEvent, type ReactNode } from "react"
 import type { LucideIcon } from "lucide-react"
 
-// Telefonon (640 px alatt) a fő menü alsó sávja: ikon + felirat, egyenlő szélességű gombok. A sáv magasságát a
-// globals.css --tab-bar-h változója adja (a body alsó paddingje és a sáv fölé kerülő elemek ezt használják).
+// Telefonon (640 px alatt) a fő menü alsó sávja: lebegő, lekerekített üvegsáv (globals.css .tab-bar-glass), ikon +
+// felirat, egyenlő szélességű gombok, az aktív mögött átcsúszó kapszulával. A sáv méretét és helyét a globals.css
+// --tab-bar-h és --tab-bar-gap változója adja; a body alsó paddingje és a sáv fölé kerülő elemek a --bottom-inset-et használják.
 export type MobileTab = {
   key: string
   label: string
@@ -26,20 +27,15 @@ export type MobileTab = {
 
 function TabGlyph({ tab }: { tab: MobileTab }) {
   const Icon = tab.icon
-  const pill = tab.accent
-    ? "bg-brand text-white dark:ring-1 dark:ring-inset dark:ring-brand-ink/40"
-    : tab.active
-      ? "bg-brand-soft text-brand-ink"
-      : "text-muted-foreground"
   return (
-    <span className={`relative flex h-7 w-14 items-center justify-center rounded-full transition-colors ${pill}`}>
+    <span className="relative flex h-6 items-center justify-center">
       {tab.avatar ? (
         <span className={`flex rounded-full ${tab.active ? "ring-2 ring-brand-ink" : ""}`}>{tab.avatar}</span>
       ) : Icon ? (
-        <Icon className="h-[22px] w-[22px]" aria-hidden="true" />
+        <Icon className="h-6 w-6" aria-hidden="true" />
       ) : null}
       {tab.badge ? (
-        <span className="absolute -top-1.5 right-1 box-border min-w-[18px] rounded-full border-2 border-background bg-brand-orange px-[3px] text-center text-[11px] leading-[14px] font-bold text-brand-orange-foreground">
+        <span className="absolute -top-1 -right-2.5 box-border min-w-[18px] rounded-full bg-brand-orange px-1 text-center text-[11px] leading-[18px] font-bold text-brand-orange-foreground">
           {tab.badge}
           <span className="sr-only"> válaszra vár</span>
         </span>
@@ -61,6 +57,9 @@ export function MobileTabBar({ tabs, ready }: { tabs: MobileTab[]; ready: boolea
   if (pending && pending.from !== activeKey) setPending(null)
   const pendingKey = pending && pending.from === activeKey ? pending.key : null
 
+  // Az aktív gomb sorszáma a kapszulához (a Belépés teli kék gombja nem kap kapszulát); nincs aktív: a kapszula elrejtve.
+  const pillIndex = tabs.findIndex((tab) => (pendingKey ? tab.key === pendingKey : tab.active) && !tab.accent)
+
   useEffect(() => {
     if (!pending) return
     const timer = window.setTimeout(() => setPending(null), PENDING_MAX_MS)
@@ -71,17 +70,33 @@ export function MobileTabBar({ tabs, ready }: { tabs: MobileTab[]; ready: boolea
     <nav
       aria-label="Fő navigáció"
       data-mobile-tab-bar
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-background pb-[env(safe-area-inset-bottom)] shadow-[0_-2px_10px_rgba(16,26,47,0.06)] sm:hidden"
+      className="tab-bar-glass fixed inset-x-[max(0.875rem,env(safe-area-inset-left))] bottom-(--tab-bar-gap) z-40 box-border h-(--tab-bar-h) rounded-full p-1 sm:hidden"
     >
       {/* Amíg nem tudjuk, ki van bejelentkezve (és kapitány-e), a sáv üres, de a helye megvan: így a gombok nem ugrálnak. */}
-      <div className={`flex h-14 ${ready ? "" : "invisible"}`} aria-hidden={ready ? undefined : true}>
+      <div className={`relative flex h-full ${ready ? "" : "invisible"}`} aria-hidden={ready ? undefined : true}>
+        {/* Az aktív gomb mögötti kapszula: egyenlő szélességű gombokon az oszlop szélességével csúszik át az újra. */}
+        {tabs.length > 0 ? (
+          <span
+            aria-hidden="true"
+            data-tab-pill
+            className="tab-bar-pill pointer-events-none absolute inset-y-0 left-0 rounded-full"
+            style={{
+              width: `${100 / tabs.length}%`,
+              transform: `translateX(${Math.max(pillIndex, 0) * 100}%)`,
+              opacity: pillIndex >= 0 ? 1 : 0,
+            }}
+          />
+        ) : null}
         {tabs.map((original) => {
           const tab = pendingKey ? { ...original, active: original.key === pendingKey } : original
-          const className = `flex min-w-0 flex-1 flex-col items-center justify-center gap-[3px] outline-none focus-visible:bg-muted ${
-            tab.active || tab.accent ? "text-brand-ink" : "text-muted-foreground"
+          const className = `relative z-10 flex min-w-0 flex-1 flex-col items-center justify-center gap-[3px] rounded-full outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-ink ${
+            tab.accent ? "text-white" : tab.active ? "text-(--tab-active)" : "text-(--tab-idle)"
           }`
           const content = (
             <>
+              {tab.accent ? (
+                <span aria-hidden="true" className="absolute inset-0.5 -z-10 rounded-full bg-brand dark:ring-1 dark:ring-inset dark:ring-brand-ink/40" />
+              ) : null}
               <TabGlyph tab={tab} />
               <span className={`max-w-full truncate px-0.5 text-[11px] leading-[13px] ${tab.active || tab.accent ? "font-bold" : "font-semibold"}`}>
                 {tab.shortLabel ?? tab.label}

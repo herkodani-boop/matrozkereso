@@ -131,7 +131,7 @@ export function ListingView({ listing, others }: { listing: PublicListing; other
           </main>
 
           {/* Telefonon az alsó menüsáv fölött tapad (bottom-inset), máshol a képernyő alján. */}
-          <div className="sticky bottom-(--bottom-inset) z-30 border-t border-border bg-background px-4 pb-3 pt-3 sm:pb-5 lg:hidden">
+          <div className="sticky bottom-(--bottom-inset) z-30 border-t border-border bg-background shadow-[0_0.5rem_0_var(--background)] px-4 pb-3 pt-3 sm:pb-5 lg:hidden">
             <div className="mx-auto max-w-2xl">{actions(false)}</div>
           </div>
         </>

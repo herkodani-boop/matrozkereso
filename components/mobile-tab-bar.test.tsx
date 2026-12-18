@@ -16,7 +16,7 @@ describe("MobileTabBar", () => {
     render(<MobileTabBar ready tabs={[home, browse]} />)
 
     const nav = screen.getByRole("navigation", { name: "Fő navigáció" })
-    expect(nav).toHaveClass("sm:hidden", "fixed", "bottom-0")
+    expect(nav).toHaveClass("sm:hidden", "fixed", "tab-bar-glass", "rounded-full")
     expect(within(nav).getByRole("link", { name: "Kezdőlap" })).toHaveAttribute("aria-current", "page")
     expect(within(nav).getByRole("link", { name: "Szabad helyek" })).not.toHaveAttribute("aria-current")
   })
@@ -64,8 +64,27 @@ describe("MobileTabBar", () => {
     render(<MobileTabBar ready={false} tabs={[home, browse]} />)
 
     const nav = screen.getByRole("navigation", { name: "Fő navigáció" })
-    expect(nav.firstElementChild).toHaveClass("invisible", "h-14")
+    expect(nav.firstElementChild).toHaveClass("invisible", "h-full")
     expect(nav.firstElementChild).toHaveAttribute("aria-hidden", "true")
+  })
+
+  it("slides the highlight capsule under the active tab, and hides it when no tab is active", () => {
+    const { rerender } = render(<MobileTabBar ready tabs={[home, browse]} />)
+    const pill = () => document.querySelector<HTMLElement>("[data-tab-pill]")!
+
+    expect(pill().style.width).toBe("50%")
+    expect(pill().style.transform).toBe("translateX(0%)")
+    fireEvent.click(screen.getByRole("link", { name: "Szabad helyek" }))
+    expect(pill().style.transform).toBe("translateX(100%)")
+
+    rerender(<MobileTabBar ready tabs={[{ ...home, active: false }, browse]} />)
+    expect(pill().style.opacity).toBe("0")
+  })
+
+  it("gives the sign-in button its own filled capsule instead of the sliding one", () => {
+    render(<MobileTabBar ready tabs={[home, { key: "login", label: "Belépés", icon: LogIn, accent: true, onClick: vi.fn() }]} />)
+
+    expect(screen.getByRole("button", { name: "Belépés" }).querySelector(".bg-brand")).not.toBeNull()
   })
   it("moves the active mark to the tapped tab at once, before the new page has arrived, and lets go of the old one", () => {
     render(<MobileTabBar ready tabs={[home, browse]} />)
