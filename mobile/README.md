@@ -36,4 +36,10 @@ gradlew assembleTesztDebug   # app/build/outputs/apk/teszt/debug/app-teszt-debug
 
 ## iPhone
 
-Mac nincs: az iOS-építés a GitHub Actions macOS-gépén fut majd, ha az Apple visszaigazolta a fejlesztői tagságot. A `npx cap sync ios` Windowson nem fut le (szimbolikus linket hozna létre), ez a macOS-gépen történik.
+Mac nincs: az iOS-építés a GitHub Actions macOS-gépén fut ([.github/workflows/ios.yml](../.github/workflows/ios.yml)), és onnan megy a TestFlightra. A `npx cap sync ios` Windowson nem fut le (szimbolikus linket hozna létre), ez a macOS-gépen történik.
+
+- **Két app az App Store Connectben**: Matrózkereső (`com.matrozkereso.app`, www) és Matrózkereső Teszt (`com.matrozkereso.app.teszt`, test., csak belső tesztre). A teszt azonosítóját és nevét a `node scripts/sync.mjs ios teszt` írja át az építéskor.
+- **Indítás**: magától, ha a `test` ágon a `mobile/` változik (teszt változat). Kézzel (Actions › iPhone (TestFlight) › Run workflow, teszt vagy éles) csak akkor, ha a munkafolyamat a `main`-en is megvan.
+- **Aláírás**: az Xcode automatikus aláírása az App Store Connect API-kulcsával (Admin szerep; titkok: `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_P8`). A tanúsítványt az Apple kezeli, a repóban nincs.
+- **Buildszám**: a futás sorszáma és próbálkozása (például 2.1); a verziószám a projektben (`MARKETING_VERSION`).
+- **TestFlight**: a teszt appnál a „Fejleszto” belső csoport minden új buildet magától megkap.

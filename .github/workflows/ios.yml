@@ -18,6 +18,8 @@ on:
     branches: [test]
     paths:
       - "mobile/**"
+      - "!mobile/**/*.md"
+      - "!mobile/android/**"
       - ".github/workflows/ios.yml"
 
 permissions:
