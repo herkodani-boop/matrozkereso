@@ -1,6 +1,7 @@
 import { Suspense } from "react"
 import { RequireAuth } from "@/components/require-auth"
-import { TeamsPage, TeamsPageSkeleton } from "@/components/crew/teams-page"
+import { TeamsPage } from "@/components/crew/teams-page"
+import { TeamsPageSkeleton } from "@/components/crew/teams-skeleton"
 import { SiteFooter } from "@/components/site-footer"
 
 export default function CsapataimPage() {

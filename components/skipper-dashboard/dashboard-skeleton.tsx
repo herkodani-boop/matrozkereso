@@ -1,8 +1,8 @@
 import { LoadingFrame } from "@/components/loading-frame"
-import { SkeletonCard } from "@/components/loading-shapes"
+import { SURFACE_TONE, SkeletonCard } from "@/components/loading-shapes"
 import { Skeleton } from "@/components/ui/skeleton"
 
-// A kapitányi vezérlőpult váza: a hajó összegző kártyája, a fülsor és az első lista. A fejléc valódi szöveg.
+// A kapitányi vezérlőpult váza: a hajó kártyája (bannerkép a névvel, alatta a mutatók), a háromfüles sáv és az első lista. A fejléc valódi szöveg.
 function DashboardHeading() {
   return (
     <div className="mb-5">
@@ -18,19 +18,19 @@ export function DashboardBodySkeleton() {
     <>
       <DashboardHeading />
       <LoadingFrame className="flex flex-col gap-6">
-        <SkeletonCard className="flex flex-wrap items-center gap-5 p-5">
-          <Skeleton className="h-24 w-32 shrink-0 rounded-xl" />
-          <div className="flex min-w-0 flex-[999_1_220px] flex-col gap-2.5">
-            <Skeleton className="h-6 w-1/2" />
-            <Skeleton className="h-4 w-3/4" />
-            <Skeleton className="h-4 w-2/5" />
+        <SkeletonCard className="shadow-sm">
+          <Skeleton className={`aspect-[3/1] min-h-44 w-full rounded-none ${SURFACE_TONE}`} />
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-4">
+            <Skeleton className="h-5 w-28" />
+            <Skeleton className="h-5 w-24" />
+            <Skeleton className="h-5 w-32" />
+            <Skeleton className="h-5 w-44" />
           </div>
-          <Skeleton className="h-11 w-32 rounded-lg" />
         </SkeletonCard>
-        <div className="flex gap-2 overflow-hidden">
-          <Skeleton className="h-11 w-28 shrink-0 rounded-lg" />
-          <Skeleton className="h-11 w-28 shrink-0 rounded-lg" />
-          <Skeleton className="h-11 w-28 shrink-0 rounded-lg" />
+        <div className="grid grid-cols-3 gap-1 rounded-xl border border-border bg-card p-1">
+          <Skeleton className="h-[52px] rounded-lg sm:h-10" />
+          <Skeleton className="h-[52px] rounded-lg sm:h-10" />
+          <Skeleton className="h-[52px] rounded-lg sm:h-10" />
         </div>
         <SkeletonCard className="flex flex-col gap-3 p-3">
           {[0, 1, 2].map((index) => (

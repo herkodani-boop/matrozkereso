@@ -1,6 +1,6 @@
 "use client"
 
-import { useCallback, useState } from "react"
+import { useCallback, useEffect, useState } from "react"
 import Image from "next/image"
 import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
@@ -8,15 +8,14 @@ import { AlertTriangle, Check, ChevronLeft, ChevronRight, Contact, Eye, LogOut, 
 import { useAuth } from "@/components/auth-provider"
 import { EventMeta } from "@/components/event-facts"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
-import { LoadingFrame } from "@/components/loading-frame"
-import { SkeletonCard, SkeletonListCard } from "@/components/loading-shapes"
-import { Skeleton } from "@/components/ui/skeleton"
 import { getTodayKey } from "@/components/captain-home/use-captain-home-data"
 import { UserSafetyButton } from "@/components/user-safety/user-safety-dialog"
 import { eventTypeLabel, givenName, weekdayRange } from "@/lib/event-format"
 import { hungarianArticle } from "@/lib/notifications"
+import { rememberTeamsShape, useTeamsShape } from "@/lib/teams-shape"
 import { AnswerToast, type AnswerNotice } from "./answer-toast"
 import { notifyCrewDataChanged, respondToEvent } from "./crew-data"
+import { TEAMS_SUBTITLE, TeamsBodySkeleton, TeamsTabsSkeleton } from "./teams-skeleton"
 import { TeamEventDialog } from "./team-event-dialog"
 import {
   BoatTag,
@@ -60,7 +59,6 @@ const sinceFormat = new Intl.DateTimeFormat("hu-HU", { year: "numeric", month: "
 const WEEKDAYS = ["H", "K", "Sze", "Cs", "P", "Szo", "V"]
 
 const card = "overflow-hidden rounded-2xl border border-border bg-card"
-const TEAMS_SUBTITLE = "A csapatod naptára, eseményei és tagjai, egy helyen."
 const cardHeader = "flex flex-wrap items-center justify-between gap-3 border-b border-border/70 px-5 py-3.5"
 
 function isUpcoming(event: TeamEvent, todayKey: string) {
@@ -116,66 +114,6 @@ function AttendanceLine({ event, team, people }: { event: TeamEvent; team: TeamV
   )
 }
 
-// A csapat nézetének váza: naptár a bal oldalon, a közelgő események és a tagok a jobbon.
-function TeamsBodySkeleton() {
-  return (
-    <LoadingFrame className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
-      {/* A TeamCalendar vázát követi: hónapléptető, hétnapos sáv, alatta lapos napok (mobilon 44 px-es sorok, számmal és
-          pöttyel, asztalin keretes cellák), hogy a kész naptár ne ugorjon. */}
-      <SkeletonCard>
-        <div className="flex items-center justify-between gap-3 border-b border-border/70 px-5 py-3.5">
-          <div className="flex items-center gap-1.5">
-            <Skeleton className="h-10 w-10 rounded-lg" />
-            <Skeleton className="mx-1.5 h-5 w-28" />
-            <Skeleton className="h-10 w-10 rounded-lg" />
-          </div>
-          <Skeleton className="hidden h-4 w-28 sm:block" />
-        </div>
-        <div className="grid grid-cols-7 border-b border-border/70 bg-secondary/50">
-          {Array.from({ length: 7 }, (_, index) => (
-            <span key={index} className="flex h-8 items-center px-2.5 max-sm:justify-center">
-              <Skeleton className="h-2.5 w-5" />
-            </span>
-          ))}
-        </div>
-        <div className="hidden grid-cols-7 sm:grid">
-          {Array.from({ length: 35 }, (_, index) => (
-            <div key={index} className={`min-h-[100px] p-1.5 ${index % 7 !== 6 ? "border-r" : ""} ${index < 28 ? "border-b" : ""} border-border/70`}>
-              <Skeleton className="size-[26px] rounded-full" />
-            </div>
-          ))}
-        </div>
-        <div className="grid grid-cols-7 gap-y-0.5 px-1.5 pb-2.5 sm:hidden">
-          {Array.from({ length: 35 }, (_, index) => (
-            <div key={index} className="flex h-11 items-center justify-center">
-              <Skeleton className="h-3.5 w-4" />
-            </div>
-          ))}
-        </div>
-      </SkeletonCard>
-      <div className="flex min-w-0 flex-col gap-6">
-        <SkeletonListCard rows={2} button={false} />
-        <SkeletonListCard rows={3} button={false} />
-      </div>
-    </LoadingFrame>
-  )
-}
-
-// A RequireAuth és a Suspense ezt mutatja, amíg a bejelentkezés kiderül: ugyanaz a keret és cím, mint a kész oldalon.
-export function TeamsPageSkeleton() {
-  return (
-    <div className="flex-1 bg-secondary/60">
-      <main className="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-6 sm:px-6 sm:py-8">
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight">Csapataim</h1>
-          <p className="mt-1 text-muted-foreground">{TEAMS_SUBTITLE}</p>
-        </div>
-        <TeamsBodySkeleton />
-      </main>
-    </div>
-  )
-}
-
 export function TeamsPage() {
   const { user } = useAuth()
   const userId = user?.id ?? null
@@ -206,6 +144,14 @@ export function TeamsPage() {
 
   const teams = data.teams
   const current = teams.length === 1 ? teams[0] : teams.find((team) => team.boatId === selected) ?? null
+
+  // A következő betöltéskor a váz már ennek a nézetnek az alakját veszi fel (lib/teams-shape.ts).
+  const rememberedShape = useTeamsShape()
+  const ready = data.status === "ready"
+  const ownTeam = teams.some((team) => team.own)
+  useEffect(() => {
+    if (ready) rememberTeamsShape({ count: teams.length === 0 ? "none" : teams.length === 1 ? "one" : "many", own: ownTeam })
+  }, [ready, teams.length, ownTeam])
 
   function select(boatId: string | null) {
     setSelected(boatId)
@@ -281,7 +227,11 @@ export function TeamsPage() {
                 : TEAMS_SUBTITLE}
             </p>
           </div>
-          {teams.length > 1 ? <TeamTabs teams={teams} selected={current?.boatId ?? null} onSelect={select} /> : null}
+          {teams.length > 1 ? (
+            <TeamTabs teams={teams} selected={current?.boatId ?? null} onSelect={select} />
+          ) : data.status === "loading" && rememberedShape.count === "many" ? (
+            <TeamsTabsSkeleton />
+          ) : null}
         </div>
 
         {notice ? <p role="status" className="rounded-xl border border-border bg-card px-5 py-3.5 text-sm">{notice}</p> : null}

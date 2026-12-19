@@ -14,6 +14,11 @@ describe("home kind memory", () => {
     expect(renderHook(() => useHomeKind()).result.current).toBe("crew")
   })
 
+  it("knows the newcomer shape of a crew member without team or application", () => {
+    rememberHomeKind("newcomer")
+    expect(renderHook(() => useHomeKind()).result.current).toBe("newcomer")
+  })
+
   it("ignores a stored value it does not know", () => {
     window.localStorage.setItem("matrozkereso:home-kind", "admin")
     expect(renderHook(() => useHomeKind()).result.current).toBe("captain")

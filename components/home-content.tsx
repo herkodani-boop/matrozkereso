@@ -20,10 +20,11 @@ export function HomeContent({ guest }: { guest?: { listings: OpenListing[] } }) 
 
   // Amíg nem tudjuk, van-e hajója, a közös vázat mutatjuk, hogy ne villanjon fel a rossz változat.
   const resolved = authStatus === "ready" && (!user || (boatsStatus === "ready" && ownerId === user.id))
-  // A következő betöltéskor a váz már ennek a nézetnek az alakját veszi fel (lib/home-kind.ts).
+  // A következő betöltéskor a váz már ennek a nézetnek az alakját veszi fel (lib/home-kind.ts). A hajó nélküli matróz
+  // nézetének alakját (új vagy aktív) a CrewHome jegyzi meg, mert az az adataiból derül ki.
   const hasBoat = boats.length > 0
   useEffect(() => {
-    if (resolved && user) rememberHomeKind(hasBoat ? "captain" : "crew")
+    if (resolved && user && hasBoat) rememberHomeKind("captain")
   }, [resolved, user, hasBoat])
 
   if (guest && (authStatus === "loading" || !user)) return <GuestHome listings={guest.listings} />

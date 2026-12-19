@@ -7,7 +7,7 @@ import { CalendarDays, Check, ChevronDown, ChevronUp, Mail, Plus, UserCheck, Use
 import { useAuth } from "@/components/auth-provider"
 import { useCaptainBoats } from "@/components/captain-boats-provider"
 import { LoadingFrame } from "@/components/loading-frame"
-import { SkeletonCard, SkeletonListCard } from "@/components/loading-shapes"
+import { NextEventSkeleton, SkeletonCard, SkeletonListCard } from "@/components/loading-shapes"
 import { Skeleton } from "@/components/ui/skeleton"
 import { CrewOverview, useCrewOverviewData, type CrewOverviewData } from "@/components/crew/crew-overview"
 import { useProfileGaps } from "@/components/crew/crew-data"
@@ -729,25 +729,16 @@ function MyListings({ listings }: { listings: HomeListing[] }) {
   )
 }
 
-// A "A hajóm" blokk váza: a teendők kártyája, alatta az esemény és az oldalsáv (hajókártya). A közös kezdőlap-váz
-// (components/home-skeleton.tsx) is ezt használja, így a kettő között nem változik az alak.
+// A "A hajóm" blokk váza: a teendők kártyája (egy sor, mint a "Nincs teendőd" állapot), alatta a következő esemény és az
+// oldalsáv (hajókártya). A közös kezdőlap-váz (components/home-skeleton.tsx) is ezt használja, így a kettő között nem
+// változik az alak.
 export function CaptainBodySkeleton() {
   return (
     <LoadingFrame className="flex flex-col gap-3.5">
-      <SkeletonListCard rows={2} />
+      <SkeletonListCard rows={1} />
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
         <div className="flex min-w-0 flex-col gap-4">
-          <SkeletonCard className="flex flex-col gap-3 p-5">
-            <Skeleton className="h-4 w-24" />
-            <Skeleton className="h-6 w-3/5" />
-            <Skeleton className="h-4 w-4/5" />
-            <div className="mt-2 flex gap-2">
-              <Skeleton className="size-9 rounded-full" />
-              <Skeleton className="size-9 rounded-full" />
-              <Skeleton className="size-9 rounded-full" />
-            </div>
-            <Skeleton className="mt-2 h-11 w-36 rounded-lg" />
-          </SkeletonCard>
+          <NextEventSkeleton />
         </div>
         <SkeletonCard>
           <Skeleton className="h-[150px] rounded-none" />

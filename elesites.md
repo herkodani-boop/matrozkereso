@@ -275,6 +275,7 @@ A látványterv: „Belépés Google-lel és Facebookkal” vászon a claude.ai-
   - [x] A 4200 soros kapitányi felület felbontva (december 13.): a fő fájl ([skipper-dashboard.tsx](components/skipper-dashboard.tsx)) 253 sor, a részek a `components/skipper-dashboard/` mappában vannak (adatbetöltés, műveletek hookokban, fülek és ablakok külön), egyik sem hosszabb 600 sornál. A kinézet és a viselkedés nem változott. December 13-án kiadva élesre.
   - [x] A régi lint-hibák javítva (december 13.), a lint a CI része. A kockázatos helyeken soronkénti, indokolt kivétel maradt.
   - [x] A teszt-adatbázis ébren tartása: a reggeli ellenőrzés a teszt `/api/health` címét is meghívja, riasztás nélkül. December 13-án kiadva élesre (az ütemezett futás a `main` ágról indul).
+  - [x] A betöltési vázak igazítása a valódi tartalomhoz (december 19., `test` ágon, kiadásra vár): a váz a kész oldal szerkezetét követi, a kulcsblokkok helyét valódi tesztfiókokkal mértük (kapitány, aktív és új matróz; 390 px-es elrendezés és asztali nézet). A Csapataim váza előtte naptárral kezdődött, a valódi oldal hajókártyával, eseményekkel, tagokkal (telefonon a naptár az utolsó); most ugyanaz a sorrend, és a böngésző megjegyzi az alakját (nincs csapat, egy, több: `lib/teams-shape.ts`). A kezdőlap új matrózalakja (`lib/home-kind.ts`: `newcomer`), a „következő esemény” kártya közös váza, a Hajóm és a Profilom vázának igazítása. Kiadáshoz a `main`-re jóváhagyás kell.
 
 ## 5. Amit csak te tudsz megcsinálni
 

@@ -2,34 +2,42 @@ import { LoadingFrame } from "@/components/loading-frame"
 import { SkeletonCard } from "@/components/loading-shapes"
 import { Skeleton } from "@/components/ui/skeleton"
 
-function FieldSkeleton() {
+function FieldSkeleton({ className }: { className?: string }) {
   return (
-    <div className="flex flex-col gap-1.5">
-      <Skeleton className="h-4 w-28" />
+    <div className={`flex flex-col gap-1.5 ${className ?? ""}`}>
+      <Skeleton className="my-0.5 h-4 w-28" />
       <Skeleton className="h-11 w-full rounded-lg" />
     </div>
   )
 }
 
-// A Profil szerkesztése oldal váza (app/profil/page.tsx): Vissza gomb, kártya valódi címmel, profilkép és mezők.
+// A Profil szerkesztése oldal váza (app/profil/page.tsx): Vissza gomb, kártya valódi címmel, profilkép (telefonon a
+// gombbal egymás alatt), a mezők rácsban (email, név, telefon, születési dátum, szint) és a két gomb.
 export function ProfilePageSkeleton() {
   return (
     <main className="mx-auto max-w-3xl px-4 py-8 sm:px-6 sm:py-10">
-      <div className="mb-4 h-10" aria-hidden="true" />
+      <div className="mb-4 h-8" aria-hidden="true" />
       <section className="rounded-2xl border border-border bg-card p-6 shadow-sm sm:p-8">
         <header className="mb-6">
           <h1 className="text-2xl font-bold tracking-tight text-foreground">Profil szerkesztése</h1>
           <p className="mt-1 text-sm text-muted-foreground">Itt módosíthatod az adataidat, vagy törölheted a fiókodat.</p>
         </header>
         <LoadingFrame className="flex flex-col gap-5">
-          <div className="flex items-center gap-4">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
             <Skeleton className="size-20 shrink-0 rounded-full" />
-            <Skeleton className="h-11 w-36 rounded-lg" />
+            <Skeleton className="h-9 w-40 rounded-lg" />
           </div>
-          <FieldSkeleton />
-          <FieldSkeleton />
-          <FieldSkeleton />
-          <Skeleton className="h-11 w-44 rounded-lg" />
+          <div className="grid gap-4 sm:grid-cols-2">
+            <FieldSkeleton className="sm:col-span-2" />
+            <FieldSkeleton />
+            <FieldSkeleton />
+            <FieldSkeleton />
+            <FieldSkeleton />
+          </div>
+          <div className="flex flex-col gap-3 sm:flex-row">
+            <Skeleton className="h-11 sm:w-52" />
+            <Skeleton className="h-11 sm:w-52" />
+          </div>
         </LoadingFrame>
       </section>
     </main>

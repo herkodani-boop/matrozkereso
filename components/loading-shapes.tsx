@@ -31,6 +31,36 @@ export function SkeletonListCard({ rows = 2, button = true }: { rows?: number; b
   )
 }
 
+// A "Következő esemény" / "Következő vitorlázásod" kártya váza (kapitányi és matrózi kezdőlap, Vitorlázásaim). A
+// szerkezete a valódiét követi: címsor és jelvény, dátumdoboz a címmel (keskeny telefonon a cím alá tör), az időjárás-panel,
+// a jelenléti sor a gombbal (keskenyen ez is tör). Telefonon 420-570 px magas, a szélességtől függően, mint a valódi.
+export function NextEventSkeleton() {
+  return (
+    <SkeletonCard className="p-5">
+      <div className="mb-4 flex h-7 items-center justify-between gap-3">
+        <Skeleton className="h-4 w-44" />
+        <Skeleton className="h-7 w-20 rounded-full" />
+      </div>
+      <div className="flex flex-wrap items-start gap-5">
+        <Skeleton className="h-[77px] w-[72px] shrink-0 rounded-xl" />
+        <div className="flex min-w-0 flex-[999_1_240px] flex-col gap-2.5">
+          <Skeleton className="h-[30px] w-4/5" />
+          <Skeleton className="h-4 w-full" />
+          <Skeleton className="h-4 w-3/5" />
+        </div>
+      </div>
+      <Skeleton className="mt-4 h-[145px] rounded-xl" />
+      <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex min-w-0 flex-[1_1_200px] flex-col gap-2">
+          <Skeleton className="h-6 w-28 rounded-full" />
+          <Skeleton className="h-4 w-36" />
+        </div>
+        <Skeleton className="h-11 w-36 rounded-lg" />
+      </div>
+    </SkeletonCard>
+  )
+}
+
 // Kártya a "Szabad helyek" blokkban (components/crew/open-listings.tsx): kép, két sor szöveg, címkék.
 export function ListingCardSkeleton() {
   return (

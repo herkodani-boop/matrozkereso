@@ -3,7 +3,9 @@
 import Link from "next/link"
 import { useAuth } from "@/components/auth-provider"
 import { LoadingFrame } from "@/components/loading-frame"
-import { SkeletonListCard } from "@/components/loading-shapes"
+import { NextEventSkeleton, SkeletonCard, SkeletonListCard } from "@/components/loading-shapes"
+import { Skeleton } from "@/components/ui/skeleton"
+import { useHomeKind } from "@/lib/home-kind"
 import { CrewOverview, useCrewOverviewData } from "./crew-overview"
 import { OpenListings } from "./open-listings"
 
@@ -16,10 +18,24 @@ function SailingHeader() {
   )
 }
 
+// Az új matróznak (a kezdőlapon utoljára így látta) még nincs vitorlázása: a "Még nem vitorlázol más hajón" kártya helye.
 function SailingBodySkeleton() {
+  const kind = useHomeKind()
+  if (kind === "newcomer") {
+    return (
+      <LoadingFrame>
+        <SkeletonCard className="flex flex-col gap-2 p-6">
+          <Skeleton className="my-0.5 h-5 w-56" />
+          <Skeleton className="h-4 w-full" />
+          <Skeleton className="h-4 w-2/5" />
+        </SkeletonCard>
+      </LoadingFrame>
+    )
+  }
   return (
-    <LoadingFrame className="flex flex-col gap-3.5">
-      <SkeletonListCard rows={3} />
+    <LoadingFrame className="flex flex-col gap-6">
+      <NextEventSkeleton />
+      <SkeletonListCard rows={2} button={false} />
     </LoadingFrame>
   )
 }

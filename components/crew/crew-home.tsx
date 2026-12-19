@@ -1,15 +1,16 @@
 "use client"
 
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import Image from "next/image"
 import Link from "next/link"
 import { Check } from "lucide-react"
 import { useAuth } from "@/components/auth-provider"
 import { useCaptainBoats } from "@/components/captain-boats-provider"
 import { LoadingFrame } from "@/components/loading-frame"
-import { SURFACE_TONE, SkeletonListCard } from "@/components/loading-shapes"
+import { NextEventSkeleton, SURFACE_TONE, SkeletonCard, SkeletonListCard } from "@/components/loading-shapes"
 import { Skeleton } from "@/components/ui/skeleton"
 import { getTodayKey, formatLongDate } from "@/components/captain-home/use-captain-home-data"
+import { rememberHomeKind, useHomeKind } from "@/lib/home-kind"
 import type { Level } from "@/lib/profile-completion"
 import { useInvitations, useProfile } from "./crew-data"
 import { CrewOverview, crewSummary, useCrewOverviewData } from "./crew-overview"
@@ -47,6 +48,10 @@ export function CrewHome() {
   const ready = !data.loading
   const waitingForCaptain = invitations.requests.length > 0
   const isNew = ready && data.empty && !invitation && !waitingForCaptain
+  // A következő betöltéskor a váz már ennek a nézetnek az alakját veszi fel (lib/home-kind.ts).
+  useEffect(() => {
+    if (ready) rememberHomeKind(isNew ? "newcomer" : "crew")
+  }, [ready, isNew])
 
   return (
     <div className="flex-1 bg-secondary/60">
@@ -107,15 +112,77 @@ export function CrewHome() {
   )
 }
 
-// A "Vitorlázásaim" blokk váza. A közös kezdőlap-váz (components/home-skeleton.tsx) is ezt használja.
+// A hajó nélküli matróz kezdőlapjának váza, a böngészőben utoljára látott alak szerint (lib/home-kind.ts): az új matróznak
+// az Első lépések és az „Így jutsz fel egy hajóra” kártya, az aktívnak a „Vitorlázásaim” blokk (következő vitorlázás és
+// a további események). A közös kezdőlap-váz (components/home-skeleton.tsx) is ezt használja.
 export function CrewBodySkeleton() {
+  const kind = useHomeKind()
+  if (kind === "newcomer") {
+    return (
+      <LoadingFrame className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
+        <div className="flex flex-col gap-5">
+          {/* Első lépések: az első sor kész (csak cím), a másodikban leírás és gomb. */}
+          <SkeletonCard>
+            <div className="flex h-[53px] items-center justify-between gap-3 border-b border-border/70 px-5">
+              <Skeleton className="h-4 w-28" />
+              <Skeleton className="h-4 w-16" />
+            </div>
+            <div className="flex items-center gap-4 border-b border-border/70 px-5 py-4">
+              <Skeleton className="size-10 shrink-0 rounded-full" />
+              <Skeleton className="h-4 w-40" />
+            </div>
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-3 px-5 py-4">
+              <Skeleton className="size-10 shrink-0 rounded-full" />
+              <div className="flex min-w-0 flex-[999_1_240px] flex-col gap-2">
+                <Skeleton className="h-4 w-3/5" />
+                <Skeleton className="h-3.5 w-full" />
+                <Skeleton className="h-3.5 w-3/5" />
+              </div>
+              <Skeleton className="h-11 w-36 rounded-lg" />
+            </div>
+          </SkeletonCard>
+          <SkeletonCard className="flex flex-col gap-3 p-5">
+            <div className="flex items-center gap-3">
+              <Skeleton className="size-10 shrink-0 rounded-full" />
+              <Skeleton className="h-5 w-36" />
+            </div>
+            <div className="flex flex-col gap-2">
+              <Skeleton className="h-4 w-full" />
+              <Skeleton className="h-4 w-3/5" />
+            </div>
+            <Skeleton className="h-11 w-44 rounded-lg" />
+          </SkeletonCard>
+        </div>
+        <SkeletonCard>
+          <div className="flex h-[53px] items-center border-b border-border/70 px-5">
+            <Skeleton className="h-4 w-44" />
+          </div>
+          <div className="flex flex-col gap-4 p-5">
+            {[0, 1, 2].map((index) => (
+              <div key={index} className="flex gap-3">
+                <Skeleton className="size-7 shrink-0 rounded-full" />
+                <div className="flex min-w-0 flex-1 flex-col gap-2">
+                  <Skeleton className="h-4 w-3/5" />
+                  <Skeleton className="h-3.5 w-full" />
+                  <Skeleton className="h-3.5 w-4/5" />
+                </div>
+              </div>
+            ))}
+          </div>
+        </SkeletonCard>
+      </LoadingFrame>
+    )
+  }
   return (
     <LoadingFrame className="flex flex-col gap-3.5">
       <div className="flex flex-col gap-2">
         <Skeleton className={`h-6 w-40 ${SURFACE_TONE}`} />
         <Skeleton className={`h-4 w-72 max-w-full ${SURFACE_TONE}`} />
       </div>
-      <SkeletonListCard rows={3} />
+      <div className="flex flex-col gap-6">
+        <NextEventSkeleton />
+        <SkeletonListCard rows={2} button={false} />
+      </div>
     </LoadingFrame>
   )
 }
