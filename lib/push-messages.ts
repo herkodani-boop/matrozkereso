@@ -1,6 +1,9 @@
-import { formatEventDays, formatMeetingTime } from "@/lib/event-format"
+import { createHash } from "node:crypto"
+import { daysBetween, formatEventDays, formatMeetingTime } from "@/lib/event-format"
+import { listingPath } from "@/lib/listing"
+import type { ListingChange } from "@/lib/listing-mail"
 import type { PushItem } from "@/lib/push"
-import type { MailEvent, MailItem } from "@/lib/team-digest"
+import { URGENT_DAYS, type MailEvent, type MailItem } from "@/lib/team-digest"
 import { urgentWords } from "@/lib/team-mail"
 
 // A push-értesítések szövege és kulcsa. A kulcs mondja meg, mi számít „ugyanannak” (lib/push.ts: egyszer megy ki),
@@ -67,5 +70,25 @@ export function reminderPush(userId: string, event: MailEvent, daysLeft: number)
       body: `${event.boatName}: ${eventLine(event)}. A kapitány a válaszodra vár.`,
       url: `/csapataim?hajo=${encodeURIComponent(event.boatId)}`,
     },
+  }
+}
+
+// A jelentkező (nem csapattag) a hirdetés levelét kapja az esemény változásáról (lib/listing-letters.ts); push csak akkor
+// megy mellé, ha a régi vagy az új nap 3 napon belül van, mint a csapat sürgős levelénél. Állapotonként egyszer.
+export function listingChangePush(userId: string, change: ListingChange, todayKey: string): PushItem | null {
+  const soon = [change.before.startDate, change.now?.startDate].some((day) => day && day >= todayKey && daysBetween(todayKey, day) <= URGENT_DAYS)
+  if (!soon) return null
+  const state = change.now ? `${change.now.startDate}|${change.now.endDate}|${change.now.location}` : "elmarad"
+  const { listing } = change
+  return {
+    userId,
+    key: `listing-change:${change.applicationId}:${createHash("sha256").update(state).digest("hex").slice(0, 12)}`,
+    message: change.now
+      ? {
+          title: `Változott: ${listing.title}`,
+          body: `${listing.boatName}: ${[change.now.startDate ? formatEventDays(change.now.startDate, change.now.endDate) : null, change.now.location].filter(Boolean).join(" · ")}`,
+          url: listingPath(listing),
+        }
+      : { title: `Elmarad: ${listing.title}`, body: `${listing.boatName}: a kapitány lemondta. Nincs vele teendőd.`, url: listingPath(listing) },
   }
 }

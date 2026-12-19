@@ -1,7 +1,7 @@
 import { createVerify, generateKeyPairSync } from "node:crypto"
 import { describe, expect, it, vi } from "vitest"
 import { buildFcmMessage, isDeadToken, readServiceAccount, safePath, signServiceJwt } from "@/lib/push"
-import { applicationDecisionPush, newApplicationPush, reminderPush, teamInvitationPush, urgentPush } from "@/lib/push-messages"
+import { applicationDecisionPush, listingChangePush, newApplicationPush, reminderPush, teamInvitationPush, urgentPush } from "@/lib/push-messages"
 import { pushTarget } from "@/lib/push-client"
 vi.mock("@/lib/supabase", () => ({ supabase: {} }))
 
@@ -101,5 +101,26 @@ describe("emlékeztető", () => {
     expect(findReminders({ todayKey: "2027-06-24", events: [event], teams: [team], answers })).toEqual([{ userId: "u1", event, daysLeft: 7 }])
     expect(findReminders({ todayKey: "2027-06-29", events: [event], teams: [team], answers })).toHaveLength(1)
     expect(findReminders({ todayKey: "2027-06-28", events: [event], teams: [team], answers })).toEqual([])
+  })
+})
+
+describe("a jelentkező push-értesítése a hirdetés változásáról", () => {
+  const change = {
+    applicationId: "a1",
+    status: "accepted" as const,
+    listing: { id: "l1", title: "Kékszalag", commitment: null, boatName: "Szélvész" },
+    before: { startDate: "2027-07-01", endDate: null, location: "Balatonfüred" },
+    now: { startDate: "2027-07-01", endDate: null, location: "Tihany" },
+  }
+
+  it("csak 3 napon belül, állapotonként saját kulccsal", () => {
+    expect(listingChangePush("u1", change, "2027-06-20")).toBeNull()
+    const push = listingChangePush("u1", change, "2027-06-29")
+    expect(push?.message.title).toBe("Változott: Kékszalag")
+    expect(push?.message.body).toContain("Tihany")
+    expect(push?.message.url.startsWith("/hirdetes/")).toBe(true)
+    const other = listingChangePush("u1", { ...change, now: { ...change.now, location: "Siófok" } }, "2027-06-29")
+    expect(other?.key).not.toBe(push?.key)
+    expect(listingChangePush("u1", { ...change, now: null }, "2027-06-30")?.message.title).toBe("Elmarad: Kékszalag")
   })
 })

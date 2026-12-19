@@ -6,6 +6,8 @@ import { claimEmailQuota } from "@/lib/email-quota"
 import { budapestDateKey } from "@/lib/event-format"
 import { renderListingChange, type ListingChange, type ListingFacts } from "@/lib/listing-mail"
 import { sendMails } from "@/lib/mailer"
+import { sendPushes } from "@/lib/push"
+import { listingChangePush } from "@/lib/push-messages"
 import { loadPeople, selectAll, selectByIds } from "@/lib/team-mail-data"
 
 // Levél a jelentkezőknek, ha a hirdetésük napja vagy helyszíne változik, vagy az eseménye elmarad. A hirdetést az
@@ -139,6 +141,9 @@ export async function sendListingLetters(adminClient: SupabaseClient, boatId: st
         if (news.captainId === captainId && people.has(news.application.user_id) && (await setKnown(adminClient, news.application.id, news.application.known_facts, news.next))) claimed.push(news)
       }
       if (claimed.length === 0) continue
+      // A telefonos appba a levéltől függetlenül (a levélkeret nem köti); ugyanarról az állapotról egyszer.
+      const todayKey = budapestDateKey()
+      await sendPushes(adminClient, claimed.flatMap(({ application, change }) => listingChangePush(application.user_id, change, todayKey) ?? []))
       const allowed = await claimEmailQuota(adminClient, captainId, "listing-change", claimed.length)
       const sent = allowed
         ? await sendMails(claimed.map(({ application, change }) => {
