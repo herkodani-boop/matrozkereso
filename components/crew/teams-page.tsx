@@ -120,14 +120,36 @@ function AttendanceLine({ event, team, people }: { event: TeamEvent; team: TeamV
 function TeamsBodySkeleton() {
   return (
     <LoadingFrame className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
+      {/* A TeamCalendar vázát követi: hónapléptető, hétnapos sáv, alatta lapos napok (mobilon 44 px-es sorok, számmal és
+          pöttyel, asztalin keretes cellák), hogy a kész naptár ne ugorjon. */}
       <SkeletonCard>
         <div className="flex items-center justify-between gap-3 border-b border-border/70 px-5 py-3.5">
-          <Skeleton className="h-5 w-36" />
-          <Skeleton className="h-9 w-24 rounded-lg" />
+          <div className="flex items-center gap-1.5">
+            <Skeleton className="h-10 w-10 rounded-lg" />
+            <Skeleton className="mx-1.5 h-5 w-28" />
+            <Skeleton className="h-10 w-10 rounded-lg" />
+          </div>
+          <Skeleton className="hidden h-4 w-28 sm:block" />
         </div>
-        <div className="grid grid-cols-7 gap-1.5 p-3 sm:gap-2 sm:p-4">
+        <div className="grid grid-cols-7 border-b border-border/70 bg-secondary/50">
+          {Array.from({ length: 7 }, (_, index) => (
+            <span key={index} className="flex h-8 items-center px-2.5 max-sm:justify-center">
+              <Skeleton className="h-2.5 w-5" />
+            </span>
+          ))}
+        </div>
+        <div className="hidden grid-cols-7 sm:grid">
           {Array.from({ length: 35 }, (_, index) => (
-            <Skeleton key={index} className="h-10 rounded-lg sm:h-14" />
+            <div key={index} className={`min-h-[100px] p-1.5 ${index % 7 !== 6 ? "border-r" : ""} ${index < 28 ? "border-b" : ""} border-border/70`}>
+              <Skeleton className="size-[26px] rounded-full" />
+            </div>
+          ))}
+        </div>
+        <div className="grid grid-cols-7 gap-y-0.5 px-1.5 pb-2.5 sm:hidden">
+          {Array.from({ length: 35 }, (_, index) => (
+            <div key={index} className="flex h-11 items-center justify-center">
+              <Skeleton className="h-3.5 w-4" />
+            </div>
           ))}
         </div>
       </SkeletonCard>
