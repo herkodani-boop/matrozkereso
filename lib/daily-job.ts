@@ -10,7 +10,9 @@ import { budapestDateKey } from "@/lib/event-format"
 import { sendListingLetters } from "@/lib/listing-letters"
 import { sendMails } from "@/lib/mailer"
 import { syncRaceCalendars, type RaceCalendarSync } from "@/lib/race-calendar-store"
-import { buildDigests, DEFAULT_PREFERENCES, type Digest, type EventUpdate } from "@/lib/team-digest"
+import { buildDigests, DEFAULT_PREFERENCES, findReminders, type Digest, type EventUpdate } from "@/lib/team-digest"
+import { sendPushes } from "@/lib/push"
+import { reminderPush } from "@/lib/push-messages"
 import { notifyCaptainOfRequests } from "@/lib/team-letters"
 import { isWeeklyReportDay, sendWeeklyReport, type WeeklyReport } from "@/lib/weekly-report"
 import { countDraftsAwaitingApproval, draftPendingSupportReplies } from "@/lib/support-agent"
@@ -30,10 +32,10 @@ const DAY_MS = 86_400_000
 const OLDEST_NEWS_MS = 7 * DAY_MS
 // A Resend ingyenes csomagja napi 100 levél; a maradék a regisztráció, a meghívók és a sürgős levelek kerete.
 const DEFAULT_MAIL_CAP = 80
-const KEEP_DAYS = { event_updates: 30, app_errors: 30, email_log: 90 }
+const KEEP_DAYS = { event_updates: 30, app_errors: 30, email_log: 90, push_log: 90 }
 
 type DigestResult = { ok: true; sent: number; unsent: Record<string, string> }
-export type DailyResult = { skipped: "already-ran" } | { digest: DigestResult | { ok: false }; alerts: AlertResult; captains: number; applicants: number; calendar: RaceCalendarSync["counts"] | null; savedRows: number | null; moderation: { checked: number; waiting: number; open: number }; support: { waiting: number; drafted: number; awaiting: number }; marketing: { due: boolean; drafted: number; waiting: number }; report: OperatorReport; weekly: WeeklyReport | null; failedSteps: string[] }
+export type DailyResult = { skipped: "already-ran" } | { digest: DigestResult | { ok: false }; reminders: number; alerts: AlertResult; captains: number; applicants: number; calendar: RaceCalendarSync["counts"] | null; savedRows: number | null; moderation: { checked: number; waiting: number; open: number }; support: { waiting: number; drafted: number; awaiting: number }; marketing: { due: boolean; drafted: number; waiting: number }; report: OperatorReport; weekly: WeeklyReport | null; failedSteps: string[] }
 
 // A Vercel 60 másodperc után leállítja a futást (app/api/cron/daily); az MI-összefoglalók csak ezen belül készülnek.
 const TIME_BUDGET_MS = 50_000
@@ -147,6 +149,13 @@ async function sendDigests(adminClient: SupabaseClient, now: Date, todayKey: str
   return { ok: true, sent: sentCount, unsent }
 }
 
+// Push-emlékeztető a telefonos appba a még nem válaszolt csapattagoknak (7 és 2 nappal az esemény előtt). A levéltől
+// függetlenül megy: akkor is, ha a napi összefoglalót kikapcsolta, vagy a levélkeretből kimaradt.
+async function sendReminderPushes(adminClient: SupabaseClient, todayKey: string) {
+  const { events, teams, answers } = await loadTeams(adminClient, await loadUpcomingEvents(adminClient, todayKey))
+  return sendPushes(adminClient, findReminders({ todayKey, events, teams, answers }).map(({ userId, event, daysLeft }) => reminderPush(userId, event, daysLeft)))
+}
+
 async function notifyCaptains(adminClient: SupabaseClient) {
   type BoatRow = { id: string; name: string | null; user_id: string; is_deleted: boolean }
   const rows = await selectAll<{ boat: BoatRow | BoatRow[] | null }>((from, to) =>
@@ -205,6 +214,7 @@ export async function runDailyJob(adminClient: SupabaseClient, { now = new Date(
   }
 
   const digest = await step<DigestResult | { ok: false }>("összefoglaló levelek", () => sendDigests(adminClient, now, todayKey, (runs ?? []) as PreviousRun[]), { ok: false })
+  const reminders = await step("push-emlékeztetők", () => sendReminderPushes(adminClient, todayKey), 0)
   // A szabad hely értesítés a csapatok összefoglalói után jön: ami a keretből kimarad, az másnap megy.
   const alerts = await step<AlertResult>("szabad hely értesítések", async () => sendListingAlerts(adminClient, { now, room: await mailRoom(adminClient, now) }), { due: 0, sent: 0, deferred: 0 })
   const captains = await step("csatlakozási kérések", () => notifyCaptains(adminClient), 0)
@@ -243,7 +253,7 @@ export async function runDailyJob(adminClient: SupabaseClient, { now = new Date(
     ? await step<WeeklyReport | null>("heti jelentés", async () => (await sendWeeklyReport(adminClient, now, deadline)).report, null)
     : null
 
-  const result = { digest, alerts, captains, applicants, calendar: calendar?.counts ?? null, savedRows, moderation, support, marketing, report, weekly: weeklyReport, failedSteps }
+  const result = { digest, reminders, alerts, captains, applicants, calendar: calendar?.counts ?? null, savedRows, moderation, support, marketing, report, weekly: weeklyReport, failedSteps }
   const { error: finishError } = await adminClient.from("job_runs").update({ finished_at: new Date().toISOString(), result }).eq("job", JOB).eq("run_on", todayKey)
   if (finishError) console.error("A napi futás lezárási hibája:", finishError)
   return result

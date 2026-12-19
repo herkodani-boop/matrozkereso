@@ -10,6 +10,7 @@ import { authorizedFetch, notifyCrewDataChanged } from "@/components/crew/crew-d
 import { DateBlock, primaryButton, secondaryButton } from "@/components/crew/crew-ui"
 import { capitalizeFirst, weekdayRange } from "@/lib/event-format"
 import type { JoinInvite, JoinStatus } from "@/lib/team-join"
+import { askForPush } from "@/lib/push-client"
 import { BoatPlaceholder } from "@/components/boat-placeholder"
 
 // Aki belépés nélkül nyomta meg a Csatlakozom gombot, annak a belépés vagy a regisztráció után már nem kell még
@@ -50,6 +51,8 @@ export function JoinTeam({ code, invite }: { code: string; invite: JoinInvite })
     const result = (await response.json().catch(() => ({}))) as { ok?: boolean; status?: JoinStatus; hasAvatar?: boolean; error?: string }
     if (!response.ok || !result.ok || !result.status) throw new Error(result.error || "A csatlakozás most nem sikerült. Próbáld újra.")
     if (request) notifyCrewDataChanged()
+    // Csatlakozás vagy kérés után kérjük a push-engedélyt a telefonos appban (egyszer).
+    if (request && (result.status === "member" || result.status === "pending")) void askForPush()
     return { status: result.status, hasAvatar: result.hasAvatar !== false }
   }, [code])
 

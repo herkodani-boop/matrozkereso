@@ -125,7 +125,7 @@ export function ListingAlertOffer({
             </p>
             <p className="mx-5 text-[13px] leading-relaxed text-muted-foreground">
               {filters.search.trim() ? "A keresőszót nem figyeljük, csak a posztot és azt, hogy mire szól. " : ""}
-              {userId ? "Bármikor leállíthatod a levélből vagy a Profilom › Levelek alatt." : "Ehhez fiók kell: belépés vagy regisztráció után magától bekapcsoljuk. Bármikor leállíthatod."}
+              {userId ? "Bármikor leállíthatod a levélből vagy a Profilom › Értesítések alatt." : "Ehhez fiók kell: belépés vagy regisztráció után magától bekapcsoljuk. Bármikor leállíthatod."}
             </p>
             {error ? <p role="alert" className="mx-5 text-sm text-destructive">{error}</p> : null}
             <div className="px-5">

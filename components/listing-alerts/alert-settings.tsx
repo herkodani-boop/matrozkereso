@@ -7,7 +7,7 @@ import { canActAutomatically } from "@/lib/automatic-action"
 import { alertSummary, describeAlert } from "@/lib/listing-alert-condition"
 import { alertsRequest, announceAlertsChanged, type AlertsState } from "./alerts-api"
 
-// A „Szólunk, ha lesz szabad hely” feliratkozások: a Profilom › Levelek alatt és a levél „Értesítések beállítása”
+// A „Szólunk, ha lesz szabad hely” feliratkozások: a Profilom › Értesítések alatt és a levél „Értesítések beállítása”
 // linkjén. A levél „Leiratkozás” linkje (?ki=szabad-hely) mindet törli.
 export function AlertSettings({ token }: { token?: string }) {
   const searchParams = useSearchParams()

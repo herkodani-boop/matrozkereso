@@ -5,6 +5,7 @@ import Image from "next/image"
 import Link from "next/link"
 import { CalendarDays, Check, UserRound } from "lucide-react"
 import { supabase } from "@/lib/supabase"
+import { askForPush } from "@/lib/push-client"
 import { daysUntil } from "@/components/captain-home/use-captain-home-data"
 import { EventWeatherPanel } from "@/components/captain-home/event-extras"
 import { EventMeta } from "@/components/event-facts"
@@ -189,6 +190,7 @@ export function InvitationCard({ invitation, moreCount = 0, onDone }: { invitati
       })
       const result = (await response.json().catch(() => ({}))) as { ok?: boolean; error?: string }
       if (!response.ok || !result.ok) throw new Error(result.error || "Nem sikerült elmenteni a válaszodat.")
+      if (kind === "accept") void askForPush()
       onDone(kind === "accept")
     } catch (actionError) {
       setError(actionError instanceof Error ? actionError.message : "Nem sikerült elmenteni a válaszodat.")

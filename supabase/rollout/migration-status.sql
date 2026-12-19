@@ -138,7 +138,11 @@ with checks (sorrend, migracio, ellenorzes, megvan) as (
     (47, 'place-keys-migration.sql', 'place_key a hajó kikötőjén, a hirdetés és az esemény helyszínén (egységes helyszín, szerveroldali trigger)',
       (select count(*) from information_schema.columns where table_schema = 'public' and column_name = 'place_key' and table_name in ('boats', 'ads', 'boat_events')) = 3
       and exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'place_key_for')
-      and (select count(*) from pg_trigger where tgname in ('boats_set_place_key', 'ads_set_place_key', 'boat_events_set_place_key') and not tgisinternal) = 3)
+      and (select count(*) from pg_trigger where tgname in ('boats_set_place_key', 'ads_set_place_key', 'boat_events_set_place_key') and not tgisinternal) = 3),
+    (48, 'push-notifications-migration.sql', 'push_devices és push_log tábla, email_preferences.push (push-értesítés a telefonos appban)',
+      to_regclass('public.push_devices') is not null
+      and to_regclass('public.push_log') is not null
+      and exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'email_preferences' and column_name = 'push'))
 )
 select sorrend, migracio, megvan, ellenorzes
 from checks

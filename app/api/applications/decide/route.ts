@@ -1,7 +1,9 @@
-import { NextResponse, type NextRequest } from "next/server"
+import { after, NextResponse, type NextRequest } from "next/server"
 import { apiError, firstRow, readJsonBody, readUuid, requireUser } from "@/lib/api-request"
 import { loadApplicationEmailContext, sendApplicationRejectedEmail } from "@/lib/application-emails"
 import { claimEmailQuota } from "@/lib/email-quota"
+import { sendPushes } from "@/lib/push"
+import { applicationDecisionPush } from "@/lib/push-messages"
 
 // A kapitány döntése, ha nem elfogadás: elutasítás ("reject") vagy egy elutasítás visszavonása ("reopen").
 // Az elfogadás az /api/applications/accept, az elfogadás visszavonása a revoke_application_contact függvény.
@@ -60,6 +62,10 @@ export async function POST(request: NextRequest) {
   let emailSent = false
   if (decision === "reject") {
     const context = await loadApplicationEmailContext(adminClient, applicationId)
+    if (context) {
+      const push = applicationDecisionPush(context.applicant.id, "rejected", { id: applicationId, listingTitle: context.listingTitle, boatName: context.boatName })
+      after(() => sendPushes(adminClient, [push]))
+    }
     if (context?.applicant.email && (await claimEmailQuota(adminClient, user.id, "application-update"))) {
       emailSent = await sendApplicationRejectedEmail({
         email: context.applicant.email,

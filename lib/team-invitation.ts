@@ -2,6 +2,8 @@ import type { SupabaseClient, User } from "@supabase/supabase-js"
 import { Resend } from "resend"
 import { escapeHtml, getAppBaseUrl, getReplyToEmail, getSafeImageUrl } from "@/lib/email-html"
 import { claimEmailQuota, EMAIL_LIMIT_MESSAGE } from "@/lib/email-quota"
+import { sendPushes } from "@/lib/push"
+import { teamInvitationPush } from "@/lib/push-messages"
 
 const INVITATION_DAYS = 7
 const INVITATION_HELP =
@@ -116,6 +118,18 @@ export async function inviteToTeam({
       .eq("status", "pending")
     if (cancelError) console.error("Sikertelen küldés utáni meghívó-visszavonási hiba:", cancelError)
     return fail("A meghívó levél elküldése nem sikerült. Próbáld újra.", 502)
+  }
+
+  // Ha már van fiókja, és a telefonos appban be van lépve, ott is szólunk.
+  const { data: invitee, error: inviteeError } = await adminClient.from("users").select("id").eq("email", inviteeEmail).maybeSingle()
+  if (inviteeError) console.error("A meghívott fiókjának lekérdezési hibája:", inviteeError)
+  if (invitee?.id) {
+    await sendPushes(adminClient, [teamInvitationPush(String(invitee.id), {
+      id: String(invitation.id),
+      captainName,
+      boatName: boat.name?.trim() || "Hajó",
+      path: `/accept-team-invite?token=${encodeURIComponent(invitation.token)}`,
+    })])
   }
 
   return { ok: true, invitationId: String(invitation.id), inviteLink }

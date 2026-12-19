@@ -574,8 +574,8 @@ export default function ProfilPage() {
 
       <section id="levelek" className="mt-6 scroll-mt-20 rounded-2xl border border-border bg-card p-6 shadow-sm sm:p-8">
         <header className="mb-4">
-          <h2 className="text-lg font-semibold text-foreground">Levelek</h2>
-          <p className="mt-1 text-sm text-muted-foreground">Miről írjunk neked a csapataidból?</p>
+          <h2 className="text-lg font-semibold text-foreground">Értesítések</h2>
+          <p className="mt-1 text-sm text-muted-foreground">Miről szóljunk neked a csapataidból?</p>
         </header>
         <Suspense fallback={null}>
           <MailPreferences />

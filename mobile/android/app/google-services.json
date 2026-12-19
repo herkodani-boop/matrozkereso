@@ -1,0 +1,84 @@
+{
+  "project_info": {
+    "project_number": "707971377324",
+    "project_id": "matrozkereso",
+    "storage_bucket": "matrozkereso.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:707971377324:android:12a198688b3608058f1709",
+        "android_client_info": {
+          "package_name": "com.matrozkereso.app"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "707971377324-09c68j16vl001bk8b57oinfnre30s66a.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyD5bYSe_7W_cfgQCwxsKlzJKBWI2tzCGnw"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "707971377324-09c68j16vl001bk8b57oinfnre30s66a.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "707971377324-hcndl3cedv77dt43k0qdo96d8ctnqsil.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.matrozkereso.app",
+                "app_store_id": "6849021070"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:707971377324:android:22257f22082cbee88f1709",
+        "android_client_info": {
+          "package_name": "com.matrozkereso.app.teszt"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "707971377324-09c68j16vl001bk8b57oinfnre30s66a.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyD5bYSe_7W_cfgQCwxsKlzJKBWI2tzCGnw"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "707971377324-09c68j16vl001bk8b57oinfnre30s66a.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "707971377324-hcndl3cedv77dt43k0qdo96d8ctnqsil.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.matrozkereso.app",
+                "app_store_id": "6849021070"
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

@@ -50,7 +50,7 @@ export async function POST(request: NextRequest) {
       const existing = current.alerts.find((alert) => sameAlert(alert, condition))
       if (existing) return NextResponse.json({ ok: true, alert: existing, ...current })
       if (current.alerts.length >= MAX_ALERTS) {
-        return apiError(`Legfeljebb ${MAX_ALERTS} értesítést kérhetsz. Törölj egyet a Profilom › Levelek alatt.`, 409)
+        return apiError(`Legfeljebb ${MAX_ALERTS} értesítést kérhetsz. Törölj egyet a Profilom › Értesítések alatt.`, 409)
       }
       const { data, error } = await adminClient.from("listing_alerts").insert({ user_id: userId, posts: condition.posts, commitment: condition.commitment }).select("id, created_at").single()
       // Ha közben ugyanez létrejött (két koppintás), az is jó.

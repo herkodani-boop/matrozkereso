@@ -195,7 +195,8 @@ create table if not exists public.email_preferences (
   user_id uuid not null,
   daily_digest boolean default true not null,
   urgent boolean default true not null,
-  updated_at timestamp with time zone default now() not null
+  updated_at timestamp with time zone default now() not null,
+  push boolean default true not null
 );
 
 create table if not exists public.event_updates (
@@ -262,6 +263,22 @@ create table if not exists public.moderation_checks (
   created_at timestamp with time zone default now() not null,
   decided_at timestamp with time zone,
   decided_by uuid
+);
+
+create table if not exists public.push_devices (
+  id bigint generated always as identity not null,
+  user_id uuid not null,
+  platform text not null,
+  variant text not null,
+  token text not null,
+  created_at timestamp with time zone default now() not null,
+  last_seen_at timestamp with time zone default now() not null
+);
+
+create table if not exists public.push_log (
+  user_id uuid not null,
+  key text not null,
+  created_at timestamp with time zone default now() not null
 );
 
 create table if not exists public.support_tickets (
@@ -401,6 +418,24 @@ alter table public.email_log add constraint email_log_pkey PRIMARY KEY (id);
 alter table public.email_log add constraint email_log_recipients_check CHECK ((recipients > 0));
 
 alter table public.email_preferences add constraint email_preferences_pkey PRIMARY KEY (user_id);
+
+alter table public.push_devices add constraint push_devices_platform_check CHECK ((platform = ANY (ARRAY['android'::text, 'ios'::text])));
+
+alter table public.push_devices add constraint push_devices_variant_check CHECK ((variant = ANY (ARRAY['eles'::text, 'teszt'::text])));
+
+alter table public.push_devices add constraint push_devices_token_check CHECK (((char_length(token) >= 20) AND (char_length(token) <= 4096)));
+
+alter table public.push_devices add constraint push_devices_pkey PRIMARY KEY (id);
+
+alter table public.push_devices add constraint push_devices_token_key UNIQUE (token);
+
+alter table public.push_log add constraint push_log_key_check CHECK ((char_length(key) <= 200));
+
+alter table public.push_log add constraint push_log_pkey PRIMARY KEY (user_id, key);
+
+create index if not exists push_devices_user_idx on public.push_devices using btree (user_id);
+
+create index if not exists push_log_created_idx on public.push_log using btree (created_at);
 
 alter table public.event_updates add constraint event_updates_kind_check CHECK ((kind = ANY (ARRAY['new'::text, 'changed'::text, 'cancelled'::text])));
 
@@ -573,6 +608,10 @@ alter table public.crew_notices add constraint crew_notices_user_id_fkey FOREIGN
 alter table public.email_log add constraint email_log_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
 
 alter table public.email_preferences add constraint email_preferences_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
+
+alter table public.push_devices add constraint push_devices_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
+
+alter table public.push_log add constraint push_log_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
 
 alter table public.event_withdrawals add constraint event_withdrawals_event_id_fkey FOREIGN KEY (event_id) REFERENCES boat_events(id) ON DELETE CASCADE;
 
@@ -2243,6 +2282,14 @@ alter table public.email_log enable row level security;
 
 alter table public.email_preferences enable row level security;
 
+alter table public.push_devices enable row level security;
+
+alter table public.push_log enable row level security;
+
+create policy push_devices_select_own on public.push_devices as PERMISSIVE for SELECT to authenticated using ((user_id = ( SELECT auth.uid() AS uid)));
+
+create policy push_devices_delete_own on public.push_devices as PERMISSIVE for DELETE to authenticated using ((user_id = ( SELECT auth.uid() AS uid)));
+
 alter table public.event_updates enable row level security;
 
 alter table public.event_withdrawals enable row level security;
@@ -2406,6 +2453,12 @@ revoke all on table public.crew_notices from anon, authenticated;
 revoke all on table public.email_log from anon, authenticated;
 
 revoke all on table public.email_preferences from anon, authenticated;
+
+revoke all on table public.push_devices from anon, authenticated;
+
+grant select, delete on table public.push_devices to authenticated;
+
+revoke all on table public.push_log from anon, authenticated;
 
 revoke all on table public.event_updates from anon, authenticated;
 

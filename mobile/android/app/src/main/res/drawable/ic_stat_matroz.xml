@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Az értesítések kis ikonja: a logó egyszínű változata (public/matrozkereso-logo-csomag/matrozkereso-logo-egyszinu.svg),
+     a hullámok nélkül. Az Android csak az alakját használja, a színét a push üzenet adja. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="322"
+    android:viewportHeight="322">
+    <group android:translateX="-76" android:translateY="-76">
+        <path android:fillColor="#FFFFFF" android:pathData="M216,126 L216,264 L282,264 Z" />
+        <path android:fillColor="#FFFFFF" android:pathData="M204,146 L204,264 L150,264 Z" />
+        <path android:fillColor="#FFFFFF" android:pathData="M146,272 H290 L272,292 H164 Z" />
+        <path android:strokeColor="#FFFFFF" android:strokeWidth="22" android:fillColor="#00000000"
+            android:pathData="M90,210 A120,120 0 1,0 330,210 A120,120 0 1,0 90,210 Z" />
+        <path android:strokeColor="#FFFFFF" android:strokeWidth="32" android:strokeLineCap="round"
+            android:pathData="M298,298 L378,378" />
+    </group>
+</vector>

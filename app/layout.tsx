@@ -4,6 +4,7 @@ import './globals.css'
 import { AuthProvider } from '@/components/auth-provider'
 import { ErrorReporter } from '@/components/error-reporter'
 import { AppRefreshBoundary, NativeAppBridge } from '@/components/native-app-bridge'
+import { PushBridge } from '@/components/push-bridge'
 import { ProfileCompletionGate } from '@/components/profile-completion-gate'
 import { SiteAnalytics } from '@/components/site-analytics'
 import { SiteNavbar } from '@/components/site-navbar'
@@ -82,6 +83,7 @@ export default function RootLayout({
       <body className="font-sans antialiased">
         <TranslateGuard />
         <NativeAppBridge />
+        <PushBridge />
         <AuthProvider>
           <SiteNavbar />
           <ProfileCompletionGate />

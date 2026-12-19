@@ -2,7 +2,7 @@
 // (www.matrozkereso.com), a `teszt` változat saját capacitor.config.json-t és hálózat nélküli lapot (test.matrozkereso.com).
 // Futtatás a mobile mappából: npm run sync. iPhone-on (a macOS-es építésben): node scripts/sync.mjs ios [teszt].
 import { execSync } from "node:child_process"
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs"
+import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs"
 import { dirname, join } from "node:path"
 import { fileURLToPath } from "node:url"
 
@@ -40,6 +40,8 @@ if (iosTest) {
   replaceIn("ios/App/App/Info.plist", "<string>Matrózkereső</string>", "<string>Matrózkereső Teszt</string>", 1)
   // A linkek és a jelszókezelő a teszt domainjéhez tartoznak (applinks, webcredentials).
   replaceIn("ios/App/App/App.entitlements", ":www.matrozkereso.com</string>", ":test.matrozkereso.com</string>", 2)
+  // A Firebase (push-értesítés) a teszt app saját azonosítójával.
+  copyFileSync(join(root, "ios/App/App/GoogleService-Info-Teszt.plist"), join(root, "ios/App/App/GoogleService-Info.plist"))
   console.log(`iPhone, teszt változat: ${teszt.server.url}, com.matrozkereso.app.teszt`)
 }
 

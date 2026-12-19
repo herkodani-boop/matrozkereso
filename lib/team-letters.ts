@@ -2,6 +2,8 @@ import type { SupabaseClient } from "@supabase/supabase-js"
 import { claimEmailQuota } from "@/lib/email-quota"
 import { budapestDateKey } from "@/lib/event-format"
 import { sendMails } from "@/lib/mailer"
+import { sendPushes } from "@/lib/push"
+import { urgentPush } from "@/lib/push-messages"
 import { buildUrgentMails, isUrgent, type MailEvent } from "@/lib/team-digest"
 import { loadPeople, loadPreferences, loadTeams, loadUpcomingEvents, toEventUpdate, UPDATE_COLUMNS } from "@/lib/team-mail-data"
 import { renderJoinRequests, renderUrgent, renderWelcomeToTeam } from "@/lib/team-mail"
@@ -153,4 +155,47 @@ export async function sendUrgentLetters(adminClient: SupabaseClient, boatId: str
   // Ha egy sem ment el, az esti összefoglaló viszi.
   if (sent === 0) await release(Array.from(claimedIds))
   return { urgent: true, sent, limited: false }
+}
+
+// A sürgős levél párja a telefonos appba: a kapitány most mentett, 3 napon belüli változásairól. A levéltől függetlenül
+// fut (a levélkeret és a levélbeállítás nem köti), eseményenként a legutóbbi mentésről szól; ugyanarról a mentésről
+// csak egyszer (lib/push.ts). Visszaadja, hány embernek ment ki. Hibát nem dob.
+export async function sendUrgentPushes(adminClient: SupabaseClient, boatId: string, captainId: string): Promise<number> {
+  try {
+    const { data, error } = await adminClient
+      .from("event_updates")
+      .select(UPDATE_COLUMNS)
+      .eq("boat_id", boatId)
+      .gte("created_at", new Date(Date.now() - URGENT_WINDOW_MS).toISOString())
+      .order("id")
+    if (error) throw error
+    const updates = (data ?? []).map((row) => toEventUpdate(row as unknown as Parameters<typeof toEventUpdate>[0]))
+    if (updates.length === 0) return 0
+
+    const todayKey = budapestDateKey()
+    const rows = await loadUpcomingEvents(adminClient, todayKey, [boatId])
+    const { events, teams, answers } = await loadTeams(adminClient, rows, [boatId])
+    const team = teams.find((row) => row.boatId === boatId)
+    if (!team) return 0
+    const eventById = new Map<string, MailEvent>(events.map((event) => [event.id, event]))
+
+    const latest = new Map<string, (typeof updates)[number]>()
+    for (const update of updates) latest.set(update.eventId, update)
+    const people = await loadPeople(adminClient, [captainId])
+    const captainName = people.get(captainId)?.name ?? null
+
+    const items = Array.from(latest.values()).flatMap((update) => {
+      const current = eventById.get(update.eventId) ?? null
+      if (!isUrgent(update, current, todayKey)) return []
+      // Most vették fel és már törölték is: csak annak szólunk, aki közben jelezte, hogy megy.
+      const addedNow = updates.some((row) => row.eventId === update.eventId && row.kind === "new")
+      const effective = update.kind === "cancelled" && addedNow ? { ...update, affectedIds: update.goingIds } : update
+      return buildUrgentMails({ update: effective, current, team, answers, preferences: new Map() })
+        .map(({ userId, item }) => urgentPush(userId, update.id, item, captainName, todayKey))
+    })
+    return await sendPushes(adminClient, items)
+  } catch (error) {
+    console.error("A sürgős push-értesítés nem ment el:", error)
+    return 0
+  }
 }

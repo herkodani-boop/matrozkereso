@@ -1,7 +1,7 @@
-import { NextResponse, type NextRequest } from "next/server"
+import { after, NextResponse, type NextRequest } from "next/server"
 import { apiError, findOwnBoat, readJsonBody, readUuid, requireUser } from "@/lib/api-request"
 import { scheduleListingLetters } from "@/lib/listing-letters"
-import { sendUrgentLetters } from "@/lib/team-letters"
+import { sendUrgentLetters, sendUrgentPushes } from "@/lib/team-letters"
 
 // A jelentkezők levele fél perccel a mentés után megy ki.
 export const maxDuration = 60
@@ -19,6 +19,8 @@ export async function POST(request: NextRequest) {
   try {
     if (!(await findOwnBoat(adminClient, boatId, user.id))) return apiError("Csak a saját csapatodnak küldhetsz levelet.", 403)
     const applicants = await scheduleListingLetters(adminClient, boatId)
+    // A telefonos appba a levéltől függetlenül, a válasz után.
+    after(() => sendUrgentPushes(adminClient, boatId, user.id))
     return NextResponse.json({ ok: true, applicants, ...(await sendUrgentLetters(adminClient, boatId, user.id)) })
   } catch (error) {
     console.error("Sürgős levél küldési hiba:", error)

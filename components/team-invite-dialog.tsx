@@ -11,6 +11,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog"
 import { supabase } from "@/lib/supabase"
+import { askForPush } from "@/lib/push-client"
 
 export function TeamInviteDialog({
   open,
@@ -106,6 +107,7 @@ export function TeamInviteDialog({
         }
 
         setStatus("success")
+        void askForPush()
         setMessage(payload.emailSent === false
           ? "Sikeresen csatlakoztál a csapathoz, de az értesítő email küldése nem sikerült."
           : "Sikeresen csatlakoztál a csapathoz. Értesítő emailt küldtünk neked.")

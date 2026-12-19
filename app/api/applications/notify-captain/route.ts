@@ -1,6 +1,8 @@
-import { NextRequest, NextResponse } from "next/server"
+import { after, NextRequest, NextResponse } from "next/server"
 import { createClient } from "@supabase/supabase-js"
 import { loadApplicationEmailContext, sendNewApplicationEmail } from "@/lib/application-emails"
+import { sendPushes } from "@/lib/push"
+import { newApplicationPush } from "@/lib/push-messages"
 
 // A jelentkező hívja a saját, frissen létrehozott jelentkezése után; a kapitány e-mailt kap róla.
 export async function POST(request: NextRequest) {
@@ -65,6 +67,11 @@ export async function POST(request: NextRequest) {
   }
 
   const context = await loadApplicationEmailContext(adminClient, applicationId)
+  // A telefonos appba is (ha a kapitány ott be van lépve), a levéltől függetlenül.
+  if (context) {
+    const push = newApplicationPush(context.captain.id, { id: applicationId, applicantName: context.applicant.name, listingTitle: context.listingTitle })
+    after(() => sendPushes(adminClient, [push]))
+  }
   if (!context?.captain.email) {
     return NextResponse.json({ ok: true, emailSent: false })
   }

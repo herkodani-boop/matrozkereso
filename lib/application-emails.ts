@@ -3,8 +3,8 @@ import type { SupabaseClient } from "@supabase/supabase-js"
 import { escapeHtml, getAppBaseUrl, getReplyToEmail } from "@/lib/email-html"
 
 export type ApplicationEmailContext = {
-  applicant: { email: string | null; name: string }
-  captain: { email: string | null; name: string }
+  applicant: { id: string; email: string | null; name: string }
+  captain: { id: string; email: string | null; name: string }
   listingTitle: string
   boatName: string | null
   applicationMessage: string | null
@@ -43,10 +43,12 @@ export async function loadApplicationEmailContext(
 
   return {
     applicant: {
+      id: applicantId,
       email: applicantAuth.data.user?.email ?? null,
       name: nameById.get(applicantId) || "Vitorlázó",
     },
     captain: {
+      id: captainId,
       email: captainAuth.data.user?.email ?? null,
       name: nameById.get(captainId) || "Kapitány",
     },

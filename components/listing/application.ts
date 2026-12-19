@@ -1,6 +1,7 @@
 import type { User } from "@supabase/supabase-js"
 import { authorizedFetch } from "@/components/crew/crew-data"
 import { forgetBrowseResults } from "@/components/listing/browse-memory"
+import { askForPush } from "@/lib/push-client"
 import { supabase } from "@/lib/supabase"
 
 // A jelentkezés elküldése, és amit addig megőrzünk belőle. Belépés nélkül is megírható: a szöveget a böngésző tartja
@@ -91,6 +92,8 @@ export async function sendApplication(listingId: string, userId: string, message
   clearDraft(listingId)
   forgetBrowseResults()
   if (!existing) void notifyCaptain(String(id))
+  // A telefonos appban az első jelentkezés után kérjük a push-engedélyt (egyszer).
+  void askForPush()
   return String(id)
 }
 

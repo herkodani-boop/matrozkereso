@@ -189,6 +189,20 @@ export function buildDigests({
   return digests
 }
 
+// A push-emlékeztető címzettjei: csapattag, aki még nem válaszolt, és az esemény 7 vagy 2 nap múlva kezdődik (mint a
+// napi levél emlékeztetője). A kapitány és a vendég nem kap.
+export function findReminders({ todayKey, events, teams, answers }: { todayKey: string; events: MailEvent[]; teams: MailTeam[]; answers: AnswersByEvent }) {
+  const teamByBoat = new Map(teams.map((team) => [team.boatId, team]))
+  return events.flatMap((event) => {
+    const daysLeft = daysBetween(todayKey, event.startDate)
+    const team = teamByBoat.get(event.boatId)
+    if (!team || !REMINDER_DAYS.includes(daysLeft)) return []
+    return team.members
+      .filter((member) => member.userId !== team.captainId && answerOf(answers, event.id, member.userId) === "open")
+      .map((member) => ({ userId: member.userId, event, daysLeft }))
+  })
+}
+
 // ----- Lemondások a kapitánynak -----
 
 // Egy sor az event_withdrawals táblából: valaki előbb megy volt, utána lemondta.

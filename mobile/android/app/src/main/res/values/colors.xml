@@ -7,4 +7,6 @@
     <!-- A lehúzásos frissítés pörgettyűje: a logó kékje fehér körön. -->
     <color name="refresh_spinner">#0E3F57</color>
     <color name="refresh_background">#FFFFFF</color>
+    <!-- Az értesítés ikonjának színe (a gombok zöldje, lib/push.ts). -->
+    <color name="push_accent">#087F5B</color>
 </resources>

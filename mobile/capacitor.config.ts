@@ -41,6 +41,10 @@ const config: CapacitorConfig = {
       launchFadeOutDuration: 200,
       showSpinner: false,
     },
+    FirebaseMessaging: {
+      // iPhone-on a nyitott appban is a rendszer mutatja az értesítést (Androidon a lap, components/push-bridge.tsx).
+      presentationOptions: ["alert", "sound"],
+    },
     SystemBars: {
       // Androidon a webnézet a teljes képernyőt kitölti, az oldal az env(safe-area-inset-*) értékekkel hagy helyet.
       insetsHandling: "native",

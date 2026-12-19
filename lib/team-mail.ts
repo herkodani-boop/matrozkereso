@@ -258,10 +258,10 @@ function relativeDayWords(dateKey: string, todayKey: string) {
   return { adjective: WEEKDAY_ADJECTIVES[weekdayIndex(dateKey)], on: ON_WEEKDAYS[weekdayIndex(dateKey)] }
 }
 
-export function renderUrgent(recipient: Recipient, captainName: string | null, item: MailItem, todayKey = budapestDateKey()): Letter {
-  const { event } = item
+// A sürgős levél tárgya és első mondata; a push-értesítés is ezt mondja (lib/push-messages.ts).
+export function urgentWords(item: MailItem, captainName: string | null, todayKey = budapestDateKey()) {
   // A csapat a régi időpontján ismeri az eseményt, ezért módosításnál arra hivatkozunk.
-  const known = item.kind === "changed" ? item.before : event
+  const known = item.kind === "changed" ? item.before : item.event
   const words = EVENT_WORDS[known.type] ?? OTHER_EVENT
   const day = relativeDayWords(known.startDate, todayKey)
   const captain = givenName(captainName) || "A kapitány"
@@ -271,6 +271,12 @@ export function renderUrgent(recipient: Recipient, captainName: string | null, i
       : item.kind === "changed"
         ? [`Változott a ${day.adjective} ${words.name}`, `${captain} módosította a csapat ${day.adjective} ${words.object}.`]
         : [`Új ${words.name} ${day.on}`, `${captain} új eseményt vett fel, és már ${day.on} lesz.`]
+  return { subject, sentence }
+}
+
+export function renderUrgent(recipient: Recipient, captainName: string | null, item: MailItem, todayKey = budapestDateKey()): Letter {
+  const { event } = item
+  const { subject, sentence } = urgentWords(item, captainName, todayKey)
   const rendered = renderItem(item, recipient.id, false)
   const links = settingsLinks(recipient.id, "urgent")
   const teamUrl = `${getAppBaseUrl()}/csapataim?hajo=${encodeURIComponent(event.boatId)}`
