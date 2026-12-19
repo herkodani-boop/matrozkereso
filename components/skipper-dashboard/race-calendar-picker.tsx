@@ -1,10 +1,10 @@
 "use client"
 
 import { useEffect, useMemo, useState } from "react"
-import { CalendarDays, ChevronLeft, ExternalLink, MapPin, Search } from "lucide-react"
+import { CalendarCheck, CalendarDays, ChevronLeft, ExternalLink, MapPin, Search } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { isSameBoatClass, yardstickGroups } from "@/lib/boat-classes"
-import { isBigBoatRace, type RaceCalendarEntry } from "@/lib/race-calendar"
+import { isBigBoatRace, isRaceAlreadyAdded, type RaceCalendarEntry } from "@/lib/race-calendar"
 import { formatEventDate } from "./format-utils"
 
 type CalendarResponse = { year: number; source: "live" | "snapshot"; fetchedAt?: string; races: RaceCalendarEntry[] }
@@ -83,9 +83,12 @@ export function RaceCalendarPicker({
   onSelect,
   onClose,
   boatType,
+  existingEvents = [],
 }: {
   onSelect: (race: RaceCalendarEntry) => void
   onClose: () => void
+  // A hajó már felvett eseményei: a naptárban megjelöljük, melyik versenyt vette már fel a kapitány.
+  existingEvents?: { title: string; startDate: string; details: string }[]
   // A kapitány hajójának típusa (például „70-es cirkáló”); ha a naptárban is szerepel, szűrni lehet rá.
   boatType?: string | null
 }) {
@@ -162,9 +165,7 @@ export function RaceCalendarPicker({
             value.toLocaleLowerCase("hu").includes(needle),
           ),
         )
-      : state.races.filter(
-          (race) => showSmallBoats || !smallBoatRaces.has(race.id) || (ownClassFilter && ownClassByRace.has(race.id)),
-        )
+      : state.races.filter((race) => showSmallBoats || !smallBoatRaces.has(race.id) || ownClassByRace.has(race.id))
     // Ha egyik szűrő sincs bekapcsolva, minden verseny látszik; ha van, a bekapcsoltak bármelyikébe tartozók.
     const matches =
       ownClassFilter || yardstickFilter
@@ -173,16 +174,28 @@ export function RaceCalendarPicker({
           )
         : textMatches
 
+    // A hajó osztályának versenyei elöl, külön csoportban (időrendben); a többi hónaponként. Ha csak a saját osztály
+    // szűrője van bekapcsolva, minden verseny ebbe tartozna, ott maradnak a hónapok.
+    const prioritize = ownClassByRace.size > 0 && !(ownClassFilter && !yardstickFilter)
+    const ownClassRaces = prioritize ? matches.filter((race) => ownClassByRace.has(race.id)) : []
     const byMonth = new Map<string, RaceCalendarEntry[]>()
     for (const race of matches) {
+      if (prioritize && ownClassByRace.has(race.id)) continue
       const key = race.startDate.slice(0, 7)
       byMonth.set(key, [...(byMonth.get(key) ?? []), race])
     }
-    return Array.from(byMonth, ([key, races]) => ({
-      label: monthFormat.format(new Date(`${key}-01T12:00:00`)),
-      races,
-    }))
-  }, [state, query, showSmallBoats, smallBoatRaces, ownClassFilter, ownClassByRace, yardstickFilter, yardstickByRace])
+    return [
+      ...(ownClassRaces.length > 0 ? [{ label: `A hajód osztálya · ${ownClassName}`, races: ownClassRaces }] : []),
+      ...Array.from(byMonth, ([key, races]) => ({
+        label: monthFormat.format(new Date(`${key}-01T12:00:00`)),
+        races,
+      })),
+    ]
+  }, [state, query, showSmallBoats, smallBoatRaces, ownClassFilter, ownClassByRace, ownClassName, yardstickFilter, yardstickByRace])
+  const addedRaces = useMemo(
+    () => new Set(state.status === "ready" ? state.races.filter((race) => isRaceAlreadyAdded(race, existingEvents)).map((race) => race.id) : []),
+    [state, existingEvents],
+  )
 
   // A verseny alatti címkék: a hajó osztálya (ha kiírták), a Yardstick-csoportok (ha a szűrő be van kapcsolva), és ha a
   // keresés egy hajóosztályra illik, az is, mert a verseny nevéből ez nem derül ki.
@@ -292,6 +305,12 @@ export function RaceCalendarPicker({
                   <li key={race.id} className="flex items-start gap-3 border-b border-border/60 px-3 py-3 last:border-b-0 sm:px-4">
                     <div className="min-w-0 flex-1">
                       <p className="font-medium text-foreground">{race.title}</p>
+                      {addedRaces.has(race.id) ? (
+                        <p className="mt-1 inline-flex items-center gap-1 rounded bg-success-soft px-1.5 py-0.5 text-[11px] font-semibold text-success-ink">
+                          <CalendarCheck className="h-3.5 w-3.5" aria-hidden="true" />
+                          Már felvetted
+                        </p>
+                      ) : null}
                       <p className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-muted-foreground">
                         <span className="inline-flex items-center gap-1">
                           <CalendarDays className="h-3.5 w-3.5" aria-hidden="true" />
@@ -331,8 +350,14 @@ export function RaceCalendarPicker({
                         <ExternalLink className="h-3 w-3" aria-hidden="true" />
                       </a>
                     </div>
-                    <Button type="button" size="sm" variant="outline" onClick={() => onSelect(race)} className="shrink-0">
-                      Kiválasztás
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant={addedRaces.has(race.id) ? "ghost" : "outline"}
+                      onClick={() => onSelect(race)}
+                      className="shrink-0"
+                    >
+                      {addedRaces.has(race.id) ? "Újra" : "Kiválasztás"}
                     </Button>
                   </li>
                 ))}

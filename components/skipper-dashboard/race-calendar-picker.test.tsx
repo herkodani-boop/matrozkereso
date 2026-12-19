@@ -29,7 +29,7 @@ const RACES = [
 ]
 
 // A versenyválasztó a naptárat évenként egyszer tölti le (modulszintű tárban): minden próba friss modult kap.
-async function renderPicker(boatType: string | null) {
+async function renderPicker(boatType: string | null, existingEvents?: { title: string; startDate: string; details: string }[]) {
   vi.stubGlobal(
     "fetch",
     vi.fn(async (url: string) => {
@@ -38,7 +38,7 @@ async function renderPicker(boatType: string | null) {
     }),
   )
   const { RaceCalendarPicker } = await import("@/components/skipper-dashboard/race-calendar-picker")
-  const view = render(<RaceCalendarPicker onSelect={() => {}} onClose={() => {}} boatType={boatType} />)
+  const view = render(<RaceCalendarPicker onSelect={() => {}} onClose={() => {}} boatType={boatType} existingEvents={existingEvents} />)
   await screen.findAllByRole("listitem")
   return view
 }
@@ -56,7 +56,9 @@ describe("RaceCalendarPicker boat filters", () => {
 
   it("filters to the boat's class and to the Yardstick races, together or separately", async () => {
     await renderPicker("70-es cirkáló")
-    expect(shownRaces()).toEqual(["Balatoni Évadnyitó", "70-es cirkáló Országos Bajnokság", "Kékszalag", "J24 Országos Bajnokság"])
+    // A hajó osztályának versenyei elöl, külön csoportban, utána a többi időrendben.
+    expect(shownRaces()).toEqual(["70-es cirkáló Országos Bajnokság", "Kékszalag", "Balatoni Évadnyitó", "J24 Országos Bajnokság"])
+    expect(screen.getByText("A hajód osztálya · 70-es cirkáló")).toBeInTheDocument()
 
     const ownClass = screen.getByLabelText("A hajód osztálya: 70-es cirkáló (2)")
     const yardstick = screen.getByLabelText("Yardstick-versenyek (2)")
@@ -65,12 +67,12 @@ describe("RaceCalendarPicker boat filters", () => {
     expect(shownRaces()).toEqual(["70-es cirkáló Országos Bajnokság", "Kékszalag"])
 
     fireEvent.click(yardstick)
-    expect(shownRaces()).toEqual(["Balatoni Évadnyitó", "70-es cirkáló Országos Bajnokság", "Kékszalag"])
+    expect(shownRaces()).toEqual(["70-es cirkáló Országos Bajnokság", "Kékszalag", "Balatoni Évadnyitó"])
     expect(screen.getByText(/Minden Yardstick-versenyt mutatunk/)).toBeInTheDocument()
     expect(screen.getAllByText("Yardstick I., II., III.")).toHaveLength(2)
 
     fireEvent.click(ownClass)
-    expect(shownRaces()).toEqual(["Balatoni Évadnyitó", "Kékszalag"])
+    expect(shownRaces()).toEqual(["Kékszalag", "Balatoni Évadnyitó"])
   })
 
   it("remembers the chosen filters the next time the list opens", async () => {
@@ -81,6 +83,16 @@ describe("RaceCalendarPicker boat filters", () => {
     await renderPicker("70-es cirkáló")
     expect(screen.getByLabelText("A hajód osztálya: 70-es cirkáló (2)")).toBeChecked()
     expect(shownRaces()).toEqual(["70-es cirkáló Országos Bajnokság", "Kékszalag"])
+  })
+
+  it("marks the races the captain has already added", async () => {
+    await renderPicker(null, [
+      { title: "Más név", startDate: "2000-01-01", details: "Versenykiírás és részletek: https://mvszhirdetotabla.hu/mas" },
+      { title: "kékszalag", startDate: `${nextYear}-07-08`, details: "" },
+    ])
+    const marked = screen.getAllByRole("listitem").filter((item) => item.textContent?.includes("Már felvetted"))
+    expect(marked.map((item) => item.querySelector("p")?.textContent)).toEqual(["Kékszalag"])
+    expect(marked[0].querySelector("button")?.textContent).toBe("Újra")
   })
 
   it("offers only the Yardstick filter when the boat's type is not a calendar class", async () => {
