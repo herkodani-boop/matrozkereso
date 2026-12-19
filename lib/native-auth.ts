@@ -18,8 +18,8 @@ export const NATIVE_AUTH_PLUGIN = "NativeAuth"
 // azonosítója is fel van véve a Supabase Google-szolgáltatójának „Client IDs” mezőjébe.
 export const GOOGLE_WEB_CLIENT_ID = "707971377324-09c68j16vl001bk8b57oinfnre30s66a.apps.googleusercontent.com"
 export const GOOGLE_IOS_CLIENT_IDS = {
-  eles: "",
-  teszt: "",
+  eles: "707971377324-hcndl3cedv77dt43k0qdo96d8ctnqsil.apps.googleusercontent.com",
+  teszt: "707971377324-pn887i0qlq34a25vhlb06609vijiff79.apps.googleusercontent.com",
 } as const
 
 // A mostani app iOS-es Google-kliense (üres, amíg nincs felvéve: addig iPhone-on nem látszik a Google-gomb).
