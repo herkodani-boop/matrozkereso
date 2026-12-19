@@ -46,7 +46,7 @@ export function NewEventDialog({
       }
     }}>
       {/* Fix fejléc és gombsor, köztük görgethető tartalom: így kis kijelzőn sem lóg ki a mentés gomb. */}
-      <DialogContent className="flex max-h-[calc(100dvh-2rem)] flex-col gap-0 overflow-hidden rounded-2xl p-0 sm:max-h-[calc(100dvh-3rem)] sm:max-w-2xl">
+      <DialogContent className="flex max-h-(--dialog-max-h) flex-col gap-0 overflow-hidden rounded-2xl p-0 sm:max-w-2xl">
         <form noValidate onSubmit={handleCreateEvent} className="flex min-h-0 flex-1 flex-col">
           <div className="shrink-0 border-b border-border px-5 py-4 pr-12 sm:px-6 sm:py-5">
             <DialogHeader className="gap-1.5">
@@ -63,7 +63,7 @@ export function NewEventDialog({
 
           <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
           {isRaceCalendarOpen ? (
-            <RaceCalendarPicker onSelect={applyRaceFromCalendar} onClose={() => setIsRaceCalendarOpen(false)} boatType={boat?.type} />
+            <RaceCalendarPicker onSelect={applyRaceFromCalendar} onClose={() => setIsRaceCalendarOpen(false)} boatType={boat?.type} existingEvents={data.events} />
           ) : (
           <div className="grid grid-cols-1 gap-5 px-5 py-5 sm:px-6 md:grid-cols-2">
             <div className="space-y-1.5 md:col-span-2">

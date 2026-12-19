@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>Nincs internetkapcsolat – Matrózkereső</title>
+<!-- A hálózat nélküli képernyő: akkor jelenik meg, ha az oldal nem töltődik be (capacitor.config.ts, errorPath).
+     Androidon ez a lap nem éri el a telefonos funkciókat, ezért csak sima webes megoldásokat használ. -->
+<style>
+  :root { color-scheme: light dark; --bg: #ffffff; --fg: #0f172a; --muted: #64748b; --btn: #0e3f57; --btn-fg: #ffffff; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #0a0a0a; --fg: #fafafa; --muted: #a3a3a3; --btn: #fafafa; --btn-fg: #0a0a0a; } }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg); }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    display: flex; align-items: center; justify-content: center; text-align: center;
+    padding: calc(24px + env(safe-area-inset-top)) calc(24px + env(safe-area-inset-right)) calc(24px + env(safe-area-inset-bottom)) calc(24px + env(safe-area-inset-left));
+    -webkit-user-select: none; user-select: none;
+  }
+  main { max-width: 340px; }
+  svg { width: 88px; height: 88px; }
+  h1 { font-size: 22px; line-height: 1.25; margin: 24px 0 8px; letter-spacing: -0.01em; }
+  p { margin: 0; color: var(--muted); font-size: 15px; line-height: 1.5; }
+  button {
+    margin-top: 28px; min-width: 180px; min-height: 48px; padding: 0 24px; border: 0; border-radius: 12px;
+    background: var(--btn); color: var(--btn-fg); font: inherit; font-size: 16px; font-weight: 600;
+  }
+  button:disabled { opacity: 0.6; }
+  .status { margin-top: 14px; min-height: 20px; font-size: 13px; }
+</style>
+</head>
+<body>
+<main>
+  <svg viewBox="0 0 512 512" aria-hidden="true">
+    <rect width="512" height="512" rx="112" fill="#0E3F57"/>
+    <g transform="translate(256 256) scale(1.2) translate(-237 -237)"><defs><clipPath id="i"><circle cx="210" cy="210" r="109"/></clipPath></defs>
+    <line x1="298" y1="298" x2="378" y2="378" stroke="#E8833A" stroke-width="32" stroke-linecap="round"/>
+    <circle cx="210" cy="210" r="109" fill="#0E3F57"/><path clip-path="url(#i)" d="M80 292 q 22 -10 44 0 t 44 0 t 44 0 t 44 0 t 44 0 t 44 0 V340 H80 Z" fill="#3E8FA8"/>
+    <polygon points="216,126 216,264 282,264" fill="#FFFFFF"/>
+    <polygon points="204,146 204,264 150,264" fill="#E8833A"/>
+    <path d="M146 272 H290 L272 292 H164 Z" fill="#FFFFFF"/>
+    <circle cx="210" cy="210" r="120" fill="none" stroke="#FFFFFF" stroke-width="22"/></g>
+  </svg>
+  <h1>Nincs internetkapcsolat</h1>
+  <p>A Matrózkereső nem érhető el. Ellenőrizd a wifit vagy a mobilnetet, és próbáld újra.</p>
+  <button id="retry" type="button">Újra</button>
+  <p class="status" id="status" role="status"></p>
+</main>
+<script>
+  // A cím a lapban áll (Androidon a hibalap a mellékfájlokat nem éri el); a teszt változatét a scripts/sync.mjs írja át.
+  window.MATROZ_APP_URL = "https://www.matrozkereso.com"
+  ;(function () {
+    var url = window.MATROZ_APP_URL
+    var button = document.getElementById("retry")
+    var status = document.getElementById("status")
+    var busy = false
+    function load() {
+      busy = true
+      button.disabled = true
+      status.textContent = "Betöltés…"
+      location.replace(url)
+      // Ha a betöltés közben újra elmegy a net, a gomb ne maradjon letiltva (a lap nem cserélődik le).
+      setTimeout(function () { busy = false; button.disabled = false; status.textContent = "" }, 10000)
+    }
+    // Elérhető-e az oldal: a válasz tartalma nem kell (no-cors), csak az, hogy megjön-e.
+    function check(manual) {
+      if (busy) return
+      fetch(url + "/manifest.webmanifest", { mode: "no-cors", cache: "no-store" }).then(load, function () {
+        if (manual) status.textContent = "Még mindig nincs kapcsolat."
+      })
+    }
+    button.addEventListener("click", function () { check(true) })
+    // Ha visszajön a net, magától betölt: az online eseményre és 5 másodpercenként csendben megnézi.
+    window.addEventListener("online", function () { check(false) })
+    setInterval(function () { if (!document.hidden) check(false) }, 5000)
+  })()
+</script>
+</body>
+</html>

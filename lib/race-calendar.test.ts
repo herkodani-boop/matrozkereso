@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { buildRaceNotes, fixRaceLocations, isBigBoatRace, parseRaceCalendarHtml } from "@/lib/race-calendar"
+import { buildRaceNotes, fixRaceLocations, isBigBoatRace, isRaceAlreadyAdded, parseRaceCalendarHtml } from "@/lib/race-calendar"
 import snapshot2027 from "@/lib/race-calendar-2027.json"
 
 // A hunsail.hu oldal szerkezetét utánozza: az adatok több flight-darabra bontva, JSON stringként érkeznek.
@@ -126,5 +126,19 @@ describe("isBigBoatRace", () => {
     expect(small).toContain("Kékpántlika")
     expect(small).not.toContain("58.Kékszalag Raiffeisen Nagydíj")
     expect(small).not.toContain("MVSZ Nagyhajós Bajnokság")
+  })
+})
+
+describe("isRaceAlreadyAdded", () => {
+  const race = { title: "Kékszalag", startDate: "2027-07-15", detailsUrl: "https://hunsail.hu/esemeny/123" }
+  it("a naptárból felvett versenyt a kiírás linkjéről ismeri fel", () => {
+    expect(isRaceAlreadyAdded(race, [{ title: "Más név", startDate: "2027-07-16", details: `Versenykiírás és részletek: ${race.detailsUrl}` }])).toBe(true)
+  })
+  it("a kézzel felvettet a kezdőnap és a név alapján", () => {
+    expect(isRaceAlreadyAdded(race, [{ title: "  kékszalag ", startDate: "2027-07-15", details: "" }])).toBe(true)
+    expect(isRaceAlreadyAdded(race, [{ title: "Kékszalag", startDate: "2026-07-15", details: "" }])).toBe(false)
+  })
+  it("üres eseménylistánál nincs felvéve", () => {
+    expect(isRaceAlreadyAdded(race, [])).toBe(false)
   })
 })

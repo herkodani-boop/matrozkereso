@@ -1,20 +1,39 @@
 import type { User } from "@supabase/supabase-js"
 import type { PendingApplication } from "@/components/listing/application"
+import type { NativePlatform } from "@/lib/native-app"
 
-export type SocialProvider = "google" | "facebook"
+export type SocialProvider = "google" | "facebook" | "apple"
 
-export const PROVIDER_NAMES: Record<SocialProvider, string> = { google: "Google", facebook: "Facebook" }
+export const PROVIDER_NAMES: Record<SocialProvider, string> = { google: "Google", facebook: "Facebook", apple: "Apple" }
+
+// A szolgáltató neve névelővel: „a Google”, „a Facebook”, „az Apple”.
+export function providerWithArticle(provider: SocialProvider, capitalized = false) {
+  const article = provider === "apple" ? "az" : "a"
+  return `${capitalized ? article[0].toUpperCase() + article.slice(1) : article} ${PROVIDER_NAMES[provider]}`
+}
 
 // Melyik közösségi belépés látszik. A teszten mindkettő. Élesen csak az, amelyiknek a beállítása már kész a
 // Supabase-ben és a szolgáltatónál: a Google 2026. december 11. óta; a Facebook a Meta-alkalmazás élesítése után jön.
 const environment = process.env.NEXT_PUBLIC_VERCEL_ENV ?? process.env.VERCEL_ENV
 export const SOCIAL_PROVIDERS: SocialProvider[] = environment === "production" ? ["google"] : ["google", "facebook"]
 
-export function isSocialProvider(value: unknown): value is SocialProvider {
-  return value === "google" || value === "facebook"
+// A telefonos alkalmazásban a belépés natív (lib/native-auth.ts): a Google a beágyazott böngészőben tiltja a
+// belépést, az Apple-belépés pedig csak iPhone-on van. Ehhez a Supabase-ben a natív azonosítók is kellenek (a Google
+// iOS-es kliense, az Apple a két csomagazonosítóval); mindkét Supabase-ben kész 2026. december 19. óta.
+export const APP_SOCIAL_PROVIDERS: Record<NativePlatform, SocialProvider[]> = { ios: ["apple", "google"], android: ["google"] }
+
+// Melyik gomb látszik: böngészőben a SOCIAL_PROVIDERS, az appban a natív belépések, ha az app már ismeri őket
+// (a régebbi építésben nincs NativeAuth bővítmény, ott nem mutatunk gombot).
+export function socialProvidersFor(platform: NativePlatform | null, nativeLoginAvailable: boolean): SocialProvider[] {
+  if (!platform) return SOCIAL_PROVIDERS
+  return nativeLoginAvailable ? APP_SOCIAL_PROVIDERS[platform] : []
 }
 
-// Akinek a fiókja Google- vagy Facebook-belépéssel jött létre, annak a regisztráció adatait (telefonszám,
+export function isSocialProvider(value: unknown): value is SocialProvider {
+  return value === "google" || value === "facebook" || value === "apple"
+}
+
+// Akinek a fiókja Google-, Facebook- vagy Apple-belépéssel jött létre, annak a regisztráció adatait (telefonszám,
 // születési dátum, ÁSZF) utólag kérjük be. Hogy megtette, azt a szerver jegyzi az app_metadata mezőben, amelyet
 // a felhasználó maga nem írhat. Aki e-mail-címmel regisztrált, és később kapcsolta hozzá a Google-t, azt nem érinti.
 export function needsProfileCompletion(user: Pick<User, "app_metadata"> | null | undefined) {

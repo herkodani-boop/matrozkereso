@@ -11,6 +11,7 @@ import type { TeamActions } from "@/components/skipper-dashboard/use-team-action
 import type { ListingActions } from "@/components/skipper-dashboard/use-listing-actions"
 import type { ProfileDialogState } from "@/components/skipper-dashboard/use-profile-dialog"
 import { ApplicantCard } from "@/components/skipper-dashboard/applicant-card"
+import { Skeleton } from "@/components/ui/skeleton"
 
 export function ListingItem({
   data,
@@ -180,8 +181,17 @@ export function ListingItem({
         ) : null}
         <div className="flex flex-col">
           {applicantsLoading ? (
-    <div role="status" className="rounded-xl border border-border bg-card p-4 text-sm text-muted-foreground">
-      Jelentkezők betöltése...
+    <div role="status" aria-busy="true" className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4">
+      <span className="sr-only">Betöltés…</span>
+      {[0, 1].map((index) => (
+        <div key={index} className="flex items-center gap-3">
+          <Skeleton className="size-10 shrink-0 rounded-full" />
+          <div className="flex min-w-0 flex-1 flex-col gap-2">
+            <Skeleton className="h-4 w-2/5" />
+            <Skeleton className="h-3.5 w-3/5" />
+          </div>
+        </div>
+      ))}
     </div>
   ) : applicantsLoadError ? (
     <div role="alert" className="rounded-xl border border-destructive/20 bg-destructive/5 p-4 text-sm text-destructive">

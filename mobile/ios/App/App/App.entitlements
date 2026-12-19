@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- Sign in with Apple (NativeAuthPlugin.swift). -->
+	<key>com.apple.developer.applesignin</key>
+	<array>
+		<string>Default</string>
+	</array>
+	<!-- A www.matrozkereso.com linkjei az appban nyílnak meg (a lista: lib/app-links.ts), és a jelszókezelő az oldalhoz
+	     mentett jelszót is felajánlja. A teszt appnál a scripts/sync.mjs test.matrozkereso.com-ra írja át. -->
+	<key>com.apple.developer.associated-domains</key>
+	<array>
+		<string>applinks:www.matrozkereso.com</string>
+		<string>webcredentials:www.matrozkereso.com</string>
+	</array>
+</dict>
+</plist>

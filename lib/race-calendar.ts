@@ -196,3 +196,18 @@ export function buildRaceNotes(race: RaceCalendarEntry) {
     race.homepage ? `Honlap: ${race.homepage}` : null,
   ].filter(Boolean).join("\n")
 }
+
+// Felvette-e már a kapitány ezt a versenyt a hajó eseményei közé. A naptárból választott versenynél a megjegyzésben ott a
+// kiírás linkje (buildRaceNotes); a kézzel felvettnél a kezdőnap és a név egyezése dönt (kis- és nagybetű, szóközök nélkül).
+export function isRaceAlreadyAdded(
+  race: Pick<RaceCalendarEntry, "title" | "startDate" | "detailsUrl">,
+  events: { title: string; startDate: string; details: string }[],
+) {
+  const normalize = (value: string) => value.toLocaleLowerCase("hu").replace(/\s+/g, " ").trim()
+  const title = normalize(race.title)
+  return events.some(
+    (event) =>
+      (event.details ?? "").includes(race.detailsUrl) ||
+      (event.startDate === race.startDate && normalize(event.title) === title),
+  )
+}

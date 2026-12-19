@@ -23,6 +23,7 @@ import { useListingActions } from "@/components/skipper-dashboard/use-listing-ac
 import { useDeepLinks } from "@/components/skipper-dashboard/use-deep-links"
 import { useJoinRequests } from "@/components/skipper-dashboard/use-join-requests"
 import { useProfileDialog } from "@/components/skipper-dashboard/use-profile-dialog"
+import { DashboardBodySkeleton } from "@/components/skipper-dashboard/dashboard-skeleton"
 import { ProfileDialogs } from "@/components/skipper-dashboard/profile-dialogs"
 import { ConfirmDialogs } from "@/components/skipper-dashboard/confirm-dialogs"
 import { NewEventDialog } from "@/components/skipper-dashboard/new-event-dialog"
@@ -119,9 +120,7 @@ export function SkipperDashboard() {
     <div className="flex min-h-screen flex-col bg-secondary/40">
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6">
         {boatLoading ? (
-          <div className="flex min-h-[60vh] items-center justify-center text-sm text-muted-foreground">
-            Hajóadatok betöltése...
-          </div>
+          <DashboardBodySkeleton />
         ) : boatLoadError ? (
           <div className="mx-auto flex min-h-[60vh] max-w-lg flex-col items-center justify-center gap-4 text-center">
             <p role="alert" className="text-sm text-destructive">{boatLoadError}</p>

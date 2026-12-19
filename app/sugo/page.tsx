@@ -36,7 +36,7 @@ export default function SugoPage() {
             <h2 id={`${group.id}-cim`} className="text-xl font-bold tracking-tight">{group.title}</h2>
             <div className="mt-3 overflow-hidden rounded-2xl border border-border bg-card">
               {group.questions.map((item) => (
-                <details key={item.question} className="group border-b border-border/70 last:border-b-0">
+                <details key={item.question} data-hide-in-app={item.hideInApp || undefined} className="group border-b border-border/70 last:border-b-0">
                   <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-4 px-5 py-3 font-semibold outline-none transition-colors hover:bg-secondary/60 focus-visible:bg-secondary [&::-webkit-details-marker]:hidden">
                     {item.question}
                     <span aria-hidden="true" className="text-xl leading-none text-muted-foreground transition-transform group-open:rotate-45">+</span>

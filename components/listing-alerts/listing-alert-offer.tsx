@@ -107,7 +107,7 @@ export function ListingAlertOffer({
 
       <Dialog open={open} onOpenChange={(next) => (busy ? undefined : setOpen(next))}>
         <DialogContent sheet showCloseButton={false} aria-modal="true" className="gap-0 p-0 sm:max-w-md">
-          <div className="flex flex-col gap-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-3">
+          <div className="flex flex-col gap-4 pb-5 pt-3">
             <SheetHeader>Levelet küldünk, ha lesz</SheetHeader>
             <DialogDescription className="sr-only">Értesítés új szabad helyről, a szűrőid és a szinted szerint.</DialogDescription>
             <dl className="mx-5 flex flex-col gap-1 rounded-2xl bg-secondary px-4 py-3 text-[15px]">

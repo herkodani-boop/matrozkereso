@@ -4,12 +4,11 @@ import { useEffect, useState } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { CheckCircle2 } from "lucide-react"
-import { SocialLoginButton, startSocialLogin } from "@/components/social-login-buttons"
+import { SocialLoginButton, startSocialLogin, useSocialProviders } from "@/components/social-login-buttons"
 import { confirmationNextPath, ensureProfile } from "@/lib/profile"
 import {
   needsProfileCompletion,
-  PROVIDER_NAMES,
-  SOCIAL_PROVIDERS,
+  providerWithArticle,
   socialLoginFailure,
   takeSocialLoginContext,
   type SocialLoginContext,
@@ -99,6 +98,7 @@ export default function SocialLoginCallbackPage() {
 function FailureCard({ failed }: { failed: Failed }) {
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  const providers = useSocialProviders()
   const provider: SocialProvider = failed.context?.provider ?? "google"
   const { application = null, skipper = false } = failed.context ?? {}
 
@@ -106,18 +106,20 @@ function FailureCard({ failed }: { failed: Failed }) {
     setBusy(true)
     setError(null)
     const failure = await startSocialLogin(target, { next: failed.next, application, skipper, askEmailAgain })
-    if (failure) {
+    if (failure === "cancelled") {
+      setBusy(false)
+    } else if (failure) {
       console.error("Közösségi belépés indítási hiba:", failure)
       setError("A belépést most nem sikerült elindítani. Próbáld újra, vagy lépj be e-mail-címmel.")
       setBusy(false)
     }
   }
 
-  const others = SOCIAL_PROVIDERS.filter((item) => item !== provider)
+  const others = providers.filter((item) => item !== provider)
   const title =
     failed.failure === "cancelled"
       ? "Megszakítottad a belépést"
-      : `Nem sikerült a ${PROVIDER_NAMES[provider]}-belépés`
+      : `Nem sikerült ${providerWithArticle(provider)}-belépés`
 
   return (
     <div className="flex w-full max-w-md flex-col gap-5 rounded-2xl border border-border bg-card p-6 shadow-sm sm:p-8">
@@ -126,7 +128,7 @@ function FailureCard({ failed }: { failed: Failed }) {
         {failed.failure === "no-email" ? (
           <>
             <p className="text-[15px] leading-relaxed">
-              A {PROVIDER_NAMES[provider]} nem adta át az e-mail-címedet. Erre küldjük a meghívókat és az értesítéseket, ezért
+              {providerWithArticle(provider, true)} nem adta át az e-mail-címedet. Erre küldjük a meghívókat és az értesítéseket, ezért
               nélküle nem tudunk fiókot nyitni.
             </p>
             {provider === "facebook" ? (
@@ -151,21 +153,21 @@ function FailureCard({ failed }: { failed: Failed }) {
       <div className="flex flex-col gap-2.5">
         {failed.failure === "no-email"
           ? others.map((item) => <SocialLoginButton key={item} provider={item} disabled={busy} onClick={() => void retry(item)} />)
-          : SOCIAL_PROVIDERS.map((item) => <SocialLoginButton key={item} provider={item} disabled={busy} onClick={() => void retry(item)} />)}
+          : providers.map((item) => <SocialLoginButton key={item} provider={item} disabled={busy} onClick={() => void retry(item)} />)}
         <Link
           href={failed.failure === "no-email" ? "/?auth=register" : "/?auth=login"}
           className="flex h-12 items-center justify-center rounded-lg bg-brand px-5 text-[15px] font-semibold text-white transition-colors hover:bg-brand/90"
         >
           {failed.failure === "no-email" ? "Regisztráció e-mail-címmel" : "Belépés e-mail-címmel"}
         </Link>
-        {failed.failure === "no-email" && SOCIAL_PROVIDERS.includes(provider) ? (
+        {failed.failure === "no-email" && providers.includes(provider) ? (
           <button
             type="button"
             onClick={() => void retry(provider, true)}
             disabled={busy}
             className="min-h-11 self-center text-[15px] font-semibold text-brand-ink underline-offset-4 hover:underline disabled:opacity-60"
           >
-            Újrapróbálom {provider === "facebook" ? "Facebookkal" : "Google-lel"}
+            Újrapróbálom {provider === "facebook" ? "Facebookkal" : provider === "apple" ? "az Apple-lel" : "Google-lel"}
           </button>
         ) : null}
       </div>

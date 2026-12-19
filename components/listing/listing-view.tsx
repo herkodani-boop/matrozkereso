@@ -120,7 +120,7 @@ export function ListingView({ listing, others }: { listing: PublicListing; other
               </div>
             </article>
 
-            <aside aria-label="Jelentkezés" className="sticky top-24 hidden flex-col gap-4.5 rounded-[20px] border border-border bg-card px-5.5 pb-5 pt-2 lg:flex">
+            <aside aria-label="Jelentkezés" className="sticky top-[calc(6rem+env(safe-area-inset-top))] hidden flex-col gap-4.5 rounded-[20px] border border-border bg-card px-5.5 pb-5 pt-2 lg:flex">
               <ListingFacts listing={listing} />
               {actions(true)}
               <div className="border-t border-border/70 pt-4">
@@ -130,7 +130,8 @@ export function ListingView({ listing, others }: { listing: PublicListing; other
             </aside>
           </main>
 
-          <div className="sticky bottom-0 z-30 border-t border-border bg-background px-4 pb-5 pt-3 lg:hidden">
+          {/* Telefonon az alsó menüsáv fölött tapad (bottom-inset), máshol a képernyő alján. */}
+          <div className="sticky bottom-(--bottom-inset) z-30 border-t border-border bg-background shadow-[0_0.5rem_0_var(--background)] px-4 pb-3 pt-3 sm:pb-5 lg:hidden">
             <div className="mx-auto max-w-2xl">{actions(false)}</div>
           </div>
         </>

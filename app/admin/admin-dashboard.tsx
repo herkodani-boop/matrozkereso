@@ -661,7 +661,7 @@ function PlatformManagement({
                   </thead>
                   <tbody className="divide-y divide-border">
                     {loading ? (
-                      <tr><td colSpan={(activeArea === "reports" ? reportColumns.length : columns[activeArea].length) + (activeArea === "reports" ? 0 : 1)} className="px-4 py-12 text-center text-muted-foreground"><LoaderCircle className="mr-2 inline size-4 animate-spin" />Betöltés...</td></tr>
+                      <tr><td colSpan={(activeArea === "reports" ? reportColumns.length : columns[activeArea].length) + (activeArea === "reports" ? 0 : 1)} className="px-4 py-12 text-center text-muted-foreground"><LoaderCircle className="mr-2 inline size-4 animate-spin" />Betöltés…</td></tr>
                     ) : rows.length === 0 ? (
                       <tr><td colSpan={(activeArea === "reports" ? reportColumns.length : columns[activeArea].length) + (activeArea === "reports" ? 0 : 1)} className="px-4 py-12 text-center text-muted-foreground">{error ? "Az adatok nem tölthetők be." : "Nincs megjeleníthető elem."}</td></tr>
                     ) : rows.map((row) => (

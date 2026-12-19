@@ -6,7 +6,8 @@ import Link from "next/link"
 
 const link = "font-semibold text-brand-ink underline underline-offset-4"
 
-export type Question = { question: string; answer: ReactNode }
+// hideInApp: a telefonos alkalmazásban nem látszik (ott nincs értelme, például a kezdőképernyőre tétel).
+export type Question = { question: string; answer: ReactNode; hideInApp?: boolean }
 
 export const START = [
   {
@@ -138,6 +139,7 @@ export const GROUPS: { id: string; title: string; questions: Question[] }[] = [
       },
       {
         question: "Kitehetem a telefonom kezdőképernyőjére?",
+        hideInApp: true,
         answer: "Igen, és utána úgy nyílik meg, mint egy alkalmazás. iPhone-on a Safari Megosztás gombjával, majd a Főképernyőhöz adás ponttal. Androidon a Chrome menüjében (a három pont) az Alkalmazás telepítése vagy a Hozzáadás a kezdőképernyőhöz ponttal. iPhone-on az első megnyitáskor még egyszer be kell jelentkezned.",
       },
       {

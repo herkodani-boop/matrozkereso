@@ -1,6 +1,6 @@
 # Matrózkereső: terv és élesítés
 
-A projekt egyetlen teendőlistája. Elöl az ütemterv és a döntések, utána a feladatok, a végén a kiadás pontos lépései. Utolsó átnézés: 2026. december 14.
+A projekt egyetlen teendőlistája. Elöl az ütemterv és a döntések, utána a feladatok, a végén a kiadás pontos lépései. Utolsó átnézés: 2026. december 17.
 
 ## 1. Hol tartunk
 
@@ -9,7 +9,7 @@ A projekt egyetlen teendőlistája. Elöl az ütemterv és a döntések, utána 
 - **Próbaüzem funkciói:** a meghívó link, a csapatlevelek, a találkozó és a 4.2 többi pontja kint van az élesen. A heti jelentés csapatonként mutatja a próbaüzem mércéit (7.).
 - **Nyílt indulás:** a 4.3 minden pontja kint van az élesen. A szövegek a „Kampányszövegek” dokumentumban vannak a claude.ai-on, csak a te fiókodból nyílik meg.
 - **Éles adatok:** december 11-én a mintaadatok törölve, azóta valódi fiókok is vannak.
-- **Következő lépés:** a füstteszt telefonon (6.3), a végén a próbafiókok törlése a fióktörléssel; utána a 2. pont szerint.
+- **Következő lépés:** a mobilalkalmazás (4.8): december 17–22. között a fejlesztői fiókok (te), közben az app alapja (Claude). Mellette a füstteszt telefonon (6.3), a végén a próbafiókok törlése a fióktörléssel.
 - **Teszt oldal:** a test.matrozkereso.com marad a fejlesztés helye, „Tesztüzem” sávval.
 - **Határidő:** a szövetségi naptárban az első verseny 2027. április 17-én van, az első nagyhajós verseny május 1-jén, a Balatoni Évadnyitó május 8-án. A kapitányok a tavasz előtt szervezik a csapatot, ezért a próbaüzemnek februárban indulnia kell.
 
@@ -24,9 +24,9 @@ A projekt egyetlen teendőlistája. Elöl az ütemterv és a döntések, utána 
 | december | Felhasználó letiltása és bejelentése, az ÁSZF kiegészítése (4.7) | kész, élesen december 15. | |
 | dec. 15. | Éles adatbázis: időzóna-javítás és régi oszlopok (4.4) | kész | kész |
 | dec. 26. után | A `mentes_elesites` séma törlése (6.5) | | jóváhagyás |
-| december–április | Mobilalkalmazás (Capacitor): fejlesztői fiókok, alap, push-értesítés, Apple-belépés, bolti megjelenés | döntésre vár | fiókok, kb. 2 óra |
+| dec. 17. – jan. 31. | Mobilalkalmazás (4.8): fiókok, alap, belépés, push-értesítés, bolti anyag, Android zárt teszt (jan. 15-től), App Store-beküldés | elkezdve | fiókok, tesztelők, kb. 3 óra |
 | dec. 15. | A Szabad helyek átalakítása (4.6), öt lépésben | kész | kész |
-| január második fele | 2–3 kapitány megkérése (Kampányszövegek) | | 10 perc |
+| január eleje (jan. 10-ig) | 2–3 kapitány megkérése (Kampányszövegek); a csapataik androidos tagjai az app zárt tesztjébe is kellenek (4.8) | | 30 perc |
 | február | **Próbaüzem** 2–3 csapattal (7.) | | heti 10 perc |
 | március eleje | Jogász, biztonsági átnézés, Supabase Pro (9.) | | jogász |
 | március közepe | **Nyílt indulás** (8.) | | posztok, klubok |
@@ -201,6 +201,48 @@ A látványterv: „Belépés Google-lel és Facebookkal” vászon a claude.ai-
   - élesen ellenőrizve: az ÁSZF és a tájékoztató hatálya 2026.12.15., az új szövegek kint vannak, a három új végpont belépés nélkül 401;
   - valódi bejelentéssel és letiltással élesen még nem próbáltuk (a füstteszt, 6.3, kiegészíthető vele).
 
+### 4.8 Mobilalkalmazás (iPhone és Android, a próbaüzemre)
+
+**Döntés (december 17.):**
+- **Határidő:** az app a februári próbaüzemre kint legyen.
+- **Fiókok:** Google Play-magánfiók és Apple-fiók egyéni fejlesztőként.
+- **Mac nincs:** az iPhone-os változatot a GitHub macOS-gépe építi. A repó nyilvános, ezért ez ingyenes. Innen kerül a TestFlightra és az App Store-ba.
+
+**Felépítés:**
+- **Capacitor:** az app a www.matrozkereso.com oldalt nyitja meg, saját ablakban, böngészősáv nélkül. Minden új funkció egyszerre kerül a webre és az appba, és a bolti frissítés csak a telefonos részek változásakor kell.
+- **Tesztépítés:** a `test.matrozkereso.com` oldalt nyitja. Csak a belső tesztelők kapják meg.
+- **Az Apple elutasítási kockázata (4.2-es pont):** az Apple elutasíthatja a puszta weboldal-csomagolást. Ezért az app sajátos telefonos funkciókat kap (push-értesítés, a telefon megosztó ablaka, Apple-belépés, hálózat nélküli képernyő, visszalépés). Az ütemtervben két hét tartalék van egy esetleges második körre.
+- **Alsó menüsor telefonon (december 18., a `test` ágon):** 640 px alatt a fő menü alul van, ikonnal és felirattal, a fejlécben csak a logó és a csengő marad; a böngészőben és az appban is. Szerepenként fix gombszám: kijelentkezve 3 (Kezdőlap, Szabad helyek, Belépés), matróz 4 (+ Csapataim csapat nélkül is, + Profilom), kapitány 5 (+ Hajóm; „Helyek” rövid felirattal). A Profilom a profilmenüt nyitja alulról. Gépen minden marad. Kód: `components/mobile-tab-bar.tsx`; az alsó elemek helyét a `--bottom-inset` változó adja (`app/globals.css`).
+- **Ami a boltokhoz már megvan:** fióktörlés az appon belül, bejelentés, letiltás és moderálás (az Apple ezeket a felhasználói tartalmat kezelő appoktól megköveteli), valamint az ÁSZF és az adatkezelési tájékoztató.
+
+**Menetrend** (mindegyik lépés új session; a modell és a méret zárójelben):
+
+| Mikor | Lépés | Ki |
+|---|---|---|
+| dec. 17–22. | 0. Fiókok: Apple Developer egyéniként (99 USD/év; azonosítás az Apple Developer appban, az ünnepek előtt napokig is tarthat), Google Play-magánfiók (25 USD; személyazonosítás, néhány nap). Az Apple a saját Apple ID-ddal (december 17.: befizetve; december 18.: **visszaigazolva**, egyéni tag, Team ID `M2R23KAMZ2`; a matrozkereso@gmail.com később társként vehető fel az App Store Connectbe), a Google Play a matrozkereso@gmail.com címmel (december 17.: elkészült). Firebase-projekt ugyanebben a Google-fiókban (a push-értesítéshez; Claude a Chrome-odban is beállíthatja). | **te**, kb. 1 óra |
+| dec. 18–23. | 1. Alap (Opus, L): Capacitor-projekt a repóban; ikon és nyitókép a logóból; telefonos szélek (notch, alsó sáv); a fejléc színe világos és sötét módban; Android vissza gomb; külső linkek a böngészőben; hálózat nélküli képernyő. A webes oldal felismeri az appot, és ott elrejti a „Telefonra tehető” tippet. Androidos építés és próba emulátoron. **December 17.: kész a `test` ágon** (`mobile/`, leírás: [mobile/README.md](mobile/README.md)); a két androidos változat (éles, teszt) lefordul. Az appban a Google-belépés a 2. lépésig rejtve. December 18.: **próba emulátoron rendben** (Android 17, Pixel 7, teszt változat): nyitókép, fejléc a felső sáv alatt világosan és sötéten, alsó lapok a gesztussáv fölött, vissza gomb (billentyűzet → ablak → előző oldal → háttérbe), külső link a Chrome-ban, hálózat nélküli lap és magától visszatöltés. Az éles változat csak akkor teljes, ha a webes rész a `main`-re is kikerül. | Claude |
+| dec. 23–27. | Az Apple ünnepi szünete (ilyenkor általában nincs átnézés). Ha az Apple-fiók addigra megvan: iOS-építés GitHub Actionsben, első TestFlight-változat az iPhone-odra. **December 18.: kész**: két app az App Store Connectben (Matrózkereső és Matrózkereső Teszt), API-kulcs a GitHubon, az építés a GitHub macOS-gépén lefut, és a teszt app feltöltve a TestFlightra ([.github/workflows/ios.yml](.github/workflows/ios.yml)). **Próba iPhone-on rendben** (1.0 (3.1)): fejléc az óra és a notch alatt, alsó sáv, sötét mód, hálózat nélküli lap és magától visszatöltés. A javításhoz a weboldal a szerverről küldi a `viewport-fit=cover`-t; ez a webes rész is csak a `main`-re kiadással kerül az élesre. | Claude, te próbálod |
+| dec. 28. – jan. 3. | 2. Belépés az appban (Opus, L): a matrozkereso.com linkjei (megerősítő és jelszó-visszaállító levél, meghívó link, hirdetés) az appban nyílnak meg (Universal Links, App Links). A Google-belépés natív ablakban történik, mert a Google a beágyazott böngészőben tiltja. Apple-belépés csak iPhone-on, natívan. A levelek az Apple rejtett címeire is kimenjenek: a küldő domaint fel kell venni az Apple levéltovábbítójába. A Supabase-ben (teszt, majd éles) és a Google Cloudban új azonosítók kellenek. **December 19.: a kód kész a `test` ágon** (8e5e970; leírás: [mobile/README.md](mobile/README.md)), az iOS-építés lefutott (a Sign in with Apple és a linkek jogosultságát az Apple elfogadta), Androidon a teszt domain igazolva, a link hidegen és futó appba is az appban nyílik meg. Hátra: Google Cloud-kliensek (2 androidos, 2 iOS-es), a teszt Supabase Google- és Apple-beállítása, az Apple levéltovábbítója (te), próba emulátoron és TestFlighton; élesen a Supabase jóváhagyással, és a Play aláíró kulcsának ujjlenyomata a Play-feltöltéskor. Az Apple a fióktörléskor az Apple-belépés visszavonását is kéri (REST API, az Apple-kulccsal): a bolti beküldés előtt. | Claude, te a jóváhagyások |
+| jan. 4–10. | 3. Push-értesítés (Opus, L): Firebase mindkét telefonra (iPhone-hoz az Apple push-kulcsával). Migráció: eszközazonosítók táblája, előbb a teszten, élesen jóváhagyással. Mikor megy értesítés: új jelentkező (kapitány), elfogadás vagy elutasítás (matróz), 3 napon belüli esemény változása vagy elmaradása, meghívó, válaszra váró esemény emlékeztetője. Ugyanazok a szabályok, mint a leveleknél, és a levéllel együtt sem megy kétszer. Kikapcsolható a Profilom › Értesítések alatt. Az engedélyt nem induláskor kérjük, hanem az első jelentkezés vagy csapatba lépés után. | Claude |
+| jan. 8–12. | 4. Telefonos csiszolás (Sonnet, M): a telefon megosztó ablaka a hirdetésnél és a meghívónál; értesítésről a megfelelő oldalra; frissítés lehúzással; ellenőrzés 360/390/430 képponton, világosan és sötéten, az appban. | Claude |
+| jan. 11–14. | 5. Bolti anyag (Sonnet, M): leírás, kulcsszavak, képernyőképek (a teaser-videók szkriptjeivel, bemutatóadattal, valódi nevek nélkül); adatvédelmi címkék (Apple) és adatbiztonsági űrlap (Google); korhatár-besorolás; az Apple ellenőrzőinek próbafiók és magyarázat. Az adatkezelési tájékoztató kiegészítése: eszközazonosító, Firebase (Google), Apple-belépés. | Claude, te jóváhagyod |
+| jan. 10-ig | Androidos tesztelők: legalább 12, inkább 15–20 ember androidos telefonnal és Google-fiókkal, akik 14 napig bent maradnak a zárt tesztben. Legjobb, ha a próbacsapatok tagjai, ezért **a kapitányok megkeresése január elejére kerül** (a második fele helyett); kiegészíthető családdal és ismerősökkel. | **te** |
+| jan. 15. | 6. Android zárt teszt indul a Play Áruházban (14 nap). iPhone: TestFlight a próbacsapatoknak, és beküldés az App Store-ba. | Claude, te a beküldéseket |
+| jan. 15–31. | Tartalék: az Apple esetleges elutasítása, javítások a tesztelők visszajelzése alapján. Jan. 29. után kérjük az androidos éles hozzáférést (a Google néhány nap alatt átnézi). | Claude |
+| febr. 1. | **Próbaüzem:** iPhone-on az App Store-ból, Androidon a zárt tesztből (ugyanaz az app a Play Áruházból, a meghívó linkkel); február közepétől Androidon is bárkinek. A webes oldal marad, azzal is lehet használni. | |
+
+**Neked kell eldönteni, mire beküldjük:**
+- **Kereskedői státusz:** az EU-ban az Apple és a Google is megkérdezi, hogy kereskedő vagy-e. Egyéni vállalkozóként valószínűleg igen, és akkor a címed, a telefonszámod és az e-mail-címed nyilvánosan látszik a bolti adatlapon.
+- **A fejlesztő neve:** egyéni fejlesztői fióknál a boltban a saját neved látszik eladóként, az app neve „Matrózkereső” marad.
+
+**Költség:** az Apple 99 USD/év, a Google egyszer 25 USD. A Firebase push-értesítései ingyenesek, és a GitHub macOS-építése is (nyilvános repó).
+
+**Kockázatok:**
+- **Az Apple elutasítja (4.2):** erre van a januári tartalék.
+- **Kevés androidos tesztelő:** ha 14 napon belül valaki kilép, csúszik az androidos éles indulás. A próbaüzem a zárt tesztben ettől még mehet.
+- **A fiókok azonosítása elhúzódik az ünnepek miatt.**
+- **Az Apple új Xcode-ot követel:** ez a Capacitor frissítésével jár.
+
 ### 4.4 Később, a tapasztalatok alapján
 
 - [ ] Társkapitány: más is kezelheti a csapatot.
@@ -210,13 +252,13 @@ A látványterv: „Belépés Google-lel és Facebookkal” vászon a claude.ai-
     - [x] [role-follows-boat-migration.sql](supabase/migrations/role-follows-boat-migration.sql) a teszt DB-n (december 13.; élő próba ideiglenes fiókkal 11/11, a felület 360/390/430/1440 képponton, világosan és sötéten rendben).
     - [x] Élesen is (december 13., 23:40 körül, jóváhagyással): előtte mentés a `mentes_elesites.users_role_20261213` táblába (RLS-sel), a migráció után a trigger él, a 3 fiókból a 2 hajós kapitány lett, a szintek nem változtak. Utána a kód kiadva (`main` = 17e9569).
     - [x] A Facebook-oldal Regisztráció gombja azóta a `https://www.matrozkereso.com/?auth=register` címre visz (december 13.).
-- [x] Egységes helyszín (december 15., `test` ágon; **éles DB és kiadás jóváhagyásra vár**). A hajó kikötője, az esemény és a hirdetés helyszíne szabad szöveg marad, mellé a szerver egy stabil települést is ment (`place_key`).
+- [x] Egységes helyszín (december 15., **élesen kint**: a migráció az éles DB-n, utána `main` = 97a465d). A hajó kikötője, az esemény és a hirdetés helyszíne szabad szöveg marad, mellé a szerver egy stabil települést is ment (`place_key`).
   - [lib/places.ts](lib/places.ts): 48 település (északi / déli part, egyéb: Velencei-tó, Tisza-tó, Fertő, Budapest), koordinátával, gyakori alakokkal (Füred, Kenese, Földvár, `BalatonBadacsony`, a naptár „Bdacsony” elírása) és kikötőkkel (Balatonfüred: BYC, Füredi Yacht Club, Déli kikötő; Balatonföldvár: Spartacus). `findPlace(szöveg)` egész szóként, részenként keres, a leghosszabb egyezés nyer; a versenynaptár minden helyszínét ismeri.
   - [components/place-input.tsx](components/place-input.tsx): javaslatlista a [boat-type-input.tsx](components/boat-type-input.tsx) mintájára, gépelés közben („füre” → Balatonfüred, Balatonfüred, BYC …); szabad szöveg is marad. Hat mezőben: hajó kikötője (Hajó felvétele, regisztráció), esemény új és szerkesztő ablaka, hirdetés felvétele és szerkesztése. Más helyszínmező nincs.
   - Versenynaptár: betöltéskor a település ismert alakját a szabályos névre javítja („Siofok” → „Siófok”, „Bdacsony” → „Badacsony”); kikötőt vagy összetett szöveget nem ír át. A mentett és a beépített példányra is hat.
   - [place-keys-migration.sql](supabase/migrations/place-keys-migration.sql) (47. sor a migration-status.sql-ben, a [schema.sql](supabase/schema.sql) frissítve): `place_key` a `boats`, `ads`, `boat_events` táblán; a szerver triggere minden mentéskor kiszámolja (`place_key_for`), a kliens nem írhatja (a trigger felülírja, az eseménynél oszlopjog sincs). A keresési alakokat a `node scripts/generate-place-sql.mjs` generálja a lib/places.ts-ből, a `lib/places.test.ts` őrzi az egyezést; a lista módosítása után a migrációt újra kell futtatni.
   - Időjárás: az `/api/weather` a lista koordinátáját használja, ha a helyszín vagy a kikötő ismert; az Open-Meteót csak egyezés nélkül kérdezi. (A település ugyanazzal a szabállyal jön ki a szövegből, mint a mentett `place_key`, ezért a kliensnek nem kell külön kulcsot küldenie.)
-  - Teszt DB-n lefutott (december 15.). Egyezés nélkül maradt a feltöltéskor (a teszt kitalált adata): hajó kikötője 4 sor („asd”, „Bikini Bottom” és két Balaton-előtagos írásmód, ezeket azóta az alakok közé vettük); hirdetés helyszíne 6 sor („asd”, „Asd”, „pornoapati”), esemény helyszíne 3 sor („Asd”, „Mályi”, „Balatontihany” → azóta egyezik). Élesen a feltöltés után ugyanígy listázom a maradékot (csak a szöveget).
+  - Teszt DB-n lefutott (december 15.). Egyezés nélkül maradt a feltöltéskor (a teszt kitalált adata): hajó kikötője 4 sor („asd”, „Bikini Bottom” és két Balaton-előtagos írásmód, ezeket azóta az alakok közé vettük); hirdetés helyszíne 6 sor („asd”, „Asd”, „pornoapati”), esemény helyszíne 3 sor („Asd”, „Mályi”, „Balatontihany” → azóta egyezik). Élesen: 3 hajóból 2, 3 hirdetésből 3, 5 eseményből 5 kapott kulcsot; egyezés nélkül egy hajó kikötője maradt („Kingdom of Somogy”, nem valódi hely). A három trigger él.
   - Ellenőrzés: tsc, lint, vitest rendben; élő próba a teszten ideiglenes kapitánnyal (hajó, esemény, hirdetés a listából és szabad szöveggel, hamis `place_key` felülírva) és képek a javaslatlistáról 360/390/430/1440 képponton, világosan és sötéten, a lista érintéssel is záródik (Letöltések › helyszin-kepek).
   - **Erre épülhet** a part vagy település szerinti szűrő a Szabad helyeken, később a térkép (a `place_key` és a lib/places.ts koordinátái kész; egyik sem része ennek a lépésnek).
 - [ ] Részvételi statisztika a kapitánynak.
@@ -244,8 +286,10 @@ A látványterv: „Belépés Google-lel és Facebookkal” vászon a claude.ai-
 | dec. 14–20. | Füstteszt telefonon, két valódi e-mail-címmel (6.3); benne az e-mail-cím cseréje, utána belépés Google-lel (4.4) | 30 perc |
 | dec. 14–20. | Havi költési keret az Anthropic Console-ban | 2 perc |
 | dec. 16. után | Az első kitett Facebook-poszt megnézése kijelentkezve (6.5) | 2 perc |
-| december | Ha lesz mobilapp: Apple- (99 USD/év) és Google Play-fejlesztői fiók (25 USD), egyéni vállalkozóként | kb. 1 óra |
-| január második fele | 2–3 kapitány megkérése (szöveg: Kampányszövegek) | 10 perc |
+| dec. 17–22. | Apple Developer (egyéni, 99 USD/év, a saját Apple ID-ddal) és Google Play-magánfiók (25 USD, a matrozkereso@gmail.com címmel) (4.8) | kb. 1 óra |
+| jan. 10-ig | Legalább 12 (inkább 15–20) androidos tesztelő a zárt teszthez (4.8) | kb. 30 perc |
+| jan. 15. körül | Kereskedői státusz és a bolti adatlap jóváhagyása, beküldés (4.8) | kb. 30 perc |
+| január eleje | 2–3 kapitány megkérése (szöveg: Kampányszövegek) | 10 perc |
 | március közepe | Posztok és levelek kiküldése (szöveg: Kampányszövegek) | kb. 1 óra |
 
 ## 6. Kiadás az élesre

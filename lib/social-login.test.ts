@@ -72,3 +72,36 @@ describe("melyik gomb látszik", () => {
     expect((await import("@/lib/social-login")).SOCIAL_PROVIDERS).toEqual(["google", "facebook"])
   })
 })
+
+describe("az appban a natív belépések", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs()
+    vi.resetModules()
+  })
+
+  it("böngészőben a webes gombok, az appban csak a natívak, és csak ha az app ismeri a bővítményt", async () => {
+    vi.resetModules()
+    vi.stubEnv("NEXT_PUBLIC_VERCEL_ENV", "preview")
+    const { socialProvidersFor } = await import("@/lib/social-login")
+    expect(socialProvidersFor(null, false)).toEqual(["google", "facebook"])
+    expect(socialProvidersFor("ios", true)).toEqual(["apple", "google"])
+    expect(socialProvidersFor("android", true)).toEqual(["google"])
+    expect(socialProvidersFor("ios", false)).toEqual([])
+  })
+
+  it("élesen az appban is a natív belépések, böngészőben csak a Google", async () => {
+    vi.resetModules()
+    vi.stubEnv("NEXT_PUBLIC_VERCEL_ENV", "production")
+    const { socialProvidersFor } = await import("@/lib/social-login")
+    expect(socialProvidersFor("ios", true)).toEqual(["apple", "google"])
+    expect(socialProvidersFor("android", true)).toEqual(["google"])
+    expect(socialProvidersFor(null, false)).toEqual(["google"])
+  })
+
+  it("az Apple-fiókkal regisztráltaktól is bekéri a profil adatait, a névelő az Apple előtt „az”", async () => {
+    const { needsProfileCompletion, providerWithArticle } = await import("@/lib/social-login")
+    expect(needsProfileCompletion({ app_metadata: { provider: "apple" } })).toBe(true)
+    expect(providerWithArticle("apple", true)).toBe("Az Apple")
+    expect(providerWithArticle("google")).toBe("a Google")
+  })
+})

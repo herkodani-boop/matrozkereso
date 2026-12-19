@@ -14,7 +14,9 @@ import {
   type RawNotificationData,
 } from "@/lib/notifications"
 import { authorizedFetch } from "@/components/crew/crew-data"
+import { Skeleton } from "@/components/ui/skeleton"
 import { useSwipeToClose } from "@/components/use-swipe-to-close"
+import { APP_REFRESH_STARTED_EVENT } from "@/lib/native-app"
 import { loadJoinRequests } from "@/components/skipper-dashboard/join-requests-data"
 
 // Ha az "utoljára megnézve" mező még nincs az adatbázisban, a böngészőben tartjuk nyilván.
@@ -239,7 +241,12 @@ export function NotificationsMenu({ userId, boatId, crewHref }: { userId: string
   useEffect(() => {
     refresh()
     window.addEventListener("focus", refresh)
-    return () => window.removeEventListener("focus", refresh)
+    // Lehúzásos frissítés a telefonos alkalmazásban (lib/native-app.ts).
+    window.addEventListener(APP_REFRESH_STARTED_EVENT, refresh)
+    return () => {
+      window.removeEventListener("focus", refresh)
+      window.removeEventListener(APP_REFRESH_STARTED_EVENT, refresh)
+    }
   }, [refresh])
 
   useEffect(() => {
@@ -310,7 +317,7 @@ export function NotificationsMenu({ userId, boatId, crewHref }: { userId: string
             ref={sheetRef}
             role="dialog"
             aria-label="Értesítések"
-            className="fixed inset-x-0 bottom-0 z-50 max-h-[80dvh] overflow-y-auto overscroll-contain rounded-t-2xl border border-border bg-popover pb-4 shadow-xl sm:absolute sm:inset-x-auto sm:right-0 sm:bottom-auto sm:top-full sm:mt-2 sm:max-h-[70vh] sm:w-[380px] sm:rounded-2xl sm:pb-1.5"
+            className="fixed inset-x-0 bottom-0 z-50 max-h-[80dvh] overflow-y-auto overscroll-contain rounded-t-2xl border border-border bg-popover pb-[max(1rem,env(safe-area-inset-bottom))] shadow-xl sm:absolute sm:inset-x-auto sm:right-0 sm:bottom-auto sm:top-full sm:mt-2 sm:max-h-[70vh] sm:w-[380px] sm:rounded-2xl sm:pb-1.5"
           >
             {/* A fejlécnél fogva akkor is lehúzható, ha a lista le van görgetve. */}
             <div data-sheet-handle className="sticky top-0 bg-popover px-4 pt-3 pb-2">
@@ -321,7 +328,7 @@ export function NotificationsMenu({ userId, boatId, crewHref }: { userId: string
             {failed ? (
               <p className="px-4 py-3 text-sm text-muted-foreground">Az értesítéseket most nem sikerült betölteni.</p>
             ) : items === null ? (
-              <p className="px-4 py-3 text-sm text-muted-foreground">Betöltés…</p>
+              <NotificationsSkeleton />
             ) : items.length === 0 ? (
               <p className="px-4 py-3 text-sm text-muted-foreground">Az elmúlt két hétben nem történt semmi új.</p>
             ) : (
@@ -338,6 +345,24 @@ export function NotificationsMenu({ userId, boatId, crewHref }: { userId: string
           </div>
         </>
       )}
+    </div>
+  )
+}
+
+// Az értesítések sorai, amíg a lista töltődik (nincs késleltetés: a lenyitás után azonnal jelezni kell, hogy dolgozik).
+function NotificationsSkeleton() {
+  return (
+    <div aria-busy="true" className="px-1.5 pb-1.5">
+      <span className="sr-only">Betöltés…</span>
+      {[0, 1, 2].map((index) => (
+        <div key={index} className="flex gap-3 px-3 py-2.5">
+          <span className="mt-2 h-2 w-2 shrink-0" aria-hidden="true" />
+          <div className="flex min-w-0 flex-1 flex-col gap-2">
+            <Skeleton className="h-4 w-4/5" />
+            <Skeleton className="h-3 w-1/2" />
+          </div>
+        </div>
+      ))}
     </div>
   )
 }

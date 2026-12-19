@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { DatePicker } from "@/components/ui/date-picker"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { ProfilePageSkeleton } from "@/components/profile-skeletons"
 import { RequireAuth } from "@/components/require-auth"
 import { useAuth } from "@/components/auth-provider"
 import type { User } from "@supabase/supabase-js"
@@ -23,7 +24,7 @@ import { birthdateError } from "@/lib/age"
 import { authErrorMessage } from "@/lib/auth-messages"
 import { optimizeAvatarImage } from "@/lib/avatar-image-optimization"
 import { isSocialProvider, PROVIDER_NAMES } from "@/lib/social-login"
-import { FacebookLogo, GoogleLogo } from "@/components/social-login-buttons"
+import { AppleLogo, FacebookLogo, GoogleLogo } from "@/components/social-login-buttons"
 import { OwnBoatSection } from "@/components/own-boat-section"
 import { EmailChange } from "@/components/email-change"
 
@@ -415,16 +416,14 @@ export default function ProfilPage() {
 
   if (loading) {
     return (
-      <RequireAuth>
-        <main className="mx-auto flex min-h-[calc(100vh-4rem)] max-w-3xl items-center px-4 py-10 sm:px-6">
-          <p className="text-sm text-muted-foreground">Profil betöltése...</p>
-        </main>
+      <RequireAuth fallback={<ProfilePageSkeleton />}>
+        <ProfilePageSkeleton />
       </RequireAuth>
     )
   }
 
   return (
-    <RequireAuth>
+    <RequireAuth fallback={<ProfilePageSkeleton />}>
       <ImageUploadErrorDialog message={avatarError} onClose={() => setAvatarError(null)} />
       <main className="mx-auto max-w-3xl px-4 py-8 sm:px-6 sm:py-10">
         <Button variant="ghost" className="mb-4" onClick={() => router.back()}>
@@ -598,7 +597,13 @@ export default function ProfilPage() {
             <>
               <h2 className="text-lg font-semibold text-foreground">Belépés és jelszó</h2>
               <p className="mt-3 flex items-center gap-2.5 text-sm">
-                {socialProvider === "facebook" ? <FacebookLogo className="h-5 w-5 text-[#0866ff]" /> : <GoogleLogo className="h-5 w-5" />}
+                {socialProvider === "facebook" ? (
+                  <FacebookLogo className="h-5 w-5 text-[#0866ff]" />
+                ) : socialProvider === "apple" ? (
+                  <AppleLogo className="h-5 w-5" />
+                ) : (
+                  <GoogleLogo className="h-5 w-5" />
+                )}
                 <span>
                   <span className="font-semibold">{PROVIDER_NAMES[socialProvider]}-fiókkal lépsz be</span>
                   {providerEmail ? <span className="text-muted-foreground [overflow-wrap:anywhere]"> · {providerEmail}</span> : null}

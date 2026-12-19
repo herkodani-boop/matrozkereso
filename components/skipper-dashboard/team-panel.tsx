@@ -12,6 +12,7 @@ import type { ActionFeedback } from "@/components/skipper-dashboard/use-action-f
 import type { TeamActions } from "@/components/skipper-dashboard/use-team-actions"
 import type { JoinRequestsState } from "@/components/skipper-dashboard/use-join-requests"
 import type { ProfileDialogState } from "@/components/skipper-dashboard/use-profile-dialog"
+import { Skeleton } from "@/components/ui/skeleton"
 
 export function TeamPanel({
   data,
@@ -119,8 +120,17 @@ export function TeamPanel({
         ) : null}
 
         {teamLoading ? (
-          <div role="status" className="px-5 py-6 text-sm text-muted-foreground">
-            Csapattagok betöltése...
+          <div role="status" aria-busy="true" className="flex flex-col gap-4 px-5 py-5">
+            <span className="sr-only">Betöltés…</span>
+            {[0, 1, 2].map((index) => (
+              <div key={index} className="flex items-center gap-3">
+                <Skeleton className="size-10 shrink-0 rounded-full" />
+                <div className="flex min-w-0 flex-1 flex-col gap-2">
+                  <Skeleton className="h-4 w-2/5" />
+                  <Skeleton className="h-3.5 w-3/5" />
+                </div>
+              </div>
+            ))}
           </div>
         ) : teamLoadError ? (
           <div role="alert" className="px-5 py-6 text-sm text-destructive">

@@ -64,8 +64,8 @@ function DialogContent({
       {/* items-center helyett my-auto: a képernyőnél magasabb ablak teteje így nem csúszik ki a görgethető területből. */}
       <DialogPrimitive.Viewport
         className={cn(
-          "fixed inset-0 z-50 flex items-start justify-center overflow-y-auto overscroll-y-contain p-4 touch-pan-y [-webkit-overflow-scrolling:touch] sm:p-6",
-          sheet && "p-0"
+          "fixed inset-0 z-50 flex items-start justify-center overflow-y-auto overscroll-y-contain p-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))] touch-pan-y [-webkit-overflow-scrolling:touch] sm:p-6 sm:pt-[max(1.5rem,env(safe-area-inset-top))] sm:pb-[max(1.5rem,env(safe-area-inset-bottom))]",
+          sheet && "p-0 pt-[env(safe-area-inset-top)] pb-0 sm:p-6 sm:pt-[max(1.5rem,env(safe-area-inset-top))] sm:pb-[max(1.5rem,env(safe-area-inset-bottom))]"
         )}
       >
         <DialogPrimitive.Popup
@@ -73,7 +73,8 @@ function DialogContent({
           data-slot="dialog-content"
           className={cn(
             "relative grid w-full max-w-full grid-cols-1 gap-4 rounded-xl bg-popover p-4 text-sm text-popover-foreground ring-1 ring-foreground/10 duration-100 outline-none sm:my-auto sm:max-w-sm data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95",
-            sheet && "mt-auto rounded-t-2xl rounded-b-none sm:rounded-2xl max-sm:data-open:slide-in-from-bottom-10 max-sm:data-open:zoom-in-100",
+            // A lap alja a telefon alsó sávja (home-csík, gesztussáv) fölött ér véget; böngészőben ez 0.
+            sheet && "mt-auto rounded-t-2xl rounded-b-none max-sm:pb-[env(safe-area-inset-bottom)] sm:rounded-2xl max-sm:data-open:slide-in-from-bottom-10 max-sm:data-open:zoom-in-100",
             className
           )}
           {...props}

@@ -3,11 +3,13 @@ import { Geist, Geist_Mono } from 'next/font/google'
 import './globals.css'
 import { AuthProvider } from '@/components/auth-provider'
 import { ErrorReporter } from '@/components/error-reporter'
+import { AppRefreshBoundary, NativeAppBridge } from '@/components/native-app-bridge'
 import { ProfileCompletionGate } from '@/components/profile-completion-gate'
 import { SiteAnalytics } from '@/components/site-analytics'
 import { SiteNavbar } from '@/components/site-navbar'
 import { TranslateGuard } from '@/components/translate-guard'
 import { getAppBaseUrl } from '@/lib/email-html'
+import { NATIVE_APP_SCRIPT } from '@/lib/native-app'
 import { baseOpenGraph, facebookAppId, shareImage, shareTitle, siteDescription } from '@/lib/share-metadata'
 
 const geistSans = Geist({ variable: '--font-geist-sans', subsets: ['latin'] })
@@ -54,6 +56,10 @@ export const metadata: Metadata = {
 }
 
 export const viewport: Viewport = {
+  // A lap a képernyő széléig ér (notch, óra, home-csík alá is), a helyüket az env(safe-area-inset-*) értékekkel
+  // hagyjuk ki (app/globals.css, fejléc). A telefonos alkalmazásnak ez kell; az iPhone webnézete az utólag,
+  // szkripttel beírt viewport-fit-et nem vette át. Böngészőben, ahol nincs ilyen sáv, az értékek 0-k.
+  viewportFit: 'cover',
   colorScheme: 'light dark',
   themeColor: [
     { media: '(prefers-color-scheme: light)', color: 'white' },
@@ -67,13 +73,19 @@ export default function RootLayout({
   children: React.ReactNode
 }>) {
   return (
-    <html lang="hu" className={`${geistSans.variable} ${geistMono.variable} bg-background`}>
+    // suppressHydrationWarning: a telefonos alkalmazásban a fenti szkript data-native-app attribútumot tesz a <html>-re.
+    <html lang="hu" className={`${geistSans.variable} ${geistMono.variable} bg-background`} suppressHydrationWarning>
+      <head>
+        {/* Az app felismerése a rajzolás előtt (lib/native-app.ts). */}
+        <script dangerouslySetInnerHTML={{ __html: NATIVE_APP_SCRIPT }} />
+      </head>
       <body className="font-sans antialiased">
         <TranslateGuard />
+        <NativeAppBridge />
         <AuthProvider>
           <SiteNavbar />
           <ProfileCompletionGate />
-          {children}
+          <AppRefreshBoundary>{children}</AppRefreshBoundary>
         </AuthProvider>
         {process.env.NODE_ENV === 'production' && <SiteAnalytics />}
         {process.env.NODE_ENV === 'production' && <ErrorReporter />}

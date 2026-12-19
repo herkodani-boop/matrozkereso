@@ -10,6 +10,8 @@ import { listingPath } from "@/lib/listing"
 import { loadOpenListings, type OpenListing } from "@/lib/open-listings"
 import type { Level } from "@/lib/profile-completion"
 import { BoatPlaceholder } from "@/components/boat-placeholder"
+import { LoadingFrame } from "@/components/loading-frame"
+import { ListingCardSkeleton } from "@/components/loading-shapes"
 
 export { formatListingDate } from "@/lib/open-listings"
 
@@ -41,6 +43,8 @@ export function OpenListings({
   const { status: authStatus, user } = useAuth()
   const userId = user?.id ?? null
   const [listings, setListings] = useState<OpenListing[]>(initialListings ?? [])
+  // Amíg az első lista nem érkezett meg, a blokk címe már látszik, a kártyák helyén váz van: így nem pattan be a lap alján.
+  const [loaded, setLoaded] = useState(initialListings !== undefined)
   const [role, setRole] = useState<string | null>(null)
 
   useEffect(() => {
@@ -49,7 +53,9 @@ export function OpenListings({
 
     const load = async () => {
       const next = await loadOpenListings(supabase, { userId, level })
-      if (active && next) setListings(next)
+      if (!active) return
+      if (next) setListings(next)
+      setLoaded(true)
     }
 
     void load()
@@ -63,7 +69,7 @@ export function OpenListings({
     ? listings.filter((listing) => listing.roleKeys.length === 0 || listing.roleKeys.includes(role) || listing.roleKeys.includes("mancsaft"))
     : listings
   const shown = filtered.slice(0, LISTINGS_SHOWN)
-  if (listings.length === 0) return null
+  if (loaded && listings.length === 0) return null
 
   return (
     <section aria-labelledby="open-listings" className="flex flex-col gap-3.5">
@@ -93,7 +99,13 @@ export function OpenListings({
           ))}
         </div>
       ) : null}
-      {shown.length === 0 ? (
+      {!loaded ? (
+        <LoadingFrame label="Szabad helyek betöltése…" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <ListingCardSkeleton />
+          <ListingCardSkeleton />
+          <ListingCardSkeleton />
+        </LoadingFrame>
+      ) : shown.length === 0 ? (
         <p className="rounded-2xl border border-border bg-card px-5 py-4 text-sm text-muted-foreground">Erre a szerepre most nincs szabad hely.</p>
       ) : (
         <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
