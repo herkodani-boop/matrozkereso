@@ -89,11 +89,12 @@ describe("az appban a natív belépések", () => {
     expect(socialProvidersFor("ios", false)).toEqual([])
   })
 
-  it("élesen az appban még nincs közösségi belépés", async () => {
+  it("élesen az appban is a natív belépések, böngészőben csak a Google", async () => {
     vi.resetModules()
     vi.stubEnv("NEXT_PUBLIC_VERCEL_ENV", "production")
     const { socialProvidersFor } = await import("@/lib/social-login")
-    expect(socialProvidersFor("ios", true)).toEqual([])
+    expect(socialProvidersFor("ios", true)).toEqual(["apple", "google"])
+    expect(socialProvidersFor("android", true)).toEqual(["google"])
     expect(socialProvidersFor(null, false)).toEqual(["google"])
   })
 

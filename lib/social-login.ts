@@ -19,9 +19,8 @@ export const SOCIAL_PROVIDERS: SocialProvider[] = environment === "production" ?
 
 // A telefonos alkalmazásban a belépés natív (lib/native-auth.ts): a Google a beágyazott böngészőben tiltja a
 // belépést, az Apple-belépés pedig csak iPhone-on van. Ehhez a Supabase-ben a natív azonosítók is kellenek (a Google
-// iOS-es kliense, az Apple a két csomagazonosítóval); élesen akkor kapcsoljuk be, ha az éles Supabase is kész.
-export const APP_SOCIAL_PROVIDERS: Record<NativePlatform, SocialProvider[]> =
-  environment === "production" ? { ios: [], android: [] } : { ios: ["apple", "google"], android: ["google"] }
+// iOS-es kliense, az Apple a két csomagazonosítóval); mindkét Supabase-ben kész 2026. december 19. óta.
+export const APP_SOCIAL_PROVIDERS: Record<NativePlatform, SocialProvider[]> = { ios: ["apple", "google"], android: ["google"] }
 
 // Melyik gomb látszik: böngészőben a SOCIAL_PROVIDERS, az appban a natív belépések, ha az app már ismeri őket
 // (a régebbi építésben nincs NativeAuth bővítmény, ott nem mutatunk gombot).
