@@ -8,7 +8,8 @@ import Capacitor
 //
 // A gyökér az AppViewController (lehúzásos frissítés, AppViewController.swift).
 //
-// A megnyitott linkek (egyedi séma, Universal Links) a Capacitor saját továbbítójához mennek.
+// A megnyitott linkek (egyedi séma, Universal Links) a Capacitor saját továbbítójához mennek. A matrozkereso.com
+// linkjeit (App.entitlements, applinks) ezen felül a webnézet be is tölti (AppViewController.openAppLink).
 class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     var window: UIWindow?
 
@@ -19,10 +20,15 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     ) {
         guard let windowScene = scene as? UIWindowScene else { return }
         let window = UIWindow(windowScene: windowScene)
-        window.rootViewController = AppViewController()
+        let root = AppViewController()
+        window.rootViewController = root
         self.window = window
         window.makeKeyAndVisible()
         SceneDelegateProxy.shared.scene(scene, willConnectTo: session, options: connectionOptions)
+        // Az app egy link megnyitására indult el.
+        for activity in connectionOptions.userActivities {
+            if let url = Self.webLink(activity) { root.openAppLink(url) }
+        }
     }
 
     func scene(_ scene: UIScene, openURLContexts URLContexts: Set<UIOpenURLContext>) {
@@ -31,5 +37,11 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 
     func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {
         SceneDelegateProxy.shared.scene(scene, continue: userActivity)
+        if let url = Self.webLink(userActivity) { (window?.rootViewController as? AppViewController)?.openAppLink(url) }
+    }
+
+    private static func webLink(_ activity: NSUserActivity) -> URL? {
+        guard activity.activityType == NSUserActivityTypeBrowsingWeb else { return nil }
+        return activity.webpageURL
     }
 }

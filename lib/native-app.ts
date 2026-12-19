@@ -29,11 +29,22 @@ export const NATIVE_APP_SCRIPT = `(function(){try{var m=${APP_MARK.toString()}.e
 type CapacitorBridge = {
   nativePromise?: (plugin: string, method: string, options?: Record<string, unknown>) => Promise<unknown>
   addListener?: (plugin: string, event: string, callback: (data: unknown) => void) => { remove: () => Promise<void> }
+  isPluginAvailable?: (plugin: string) => boolean
 }
 
 export function capacitorBridge(): CapacitorBridge | null {
   if (typeof window === "undefined") return null
   return (window as unknown as { Capacitor?: CapacitorBridge }).Capacitor ?? null
+}
+
+// Megvan-e a natív bővítmény ebben az építésben (a régebbi appokban az újabbak még nincsenek).
+export function nativePluginAvailable(plugin: string): boolean {
+  return capacitorBridge()?.isPluginAvailable?.(plugin) === true
+}
+
+// A tesztépítés (Matrózkereső Teszt) a böngészőazonosítóba a „MatrozkeresoTest” jelet is beírja.
+export function nativeAppIsTest(): boolean {
+  return typeof navigator !== "undefined" && /MatrozkeresoTest/.test(navigator.userAgent)
 }
 
 // Lehúzásos frissítés (a natív rész: mobile/ios/App/App/AppViewController.swift, mobile/android/.../MainActivity.java).

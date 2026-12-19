@@ -1,5 +1,6 @@
 package com.matrozkereso.app;
 
+import android.content.Intent;
 import android.content.res.Configuration;
 import android.net.Uri;
 import android.os.Bundle;
@@ -19,6 +20,9 @@ import com.getcapacitor.BridgeActivity;
 // A vissza gombot, a külső linkeket és a hálózat nélküli lapot a Capacitor és a weboldal kezeli
 // (components/native-app-bridge.tsx).
 //
+// A matrozkereso.com megnyitott linkjei (App Links, AndroidManifest.xml): a webnézet a linket tölti be. A Capacitor ezt
+// magától nem teszi meg, csak jelzi az oldalnak; induláskor is ide jön (a BridgeActivity a betöltés után hívja).
+//
 // Lehúzásos frissítés: a webnézet SwipeRefreshLayoutban van (csak akkor indul, ha a lap a tetején áll). Lehúzáskor az
 // oldal az "app:refresh" eseményt kapja, és a PullRefresh.done híváson át szól vissza, hogy a pörgettyű leállhat;
 // ha nem szól (vagy nem a Matrózkereső oldala van nyitva, például a hálózat nélküli lap, amely magától újrapróbálja),
@@ -37,6 +41,7 @@ public class MainActivity extends BridgeActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         registerPlugin(PullRefreshPlugin.class);
+        registerPlugin(NativeAuthPlugin.class);
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
         // Betöltés közben az oldal háttere látszik (sötét módban sötét), ne fehér villanás.
@@ -75,6 +80,26 @@ public class MainActivity extends BridgeActivity {
             }
             webView.evaluateJavascript("window.dispatchEvent(new Event('app:refresh'))", null);
         });
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        openAppLink(intent);
+    }
+
+    private void openAppLink(Intent intent) {
+        if (intent == null || !Intent.ACTION_VIEW.equals(intent.getAction()) || getBridge() == null) return;
+        Uri link = intent.getData();
+        String serverUrl = getBridge().getServerUrl();
+        if (serverUrl == null) return;
+        Uri app = Uri.parse(serverUrl);
+        // Csak az app saját oldala (a teszt változatnál a test., az élesnél a www.), https-en.
+        if (link == null || !"https".equals(link.getScheme()) || link.getHost() == null || !link.getHost().equals(app.getHost())) return;
+        WebView webView = getBridge().getWebView();
+        if (webView != null) webView.loadUrl(link.toString());
+        // Az ablak újraindulásakor (például kevés memória után) ne töltse be újra.
+        intent.setAction(Intent.ACTION_MAIN);
     }
 
     private static boolean isOwnPage(String url) {

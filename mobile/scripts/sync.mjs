@@ -35,9 +35,11 @@ if (iosTest) {
   const teszt = await loadConfig("test")
   writeFileSync(join(root, "ios/App/App/public/offline.html"), offlinePage(teszt.server.url))
   // A teszt külön app az App Store Connectben (com.matrozkereso.app.teszt, „Matrózkereső Teszt”), mint Androidon,
-  // így mellette elfér az éles is. Ez a két, a repóban tárolt fájlt módosítja: csak a macOS-es építésben fusson.
+  // így mellette elfér az éles is. Ez a három, a repóban tárolt fájlt módosítja: csak a macOS-es építésben fusson.
   replaceIn("ios/App/App.xcodeproj/project.pbxproj", "PRODUCT_BUNDLE_IDENTIFIER = com.matrozkereso.app;", "PRODUCT_BUNDLE_IDENTIFIER = com.matrozkereso.app.teszt;", 2)
   replaceIn("ios/App/App/Info.plist", "<string>Matrózkereső</string>", "<string>Matrózkereső Teszt</string>", 1)
+  // A linkek és a jelszókezelő a teszt domainjéhez tartoznak (applinks, webcredentials).
+  replaceIn("ios/App/App/App.entitlements", ":www.matrozkereso.com</string>", ":test.matrozkereso.com</string>", 2)
   console.log(`iPhone, teszt változat: ${teszt.server.url}, com.matrozkereso.app.teszt`)
 }
 

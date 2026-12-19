@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { emailChangeErrorMessage, newEmailError } from "@/lib/email-change"
-import { isSocialProvider, PROVIDER_NAMES } from "@/lib/social-login"
+import { isSocialProvider, providerWithArticle } from "@/lib/social-login"
 import { supabase } from "@/lib/supabase"
 
 // A Profilom „E-mail-cím módosítása” része.
@@ -135,7 +135,7 @@ export function EmailChange({ user }: { user: User }) {
         <p className="text-sm text-muted-foreground">
           Megerősítő levelet küldünk a mostani és az új címre is. A cím akkor változik meg, ha mindkét levélben a gombra
           kattintottál.
-          {social ? ` A ${PROVIDER_NAMES[social]}-belépés ezután is ugyanazzal a ${PROVIDER_NAMES[social]}-fiókkal működik.` : ""}
+          {social ? ` ${providerWithArticle(social, true)}-belépés ezután is ugyanazzal ${providerWithArticle(social)}-fiókkal működik.` : ""}
         </p>
 
         <Button

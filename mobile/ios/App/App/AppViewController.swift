@@ -13,14 +13,35 @@ class AppViewController: CAPBridgeViewController {
     // Ennyi után áll le a pörgettyű, ha az oldal nem szólt vissza.
     private static let timeout: TimeInterval = 8
 
+    // Egy megnyitott link (Universal Links, SceneDelegate), amely a webnézet elkészülte előtt érkezett.
+    private var pendingLink: URL?
+
     override func capacitorDidLoad() {
         let plugin = PullRefreshPlugin()
         plugin.owner = self
         bridge?.registerPluginInstance(plugin)
+        let auth = NativeAuthPlugin()
+        auth.owner = self
+        bridge?.registerPluginInstance(auth)
+    }
+
+    // A matrozkereso.com megnyitott linkje (megerősítő levél, meghívó, hirdetés): a webnézet ezt tölti be. A Capacitor
+    // magától nem teszi meg, csak jelzi az oldalnak. Csak az app saját oldala (a teszt appnál a test., az élesnél a www.).
+    func openAppLink(_ url: URL) {
+        guard url.scheme == "https", let host = url.host, host == bridge?.config.serverURL.host else { return }
+        guard let webView = webView else {
+            pendingLink = url
+            return
+        }
+        webView.load(URLRequest(url: url))
     }
 
     override func viewDidLoad() {
         super.viewDidLoad()
+        if let link = pendingLink {
+            pendingLink = nil
+            openAppLink(link)
+        }
         guard let scrollView = webView?.scrollView else { return }
         // A Capacitor kikapcsolja a lecsúszást; a lehúzáshoz kell. Vízszintesen nem mozog.
         scrollView.bounces = true

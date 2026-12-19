@@ -29,9 +29,12 @@ android {
     productFlavors {
         eles {
             dimension "env"
+            // Az App Links domainje (AndroidManifest.xml).
+            manifestPlaceholders = [appLinkHost: "www.matrozkereso.com"]
         }
         teszt {
             dimension "env"
+            manifestPlaceholders = [appLinkHost: "test.matrozkereso.com"]
             applicationIdSuffix ".teszt"
             versionNameSuffix "-teszt"
         }
@@ -51,6 +54,10 @@ dependencies {
     implementation "androidx.core:core-splashscreen:$coreSplashScreenVersion"
     // Lehúzásos frissítés (MainActivity).
     implementation "androidx.swiperefreshlayout:swiperefreshlayout:1.1.0"
+    // Natív Google-belépés (NativeAuthPlugin): a Credential Manager a Google Play-szolgáltatásokon át.
+    implementation "androidx.credentials:credentials:1.5.0"
+    implementation "androidx.credentials:credentials-play-services-auth:1.5.0"
+    implementation "com.google.android.libraries.identity.googleid:googleid:1.1.1"
     implementation project(':capacitor-android')
     testImplementation "junit:junit:$junitVersion"
     androidTestImplementation "androidx.test.ext:junit:$androidxJunitVersion"
