@@ -120,6 +120,8 @@ export function SiteNavbar() {
       key: "browse",
       label: "Szabad helyek",
       shortLabel: isCaptain ? "Helyek" : undefined,
+      // A 360 px-es telefonon a négy gombnak a „Szabad helyek” sem fér ki.
+      narrowLabel: isCaptain ? undefined : "Helyek",
       icon: Search,
       href: "/bongeszes",
       active: isActivePath(pathname, "/bongeszes"),

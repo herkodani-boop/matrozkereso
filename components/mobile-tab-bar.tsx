@@ -12,6 +12,8 @@ export type MobileTab = {
   label: string
   // Szűk telefonon, ahol öt gomb osztozik: a felirat rövid változata (a teljes az aria-labelben marad).
   shortLabel?: string
+  // Csak a legszűkebb telefonon (380 px alatt, például 360 px-es androidos): a felirat rövid változata; szélesebben a teljes.
+  narrowLabel?: string
   icon?: LucideIcon
   // Ikon helyett (Profilom: a saját kép vagy monogram).
   avatar?: ReactNode
@@ -99,7 +101,14 @@ export function MobileTabBar({ tabs, ready }: { tabs: MobileTab[]; ready: boolea
               ) : null}
               <TabGlyph tab={tab} />
               <span className={`max-w-full truncate px-0.5 text-[11px] leading-[13px] ${tab.active || tab.accent ? "font-bold" : "font-semibold"}`}>
-                {tab.shortLabel ?? tab.label}
+                {tab.narrowLabel && !tab.shortLabel ? (
+                  <>
+                    <span className="max-[379px]:hidden">{tab.label}</span>
+                    <span aria-hidden="true" className="min-[380px]:hidden">{tab.narrowLabel}</span>
+                  </>
+                ) : (
+                  (tab.shortLabel ?? tab.label)
+                )}
               </span>
             </>
           )

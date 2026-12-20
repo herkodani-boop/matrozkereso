@@ -29,6 +29,14 @@ describe("MobileTabBar", () => {
     expect(link).not.toHaveTextContent("Szabad helyek")
   })
 
+  it("offers a narrow-phone label next to the full one, without changing what screen readers hear", () => {
+    render(<MobileTabBar ready tabs={[home, { ...browse, shortLabel: undefined, narrowLabel: "Helyek" }]} />)
+
+    const link = screen.getByRole("link", { name: "Szabad helyek" })
+    expect(link).toHaveTextContent("Szabad helyek")
+    expect(link.querySelector('[aria-hidden="true"].min-\\[380px\\]\\:hidden')).toHaveTextContent("Helyek")
+  })
+
   it("shows the waiting count on the tab, readable aloud", () => {
     render(<MobileTabBar ready tabs={[{ key: "teams", label: "Csapataim", icon: Users, href: "/csapataim", badge: 3 }]} />)
 
