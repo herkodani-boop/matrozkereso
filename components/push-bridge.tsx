@@ -64,7 +64,7 @@ export function PushBridge() {
           </span>
           <span className="min-w-0">
             <span className="block font-semibold leading-snug">{banner.title}</span>
-            {banner.body ? <span className="mt-0.5 line-clamp-2 block text-sm leading-snug text-muted-foreground">{banner.body}</span> : null}
+            {banner.body ? <span className="mt-0.5 line-clamp-2 text-sm leading-snug text-muted-foreground">{banner.body}</span> : null}
           </span>
         </button>
         <button type="button" aria-label="Bezárás" onClick={() => setBanner(null)} className="-m-1 flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-muted-foreground">
