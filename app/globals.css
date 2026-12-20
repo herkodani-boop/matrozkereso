@@ -192,12 +192,6 @@ html[data-native-app] [data-hide-in-app] {
   }
 }
 
-/* Felugró ablakban a mező, amelyre a billentyűzet felnyílásakor görgetünk (components/use-keyboard-fit.ts), ennyi helyet
-   hagy maga alatt: az iPhone billentyűzet-eszköztára (nyilak, pipa) különben eltakarná. */
-[data-slot="dialog-content"] :is(input, textarea, select) {
-  scroll-margin-block: 5rem;
-}
-
 /* Felugró ablakban a függőlegesen görgethető doboz (overflow-y: auto) vízszintesen ne legyen húzható: az overflow-x ilyenkor
    magától „auto”, és az iPhone oldalra gumiztatja a tartalmat. A szándékosan oldalra görgethető sor (overflow-x-auto) marad. */
 [data-slot="dialog-content"] .overflow-y-auto:not(.overflow-x-auto) {
