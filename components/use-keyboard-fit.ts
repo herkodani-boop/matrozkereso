@@ -17,6 +17,9 @@ export function computeKeyboardCover(layoutHeight: number, visibleHeight: number
 
 // Az elem állapotból jön (callback ref + useState), nem useRef-ből: a Portal a tartalmát a saját felcsatolása után
 // teszi a DOM-ba, így egy sima ref az effekt első futásakor még üres lenne.
+// IDEIGLENES kapcsoló a teszt-appban (components/dialog-debug.tsx).
+export const fitDebug = { off: false }
+
 export function useKeyboardFit(el: HTMLElement | null) {
   useEffect(() => {
     const vv = typeof window !== "undefined" ? window.visualViewport : null
@@ -24,7 +27,7 @@ export function useKeyboardFit(el: HTMLElement | null) {
 
     let timer: ReturnType<typeof setTimeout> | undefined
     const fit = () => {
-      const covered = computeKeyboardCover(window.innerHeight, vv.height, vv.offsetTop, vv.scale)
+      const covered = fitDebug.off ? 0 : computeKeyboardCover(window.innerHeight, vv.height, vv.offsetTop, vv.scale)
       if (covered > 0) {
         el.style.setProperty("top", `${vv.offsetTop}px`)
         el.style.setProperty("bottom", "auto")

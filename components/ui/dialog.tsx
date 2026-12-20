@@ -5,6 +5,7 @@ import { Dialog as DialogPrimitive } from "@base-ui/react/dialog"
 
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
+import { DialogDebug } from "@/components/dialog-debug"
 import { useKeyboardFit } from "@/components/use-keyboard-fit"
 import { useTouchScrollGuard } from "@/components/use-touch-scroll-guard"
 import { useSwipeToClose } from "@/components/use-swipe-to-close"
@@ -74,7 +75,7 @@ function DialogContent({
       <DialogPrimitive.Viewport
         ref={setViewportEl}
         className={cn(
-          "fixed inset-0 z-50 flex items-start justify-center overflow-y-auto overscroll-y-contain p-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))] touch-pan-y [-webkit-overflow-scrolling:touch] sm:p-6 sm:pt-[max(1.5rem,env(safe-area-inset-top))] sm:pb-[max(1.5rem,env(safe-area-inset-bottom))]",
+          "fixed inset-0 z-50 flex items-start justify-center overflow-x-hidden overflow-y-auto overscroll-y-contain p-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))] touch-pan-y [-webkit-overflow-scrolling:touch] sm:p-6 sm:pt-[max(1.5rem,env(safe-area-inset-top))] sm:pb-[max(1.5rem,env(safe-area-inset-bottom))]",
           sheet && "p-0 pt-[env(safe-area-inset-top)] pb-0 sm:p-6 sm:pt-[max(1.5rem,env(safe-area-inset-top))] sm:pb-[max(1.5rem,env(safe-area-inset-bottom))]"
         )}
       >
@@ -93,6 +94,7 @@ function DialogContent({
           {...props}
         >
           {children}
+          <DialogDebug viewport={viewportEl} />
           {canSwipe ? <DialogPrimitive.Close ref={swipeCloseRef} hidden tabIndex={-1} aria-hidden="true" /> : null}
           {showCloseButton && (
             <DialogPrimitive.Close

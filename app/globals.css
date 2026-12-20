@@ -198,6 +198,12 @@ html[data-native-app] [data-hide-in-app] {
   scroll-margin-block: 5rem;
 }
 
+/* Felugró ablakban a függőlegesen görgethető doboz (overflow-y: auto) vízszintesen ne legyen húzható: az overflow-x ilyenkor
+   magától „auto”, és az iPhone oldalra gumiztatja a tartalmat. A szándékosan oldalra görgethető sor (overflow-x-auto) marad. */
+[data-slot="dialog-content"] .overflow-y-auto:not(.overflow-x-auto) {
+  overflow-x: hidden;
+}
+
 /* Az alsó sáv (components/mobile-tab-bar.tsx) telefonon, 640 px alatt: lebegő, lekerekített üvegsáv.
    --tab-bar-h a sáv magassága, --tab-bar-gap a távolsága a képernyő aljától (a home-csík fölött: az iPhone 34 px-es
    alsó sávjából 14 px-et visszaad, mert a csík maga alacsony; legalább 12 px).

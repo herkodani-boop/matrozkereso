@@ -2,7 +2,7 @@
 import { render } from "@testing-library/react"
 import { useState } from "react"
 import { describe, expect, it } from "vitest"
-import { canScrollVertically, hasScrollableAncestor, useTouchScrollGuard } from "@/components/use-touch-scroll-guard"
+import { canScrollHorizontally, canScrollVertically, hasScrollableAncestor, useTouchScrollGuard } from "@/components/use-touch-scroll-guard"
 
 function metrics(node: HTMLElement, m: { scrollHeight: number; clientHeight: number; scrollTop: number }) {
   Object.defineProperty(node, "scrollHeight", { configurable: true, value: m.scrollHeight })
@@ -49,6 +49,23 @@ describe("canScrollVertically", () => {
   })
 })
 
+describe("canScrollHorizontally", () => {
+  it("csak az oldalra tényleg görgethető sor, és csak ahol van még hova", () => {
+    const row = document.createElement("div")
+    row.style.overflowX = "auto"
+    Object.defineProperty(row, "scrollWidth", { configurable: true, value: 800 })
+    Object.defineProperty(row, "clientWidth", { configurable: true, value: 400 })
+    Object.defineProperty(row, "scrollLeft", { configurable: true, writable: true, value: 0 })
+    expect(canScrollHorizontally(row, -20)).toBe(true) // balra húzva a sor a vége felé megy
+    expect(canScrollHorizontally(row, 20)).toBe(false) // az elején jobbra nincs hova
+    const hidden = document.createElement("div")
+    hidden.style.overflowX = "hidden"
+    Object.defineProperty(hidden, "scrollWidth", { configurable: true, value: 800 })
+    Object.defineProperty(hidden, "clientWidth", { configurable: true, value: 400 })
+    expect(canScrollHorizontally(hidden, -20)).toBe(false)
+  })
+})
+
 describe("useTouchScrollGuard", () => {
   it("a nem görgethető ablakon megállítja a függőleges mozdulatot (a háttér nem mozdul)", () => {
     const { getByTestId } = render(<Tree />)
@@ -73,7 +90,7 @@ describe("useTouchScrollGuard", () => {
     expect(touch(leaf, "touchmove", 100, 260).defaultPrevented).toBe(true) // a végén felfelé húzva nincs hova
   })
 
-  it("a belső görgethető lista görgethető marad, a vízszintes mozdulatot nem bántja", () => {
+  it("a belső görgethető lista görgethető marad, az oldalra húzást megállítja, ha nincs oldalra görgethető elem", () => {
     const { getByTestId } = render(<Tree />)
     metrics(getByTestId("root"), { scrollHeight: 400, clientHeight: 400, scrollTop: 0 })
     metrics(getByTestId("inner"), { scrollHeight: 800, clientHeight: 200, scrollTop: 100 })
@@ -83,7 +100,7 @@ describe("useTouchScrollGuard", () => {
     expect(touch(leaf, "touchmove", 100, 330).defaultPrevented).toBe(false)
     touch(leaf, "touchstart", 100, 300)
     metrics(getByTestId("inner"), { scrollHeight: 100, clientHeight: 100, scrollTop: 0 })
-    expect(touch(leaf, "touchmove", 160, 302).defaultPrevented).toBe(false) // vízszintes
+    expect(touch(leaf, "touchmove", 160, 302).defaultPrevented).toBe(true) // vízszintes: nincs oldalra görgethető elem
   })
 
   it("hasScrollableAncestor a tartónál megáll", () => {
