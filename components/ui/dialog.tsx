@@ -5,6 +5,7 @@ import { Dialog as DialogPrimitive } from "@base-ui/react/dialog"
 
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
+import { useKeyboardFit } from "@/components/use-keyboard-fit"
 import { useSwipeToClose } from "@/components/use-swipe-to-close"
 import { XIcon } from "lucide-react"
 
@@ -58,6 +59,9 @@ function DialogContent({
   // A húzás a rejtett bezárás gombon át zár, így a hívó onOpenChange-e ugyanúgy dönt, mint az X-nél.
   const swipeCloseRef = React.useRef<HTMLButtonElement | null>(null)
   const swipeRef = useSwipeToClose(() => swipeCloseRef.current?.click(), canSwipe)
+  // Billentyűzet alatt az ablaktartó a látható területre zsugorodik (lásd use-keyboard-fit.ts).
+  const [viewportEl, setViewportEl] = React.useState<HTMLDivElement | null>(null)
+  useKeyboardFit(viewportEl)
   return (
     <DialogPortal>
       <DialogOverlay />
@@ -65,6 +69,7 @@ function DialogContent({
           képernyőnél magasabb ablak pedig a tetejétől görgethető: a szabad hely hiányában az auto margó 0, így a teteje
           nem csúszik ki a görgethető területből. Középen a tartalom növekedése (hibaüzenet) szimmetrikus, nem ugrik. */}
       <DialogPrimitive.Viewport
+        ref={setViewportEl}
         className={cn(
           "fixed inset-0 z-50 flex items-start justify-center overflow-y-auto overscroll-y-contain p-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))] touch-pan-y [-webkit-overflow-scrolling:touch] sm:p-6 sm:pt-[max(1.5rem,env(safe-area-inset-top))] sm:pb-[max(1.5rem,env(safe-area-inset-bottom))]",
           sheet && "p-0 pt-[env(safe-area-inset-top)] pb-0 sm:p-6 sm:pt-[max(1.5rem,env(safe-area-inset-top))] sm:pb-[max(1.5rem,env(safe-area-inset-bottom))]"
