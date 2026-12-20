@@ -8,6 +8,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { authorizedFetch } from "@/components/crew/crew-data"
 import { budapestDateKey, formatDay } from "@/lib/event-format"
 import type { InviteLinkState } from "@/lib/invite-link"
+import { nativeShareAvailable, shareLink } from "@/lib/native-share"
 import { hungarianArticle } from "@/lib/notifications"
 
 const MAX_ADDRESSES = 30
@@ -97,7 +98,8 @@ function LinkInvite({ boatId, boatName }: { boatId: string; boatName: string }) 
   }
 
   const url = data?.link ? `${window.location.origin}/csatlakozas/${data.link.code}` : null
-  const canShare = typeof navigator !== "undefined" && typeof navigator.share === "function"
+  // Az appban a telefon megosztó bővítménye, böngészőben a navigator.share (lib/native-share.ts).
+  const canShare = nativeShareAvailable() || (typeof navigator !== "undefined" && typeof navigator.share === "function")
 
   async function copy() {
     if (!url) return
@@ -112,12 +114,9 @@ function LinkInvite({ boatId, boatName }: { boatId: string; boatName: string }) 
 
   async function share() {
     if (!url) return
-    try {
-      await navigator.share({ title: `Csatlakozz ${hungarianArticle(boatName)} ${boatName} csapatához`, text: "Itt látod az eseményeinket, és jelezheted, mikor jössz:", url })
-    } catch (shareError) {
-      // A felhasználó bezárta a megosztást: ez nem hiba.
-      if (!(shareError instanceof DOMException && shareError.name === "AbortError")) void copy()
-    }
+    // Ha a megosztót nem sikerült megnyitni, a link másolása a tartalék; a bezárása nem hiba.
+    const opened = await shareLink({ title: `Csatlakozz ${hungarianArticle(boatName)} ${boatName} csapatához`, text: "Itt látod az eseményeinket, és jelezheted, mikor jössz:", url })
+    if (!opened) void copy()
   }
 
   const quietButton = "inline-flex h-11 items-center rounded-lg px-2.5 text-sm font-semibold text-brand-ink transition-colors hover:bg-card/70 disabled:opacity-60"

@@ -5,14 +5,16 @@ import { Check, Share2 } from "lucide-react"
 import { primaryButton, secondaryButton } from "@/components/crew/crew-ui"
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog"
 import { SheetClose } from "@/components/listing/sheet"
+import { canShareLink, shareLink } from "@/lib/native-share"
 
 // A hirdetés linkjének megosztása. Telefonon a készülék saját megosztója nyílik (Messenger, WhatsApp, Facebook…), gépen a
 // link másolása a kényelmes.
 
 export type SharedListing = { path: string; shareTitle: string }
 
+// Az appban a telefon megosztó bővítménye, böngészőben a navigator.share (lib/native-share.ts).
 export function canShareNatively() {
-  return typeof navigator !== "undefined" && typeof navigator.share === "function" && window.matchMedia("(pointer: coarse)").matches
+  return canShareLink()
 }
 
 export async function copyLink(path: string) {
@@ -27,12 +29,7 @@ export async function copyLink(path: string) {
 
 // Igaz, ha a megosztó megnyílt; a bezárása nem hiba.
 export async function shareNatively({ path, shareTitle }: SharedListing) {
-  try {
-    await navigator.share({ title: shareTitle, text: shareTitle, url: `${window.location.origin}${path}` })
-    return true
-  } catch (error) {
-    return error instanceof DOMException && error.name === "AbortError"
-  }
+  return shareLink({ title: shareTitle, text: shareTitle, url: `${window.location.origin}${path}` })
 }
 
 function useCopied() {
