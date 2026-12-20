@@ -46,7 +46,8 @@ export function InviteDialog({
 }) {
   return (
     <Dialog open onOpenChange={(open) => (open ? undefined : onClose())}>
-      <DialogContent className="max-w-lg gap-0 rounded-2xl p-0 sm:max-w-lg">
+      {/* Érintéssel nyitva ne ugorjon fel a billentyűzet az e-mail-mezőre: a link megosztása az első teendő. */}
+      <DialogContent initialFocus={(openType) => openType !== "touch"} className="max-w-lg gap-0 rounded-2xl p-0 sm:max-w-lg">
         <DialogHeader className="border-b border-border px-5 py-4 pr-12">
           <DialogTitle className="text-xl font-bold tracking-tight">Hívd meg a csapatodat</DialogTitle>
           <DialogDescription className="sr-only">Meghívás linkkel vagy e-mailben</DialogDescription>
