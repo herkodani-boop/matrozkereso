@@ -35,13 +35,15 @@ export function useKeyboardFit(el: HTMLElement | null) {
         el.style.removeProperty("height")
       }
     }
-    // A billentyűzet felnyílása animált: a mezőt utána görgetjük látható helyre (a margót a scroll-margin-block adja, app/globals.css).
+    // A billentyűzet felnyílása animált: a mezőt utána, ha takarásban van, ugrással (nem sima görgetéssel) hozzuk
+    // látható helyre; a sima görgetés az iOS saját görgetésével versengene. A margót a scroll-margin-block adja
+    // (app/globals.css), így ami már látszik, ott a scrollIntoView nem csinál semmit.
     const reveal = (target: EventTarget | null) => {
       if (!(target instanceof HTMLElement) || !target.matches("input, textarea, select, [contenteditable='true']")) return
       clearTimeout(timer)
       timer = setTimeout(() => {
         fit()
-        target.scrollIntoView({ block: "nearest", behavior: "smooth" })
+        target.scrollIntoView({ block: "nearest", behavior: "instant" })
       }, 350)
     }
     const onFocusIn = (e: FocusEvent) => reveal(e.target)

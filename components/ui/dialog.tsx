@@ -6,6 +6,7 @@ import { Dialog as DialogPrimitive } from "@base-ui/react/dialog"
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 import { useKeyboardFit } from "@/components/use-keyboard-fit"
+import { useTouchScrollGuard } from "@/components/use-touch-scroll-guard"
 import { useSwipeToClose } from "@/components/use-swipe-to-close"
 import { XIcon } from "lucide-react"
 
@@ -62,6 +63,8 @@ function DialogContent({
   // Billentyűzet alatt az ablaktartó a látható területre zsugorodik (lásd use-keyboard-fit.ts).
   const [viewportEl, setViewportEl] = React.useState<HTMLDivElement | null>(null)
   useKeyboardFit(viewportEl)
+  // iPhone-on a háttér ne mozogjon az ablak görgetésekor (a Base UI görgetészára ott nem hat).
+  useTouchScrollGuard(viewportEl)
   return (
     <DialogPortal>
       <DialogOverlay />

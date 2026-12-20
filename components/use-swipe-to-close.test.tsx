@@ -198,9 +198,11 @@ describe("DialogContent sheet", () => {
     render(<SheetDialog swipeToClose={false} onOpenChange={onOpenChange} />)
     const popup = await screen.findByRole("dialog")
 
-    const moves = drag(popup, [500, 560, 640, 720])
+    // A mozdulatot az ablak görgetésvédelme (use-touch-scroll-guard) megállíthatja, hogy a háttér ne mozogjon; a lap viszont
+    // nem követi az ujjat, és nem zár.
+    drag(popup, [500, 560, 640, 720])
     await new Promise((resolve) => setTimeout(resolve, 400))
-    expect(moves.some((event) => event.defaultPrevented)).toBe(false)
+    expect(popup.style.transform).toBe("")
     expect(onOpenChange).not.toHaveBeenCalled()
   })
 })

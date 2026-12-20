@@ -72,7 +72,7 @@ describe("useKeyboardFit", () => {
     act(() => {
       vi.advanceTimersByTime(400)
     })
-    expect(field.scrollIntoView).toHaveBeenCalledWith({ block: "nearest", behavior: "smooth" })
+    expect(field.scrollIntoView).toHaveBeenCalledWith({ block: "nearest", behavior: "instant" })
     vi.useRealTimers()
   })
 })
