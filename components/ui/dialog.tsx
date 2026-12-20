@@ -6,7 +6,6 @@ import { Dialog as DialogPrimitive } from "@base-ui/react/dialog"
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 import { DialogDebug } from "@/components/dialog-debug"
-import { useKeyboardFit } from "@/components/use-keyboard-fit"
 import { useTouchScrollGuard } from "@/components/use-touch-scroll-guard"
 import { useSwipeToClose } from "@/components/use-swipe-to-close"
 import { XIcon } from "lucide-react"
@@ -61,10 +60,10 @@ function DialogContent({
   // A húzás a rejtett bezárás gombon át zár, így a hívó onOpenChange-e ugyanúgy dönt, mint az X-nél.
   const swipeCloseRef = React.useRef<HTMLButtonElement | null>(null)
   const swipeRef = useSwipeToClose(() => swipeCloseRef.current?.click(), canSwipe)
-  // Billentyűzet alatt az ablaktartó a látható területre zsugorodik (lásd use-keyboard-fit.ts).
   const [viewportEl, setViewportEl] = React.useState<HTMLDivElement | null>(null)
-  useKeyboardFit(viewportEl)
   // iPhone-on a háttér ne mozogjon az ablak görgetésekor (a Base UI görgetészára ott nem hat).
+  // Billentyűzet-illesztést (a tartó átméretezése, alsó margó, kézi görgetés) NEM végzünk: 2026-12-20/21-én iPhone-on
+  // mindhárom változata megszüntette a tartó görgethetőségét, amíg a billentyűzet nyitva volt; lásd memória: dialog-placement.
   useTouchScrollGuard(viewportEl)
   return (
     <DialogPortal>
