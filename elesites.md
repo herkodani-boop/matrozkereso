@@ -20,7 +20,8 @@ A projekt egyetlen teendőlistája. Elöl az ütemterv és a döntések, utána 
 | dec. 10–11. | Javítások, a próbaüzem és a nyílt indulás funkciói, kiadás az élesre (6.) | kész | kész |
 | dec. 12–14. | MI-agentek, moderálás, a Meta-alkalmazás élesítése, Search Console és Google-márka, karbantartás (a kapitányi felület felbontása, lint, migrációk rendje, sémamentés), a szerep a hajót követi, levélkorlátok, csapatonkénti mércék, e-mail-cím módosítása | kész | kész |
 | dec. 14. | Facebook-belépés (4.5) | elhalasztva | – |
-| dec. 14–20. | Füstteszt telefonon (6.3), havi költési keret az Anthropic Console-ban | | 30 perc |
+| dec. 14–20. | Füstteszt telefonon (6.3) | | 30 perc |
+| dec. 20. | Anthropic Console: 5 USD előre feltöltve; a havi keret ráér, ha elfogy, te tölthetsz újra | | ahogy kell |
 | december | Felhasználó letiltása és bejelentése, az ÁSZF kiegészítése (4.7) | kész, élesen december 15. | |
 | dec. 15. | Éles adatbázis: időzóna-javítás és régi oszlopok (4.4) | kész | kész |
 | dec. 26. után | A `mentes_elesites` séma törlése (6.5) | | jóváhagyás |
@@ -285,7 +286,7 @@ A látványterv: „Belépés Google-lel és Facebookkal” vászon a claude.ai-
 | dec. 11. | ~~Jóváhagyás: éles SQL és kiadás~~ kész | 5 perc |
 | dec. 13. | ~~Google Search Console beállítása (6.5)~~ kész | 10 perc |
 | dec. 14–20. | Füstteszt telefonon, két valódi e-mail-címmel (6.3); benne az e-mail-cím cseréje, utána belépés Google-lel (4.4) | 30 perc |
-| dec. 14–20. | Havi költési keret az Anthropic Console-ban | 2 perc |
+| ráér | Havi költési keret az Anthropic Console-ban (december 20-án 5 USD előre feltöltve, ha elfogy, újratöltés) | 2 perc |
 | dec. 16. után | Az első kitett Facebook-poszt megnézése kijelentkezve (6.5) | 2 perc |
 | dec. 17–22. | Apple Developer (egyéni, 99 USD/év, a saját Apple ID-ddal) és Google Play-magánfiók (25 USD, a matrozkereso@gmail.com címmel) (4.8) | kb. 1 óra |
 | jan. 10-ig | Legalább 12 (inkább 15–20) androidos tesztelő a zárt teszthez (4.8) | kb. 30 perc |
