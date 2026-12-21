@@ -33,7 +33,9 @@ export function nativeLoginAvailable() {
 
 export type NativeLoginResult = { status: "signed-in" } | { status: "cancelled" } | { status: "failed"; error: unknown }
 
-type NativeTokens = { idToken?: string; givenName?: string; familyName?: string }
+// authorizationCode és clientId csak az Apple-belépésnél jön (a 2026 decemberi iOS-építéstől): a fióktörléskori
+// visszavonáshoz kell (lib/apple-signin.ts). A régebbi app nem küldi, akkor a következő belépéskor pótlódik.
+type NativeTokens = { idToken?: string; givenName?: string; familyName?: string; authorizationCode?: string; clientId?: string }
 
 function hex(bytes: Uint8Array) {
   return Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("")
@@ -43,6 +45,21 @@ export async function createNonce() {
   const raw = hex(crypto.getRandomValues(new Uint8Array(32)))
   const hashed = hex(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(raw))))
   return { raw, hashed }
+}
+
+// A szerver beváltja a kódot refresh tokenre (/api/auth/apple-token). A belépést nem akasztja meg, ha nem sikerül.
+async function saveAppleAuthorization(code: string, clientId: string | undefined, accessToken: string) {
+  try {
+    const response = await fetch("/api/auth/apple-token", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${accessToken}` },
+      body: JSON.stringify({ code, clientId }),
+      keepalive: true,
+    })
+    if (!response.ok) console.error("Az Apple-belépés mentése nem sikerült:", response.status, await response.text().catch(() => ""))
+  } catch (error) {
+    console.error("Az Apple-belépés mentése nem sikerült:", error)
+  }
 }
 
 function isCancelled(error: unknown) {
@@ -72,6 +89,10 @@ export async function nativeSocialLogin(provider: NativeLoginProvider): Promise<
 
     const { data, error } = await supabase.auth.signInWithIdToken({ provider, token: tokens.idToken, nonce: nonce.raw })
     if (error || !data.user) return { status: "failed", error: error ?? new Error("Nincs felhasználó.") }
+
+    if (provider === "apple" && tokens.authorizationCode && data.session) {
+      await saveAppleAuthorization(tokens.authorizationCode, tokens.clientId, data.session.access_token)
+    }
 
     // Az Apple a nevet csak az első belépéskor adja át, és nem az azonosítóban: a fiók adataiba mi írjuk be.
     const fullName = [tokens.familyName, tokens.givenName].filter((part) => part?.trim()).join(" ").trim()

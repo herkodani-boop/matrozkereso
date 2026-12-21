@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server"
 import type { SupabaseClient } from "@supabase/supabase-js"
 import { apiError, requireUser } from "@/lib/api-request"
+import { revokeAppleSignIn } from "@/lib/apple-signin"
 
 const FILE_PAGE_SIZE = 100
 
@@ -72,6 +73,10 @@ export async function POST(request: NextRequest) {
 
   const { error: profileError } = await adminClient.from("users").delete().eq("id", user.id)
   if (profileError) return fail("profil", profileError)
+
+  // Az App Store szabálya: az Apple-belépést az Apple-nél is vissza kell vonni. A mentett token a fiókkal együtt
+  // törlődik, ezért előtte. Ha nem sikerül, a törlés megy tovább (a gondot a revokeAppleSignIn naplózza).
+  await revokeAppleSignIn(adminClient, user)
 
   const { error: accountError } = await adminClient.auth.admin.deleteUser(user.id)
   if (accountError) return fail("fiók", accountError)

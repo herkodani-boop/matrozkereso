@@ -142,7 +142,11 @@ with checks (sorrend, migracio, ellenorzes, megvan) as (
     (48, 'push-notifications-migration.sql', 'push_devices és push_log tábla, email_preferences.push (push-értesítés a telefonos appban)',
       to_regclass('public.push_devices') is not null
       and to_regclass('public.push_log') is not null
-      and exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'email_preferences' and column_name = 'push'))
+      and exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'email_preferences' and column_name = 'push')),
+    (49, 'apple-signin-tokens-migration.sql', 'apple_signin_tokens tábla (az Apple-belépés visszavonása fióktörléskor, csak a szerver látja)',
+      to_regclass('public.apple_signin_tokens') is not null
+      and (select relrowsecurity from pg_class where oid = to_regclass('public.apple_signin_tokens'))
+      and not coalesce(has_table_privilege('authenticated', to_regclass('public.apple_signin_tokens'), 'SELECT'), true))
 )
 select sorrend, migracio, megvan, ellenorzes
 from checks

@@ -10,6 +10,7 @@ import Capacitor
 //   ugyanaz, amit a Google saját iOS-es csomagja is használ), PKCE-vel; a kódot az app maga váltja be azonosítóra.
 //   A visszatérési cím a kliensazonosító fordítottja (com.googleusercontent.apps.…:/oauth2redirect).
 // - apple({ nonce }): Sign in with Apple. A nevet az Apple csak az első belépéskor adja át (givenName, familyName).
+//   Az authorizationCode és a clientId (csomagazonosító) a fióktörléskori visszavonáshoz kell (lib/apple-signin.ts).
 //
 // A nonce a véletlen érték SHA-256 kivonata, változatlanul kerül az azonosítóba.
 // Hibakódok az oldal felé: CANCELLED (bezárta az ablakot), FAILED, INVALID.
@@ -167,6 +168,12 @@ public class NativeAuthPlugin: CAPInstancePlugin, CAPBridgedPlugin, ASWebAuthent
             return
         }
         var result: [String: Any] = ["idToken": idToken]
+        // A szerver ezt váltja be refresh tokenre (kb. 5 percig él), hogy fióktörléskor az Apple-nél is visszavonhassa.
+        // A clientId a csomagazonosító (éles vagy teszt app): a beváltás és a visszavonás ennek a nevében megy.
+        if let codeData = credential.authorizationCode, let code = String(data: codeData, encoding: .utf8) {
+            result["authorizationCode"] = code
+        }
+        if let bundleId = Bundle.main.bundleIdentifier { result["clientId"] = bundleId }
         if let givenName = credential.fullName?.givenName { result["givenName"] = givenName }
         if let familyName = credential.fullName?.familyName { result["familyName"] = familyName }
         call.resolve(result)

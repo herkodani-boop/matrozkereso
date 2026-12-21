@@ -68,6 +68,15 @@ create table if not exists public.app_errors (
   created_at timestamp with time zone default now() not null
 );
 
+create table if not exists public.apple_signin_tokens (
+  user_id uuid not null,
+  client_id text not null,
+  apple_sub text not null,
+  refresh_token text not null,
+  created_at timestamp with time zone default now() not null,
+  updated_at timestamp with time zone default now() not null
+);
+
 create table if not exists public.applications (
   id uuid default gen_random_uuid() not null,
   ad_id uuid not null,
@@ -353,6 +362,14 @@ alter table public.app_errors add constraint app_errors_pkey PRIMARY KEY (id);
 
 alter table public.app_errors add constraint app_errors_source_check CHECK ((source = ANY (ARRAY['server'::text, 'browser'::text])));
 
+alter table public.apple_signin_tokens add constraint apple_signin_tokens_apple_sub_check CHECK (((char_length(apple_sub) >= 1) AND (char_length(apple_sub) <= 255)));
+
+alter table public.apple_signin_tokens add constraint apple_signin_tokens_client_id_check CHECK ((client_id = ANY (ARRAY['com.matrozkereso.app'::text, 'com.matrozkereso.app.teszt'::text])));
+
+alter table public.apple_signin_tokens add constraint apple_signin_tokens_pkey PRIMARY KEY (user_id);
+
+alter table public.apple_signin_tokens add constraint apple_signin_tokens_refresh_token_check CHECK (((char_length(refresh_token) >= 1) AND (char_length(refresh_token) <= 4096)));
+
 alter table public.applications add constraint applications_message_check CHECK (((message IS NULL) OR (char_length(message) <= 500)));
 
 alter table public.applications add constraint applications_pkey PRIMARY KEY (id);
@@ -572,6 +589,8 @@ alter table public.ads add constraint ads_boat_id_fkey FOREIGN KEY (boat_id) REF
 alter table public.ads add constraint ads_event_id_fkey FOREIGN KEY (event_id) REFERENCES boat_events(id) ON DELETE SET NULL;
 
 alter table public.ads add constraint ads_user_id_fkey FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE;
+
+alter table public.apple_signin_tokens add constraint apple_signin_tokens_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
 
 alter table public.applications add constraint applications_ad_id_fkey FOREIGN KEY (ad_id) REFERENCES ads(id) ON DELETE CASCADE;
 
@@ -2260,6 +2279,8 @@ alter table public.ads enable row level security;
 
 alter table public.app_errors enable row level security;
 
+alter table public.apple_signin_tokens enable row level security;
+
 alter table public.applications enable row level security;
 
 alter table public.boat_event_attendees enable row level security;
@@ -2431,6 +2452,8 @@ revoke all on table public.admin_users from anon, authenticated;
 revoke all on table public.ads from anon, authenticated;
 
 revoke all on table public.app_errors from anon, authenticated;
+
+revoke all on table public.apple_signin_tokens from anon, authenticated;
 
 revoke all on table public.applications from anon, authenticated;
 
