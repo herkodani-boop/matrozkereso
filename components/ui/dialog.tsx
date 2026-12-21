@@ -5,7 +5,6 @@ import { Dialog as DialogPrimitive } from "@base-ui/react/dialog"
 
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
-import { DialogDebug } from "@/components/dialog-debug"
 import { useTouchScrollGuard } from "@/components/use-touch-scroll-guard"
 import { useSwipeToClose } from "@/components/use-swipe-to-close"
 import { XIcon } from "lucide-react"
@@ -93,7 +92,6 @@ function DialogContent({
           {...props}
         >
           {children}
-          <DialogDebug viewport={viewportEl} />
           {canSwipe ? <DialogPrimitive.Close ref={swipeCloseRef} hidden tabIndex={-1} aria-hidden="true" /> : null}
           {showCloseButton && (
             <DialogPrimitive.Close

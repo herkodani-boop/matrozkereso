@@ -30,9 +30,6 @@ export function hasScrollableAncestor(target: EventTarget | null, root: Element,
   return false
 }
 
-// IDEIGLENES mérés a teszt-appban (components/dialog-debug.tsx): hány mozdulatot állított meg az őr.
-export const guardStats = { total: 0, blocked: 0, last: "-", off: false }
-
 export function useTouchScrollGuard(root: HTMLElement | null) {
   useEffect(() => {
     if (!root) return
@@ -48,7 +45,6 @@ export function useTouchScrollGuard(root: HTMLElement | null) {
     }
     function onTouchMove(event: TouchEvent) {
       const touch = event.touches[0]
-      if (guardStats.off) return
       // Összecsippentés (több ujj), már lefoglalt vagy megállíthatatlan mozdulat: nem nyúlunk hozzá.
       if (!touch || event.touches.length !== 1 || event.defaultPrevented || !event.cancelable) return
       const dx = touch.clientX - lastX
@@ -62,9 +58,6 @@ export function useTouchScrollGuard(root: HTMLElement | null) {
       // oldalra „gumiztatja” a belső görgetőt. A véletlenül oldalra is görgethető dobozokat a globals.css vágja le.
       const horizontal = Math.abs(dx) > Math.abs(dy)
       const block = !hasScrollableAncestor(event.target, el, horizontal ? dx : dy, horizontal)
-      guardStats.total += 1
-      if (block) guardStats.blocked += 1
-      guardStats.last = `${horizontal ? "x" : "y"} ${Math.round(horizontal ? dx : dy)} ${block ? "BLOKK" : "enged"} ${event.target instanceof Element ? event.target.tagName : "?"}`
       if (block) event.preventDefault()
     }
     el.addEventListener("touchstart", onTouchStart, { passive: true })
