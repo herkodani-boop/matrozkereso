@@ -1,15 +1,19 @@
 # Matrózkereső: terv és élesítés
 
-A projekt egyetlen teendőlistája. Elöl az ütemterv és a döntések, utána a feladatok, a végén a kiadás pontos lépései. Utolsó átnézés: 2026. december 17.
+A projekt egyetlen teendőlistája. Elöl az ütemterv és a döntések, utána a feladatok, a végén a kiadás pontos lépései. Utolsó átnézés: 2026. december 21.
 
 ## 1. Hol tartunk
 
-- **Kiadás:** december 11-én kiment az élesre (6.2), a próbaüzem és a nyílt indulás funkcióival együtt. Azóta élesen: moderálás, MI-agentek (üzemeltető, heti jelentés, ügyfélszolgálat, marketing), a szerep a hajót követi, levélkorlátok, e-mail-cím módosítása, a Szabad helyek átalakítása (4.6; utolsó kiadás: december 15.). A `test` ág újabb változásai a következő kiadással mennek ki; hogy mi vár kiadásra: `git log origin/main..origin/test`.
+- **Kiadás:** december 11-én kiment az élesre (6.2), a próbaüzem és a nyílt indulás funkcióival együtt. Azóta élesen: moderálás, MI-agentek (üzemeltető, heti jelentés, ügyfélszolgálat, marketing), a szerep a hajót követi, levélkorlátok, e-mail-cím módosítása, a Szabad helyek átalakítása (4.6), a letiltás és bejelentés (4.7), az egységes helyszín, az alsó menüsor, a betöltési vázak, az app belépése, push-értesítése és telefonos csiszolása (4.8), és a felugró ablakok iPhone-os javítása. Utolsó kiadás: december 21. (`main` = `test` = 8391ae6), most nincs kiadásra váró változás. Hogy mi vár kiadásra: `git log origin/main..origin/test`.
 - **Adatbázis:** mindkét projekten minden migráció megvan (`supabase/migrations/`, állapot: `supabase/rollout/migration-status.sql`), a teszt sémája a `supabase/schema.sql`-ben. Az éles időzóna-eltérést és a régi oszlopokat december 15-én rendeztük (4.4); a kiadáskori `mentes_elesites` mentés törlése (6.5) még hátra van. A saját levélküldő, a Site URL és a magyar levélsablonok beállítva.
 - **Próbaüzem funkciói:** a meghívó link, a csapatlevelek, a találkozó és a 4.2 többi pontja kint van az élesen. A heti jelentés csapatonként mutatja a próbaüzem mércéit (7.).
 - **Nyílt indulás:** a 4.3 minden pontja kint van az élesen. A szövegek a „Kampányszövegek” dokumentumban vannak a claude.ai-on, csak a te fiókodból nyílik meg.
 - **Éles adatok:** december 11-én a mintaadatok törölve, azóta valódi fiókok is vannak.
-- **Következő lépés:** a mobilalkalmazás (4.8): december 17–22. között a fejlesztői fiókok (te), közben az app alapja (Claude). Mellette a füstteszt telefonon (6.3), a végén a próbafiókok törlése a fióktörléssel.
+- **Mobilalkalmazás (4.8):** a fiókok megvannak, az 1–4. lépés (alap, belépés, push, csiszolás) kész és élesen kint, kb. három héttel a terv előtt. Hátra: az Apple-belépés visszavonása fióktörléskor, az 5. lépés (bolti anyag), az Android zárt teszt és az App Store-beküldés (január 15.).
+- **Következő lépések:**
+  - **Te, az ünnepek előtt:** iPhone-próba TestFlightról (megosztó, értesítésre koppintás, „Kint van a hirdetésed” lap gombjai, lehúzásos frissítés, első éles push az éles appal); a füstteszt telefonon (6.3, a legrégebben csúszó pont); az Apple levéltovábbítója; az első Facebook-poszt kijelentkezve; döntés a kereskedői státuszról és a fejlesztő nevéről.
+  - **Claude:** az Apple-belépés visszavonása fióktörléskor (a beküldés feltétele), utána az 5. lépés (bolti anyag, adatkezelési tájékoztató kiegészítése); december 26. után a `mentes_elesites` törlése (jóváhagyással).
+  - **Te, január 10-ig:** 12–20 androidos tesztelő és 2–3 kapitány, lehetőleg ugyanazokból a csapatokból.
 - **Teszt oldal:** a test.matrozkereso.com marad a fejlesztés helye, „Tesztüzem” sávval.
 - **Határidő:** a szövetségi naptárban az első verseny 2027. április 17-én van, az első nagyhajós verseny május 1-jén, a Balatoni Évadnyitó május 8-án. A kapitányok a tavasz előtt szervezik a csapatot, ezért a próbaüzemnek februárban indulnia kell.
 
@@ -20,12 +24,12 @@ A projekt egyetlen teendőlistája. Elöl az ütemterv és a döntések, utána 
 | dec. 10–11. | Javítások, a próbaüzem és a nyílt indulás funkciói, kiadás az élesre (6.) | kész | kész |
 | dec. 12–14. | MI-agentek, moderálás, a Meta-alkalmazás élesítése, Search Console és Google-márka, karbantartás (a kapitányi felület felbontása, lint, migrációk rendje, sémamentés), a szerep a hajót követi, levélkorlátok, csapatonkénti mércék, e-mail-cím módosítása | kész | kész |
 | dec. 14. | Facebook-belépés (4.5) | elhalasztva | – |
-| dec. 14–20. | Füstteszt telefonon (6.3) | | 30 perc |
+| dec. 14–20. → az ünnepek előtt | Füstteszt telefonon (6.3) | csúszik | 30 perc |
 | dec. 20. | Anthropic Console: 5 USD előre feltöltve; a havi keret ráér, ha elfogy, te tölthetsz újra | | ahogy kell |
 | december | Felhasználó letiltása és bejelentése, az ÁSZF kiegészítése (4.7) | kész, élesen december 15. | |
 | dec. 15. | Éles adatbázis: időzóna-javítás és régi oszlopok (4.4) | kész | kész |
 | dec. 26. után | A `mentes_elesites` séma törlése (6.5) | | jóváhagyás |
-| dec. 17. – jan. 31. | Mobilalkalmazás (4.8): fiókok, alap, belépés, push-értesítés, bolti anyag, Android zárt teszt (jan. 15-től), App Store-beküldés | elkezdve | fiókok, tesztelők, kb. 3 óra |
+| dec. 17. – jan. 31. | Mobilalkalmazás (4.8): fiókok, alap, belépés, push-értesítés, bolti anyag, Android zárt teszt (jan. 15-től), App Store-beküldés | 1–4. lépés kész, élesen (dec. 21.) | fiókok kész; iPhone-próba, tesztelők, beküldés |
 | dec. 15. | A Szabad helyek átalakítása (4.6), öt lépésben | kész | kész |
 | január eleje (jan. 10-ig) | 2–3 kapitány megkérése (Kampányszövegek); a csapataik androidos tagjai az app zárt tesztjébe is kellenek (4.8) | | 30 perc |
 | február | **Próbaüzem** 2–3 csapattal (7.) | | heti 10 perc |
@@ -213,7 +217,7 @@ A látványterv: „Belépés Google-lel és Facebookkal” vászon a claude.ai-
 - **Capacitor:** az app a www.matrozkereso.com oldalt nyitja meg, saját ablakban, böngészősáv nélkül. Minden új funkció egyszerre kerül a webre és az appba, és a bolti frissítés csak a telefonos részek változásakor kell.
 - **Tesztépítés:** a `test.matrozkereso.com` oldalt nyitja. Csak a belső tesztelők kapják meg.
 - **Az Apple elutasítási kockázata (4.2-es pont):** az Apple elutasíthatja a puszta weboldal-csomagolást. Ezért az app sajátos telefonos funkciókat kap (push-értesítés, a telefon megosztó ablaka, Apple-belépés, hálózat nélküli képernyő, visszalépés). Az ütemtervben két hét tartalék van egy esetleges második körre.
-- **Alsó menüsor telefonon (december 18., a `test` ágon):** 640 px alatt a fő menü alul van, ikonnal és felirattal, a fejlécben csak a logó és a csengő marad; a böngészőben és az appban is. Szerepenként fix gombszám: kijelentkezve 3 (Kezdőlap, Szabad helyek, Belépés), matróz 4 (+ Csapataim csapat nélkül is, + Profilom), kapitány 5 (+ Hajóm; „Helyek” rövid felirattal). A Profilom a profilmenüt nyitja alulról. Gépen minden marad. Kód: `components/mobile-tab-bar.tsx`; az alsó elemek helyét a `--bottom-inset` változó adja (`app/globals.css`).
+- **Alsó menüsor telefonon (december 18., élesen december 19., `main` = 5e007cc):** 640 px alatt a fő menü alul van, ikonnal és felirattal, a fejlécben csak a logó és a csengő marad; a böngészőben és az appban is. Szerepenként fix gombszám: kijelentkezve 3 (Kezdőlap, Szabad helyek, Belépés), matróz 4 (+ Csapataim csapat nélkül is, + Profilom), kapitány 5 (+ Hajóm; „Helyek” rövid felirattal). A Profilom a profilmenüt nyitja alulról. Gépen minden marad. Kód: `components/mobile-tab-bar.tsx`; az alsó elemek helyét a `--bottom-inset` változó adja (`app/globals.css`).
 - **Ami a boltokhoz már megvan:** fióktörlés az appon belül, bejelentés, letiltás és moderálás (az Apple ezeket a felhasználói tartalmat kezelő appoktól megköveteli), valamint az ÁSZF és az adatkezelési tájékoztató.
 
 **Menetrend** (mindegyik lépés új session; a modell és a méret zárójelben):
@@ -276,7 +280,7 @@ A látványterv: „Belépés Google-lel és Facebookkal” vászon a claude.ai-
   - [x] A 4200 soros kapitányi felület felbontva (december 13.): a fő fájl ([skipper-dashboard.tsx](components/skipper-dashboard.tsx)) 253 sor, a részek a `components/skipper-dashboard/` mappában vannak (adatbetöltés, műveletek hookokban, fülek és ablakok külön), egyik sem hosszabb 600 sornál. A kinézet és a viselkedés nem változott. December 13-án kiadva élesre.
   - [x] A régi lint-hibák javítva (december 13.), a lint a CI része. A kockázatos helyeken soronkénti, indokolt kivétel maradt.
   - [x] A teszt-adatbázis ébren tartása: a reggeli ellenőrzés a teszt `/api/health` címét is meghívja, riasztás nélkül. December 13-án kiadva élesre (az ütemezett futás a `main` ágról indul).
-  - [x] A betöltési vázak igazítása a valódi tartalomhoz (december 19., `test` ágon, kiadásra vár): a váz a kész oldal szerkezetét követi, a kulcsblokkok helyét valódi tesztfiókokkal mértük (kapitány, aktív és új matróz; 390 px-es elrendezés és asztali nézet). A Csapataim váza előtte naptárral kezdődött, a valódi oldal hajókártyával, eseményekkel, tagokkal (telefonon a naptár az utolsó); most ugyanaz a sorrend, és a böngésző megjegyzi az alakját (nincs csapat, egy, több: `lib/teams-shape.ts`). A kezdőlap új matrózalakja (`lib/home-kind.ts`: `newcomer`), a „következő esemény” kártya közös váza, a Hajóm és a Profilom vázának igazítása. Kiadáshoz a `main`-re jóváhagyás kell.
+  - [x] A betöltési vázak igazítása a valódi tartalomhoz (december 19., élesen december 20., `main` = 323f8bb): a váz a kész oldal szerkezetét követi, a kulcsblokkok helyét valódi tesztfiókokkal mértük (kapitány, aktív és új matróz; 390 px-es elrendezés és asztali nézet). A Csapataim váza előtte naptárral kezdődött, a valódi oldal hajókártyával, eseményekkel, tagokkal (telefonon a naptár az utolsó); most ugyanaz a sorrend, és a böngésző megjegyzi az alakját (nincs csapat, egy, több: `lib/teams-shape.ts`). A kezdőlap új matrózalakja (`lib/home-kind.ts`: `newcomer`), a „következő esemény” kártya közös váza, a Hajóm és a Profilom vázának igazítása.
 
 ## 5. Amit csak te tudsz megcsinálni
 
