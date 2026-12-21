@@ -22,7 +22,7 @@ export default function PrivacyNoticePage() {
       <main className="mx-auto w-full max-w-4xl flex-1 px-4 py-10 sm:px-6 sm:py-14">
         <article className="rounded-2xl border border-border bg-card p-6 shadow-sm sm:p-8">
           <h1 className="text-3xl font-bold tracking-tight text-foreground">Adatkezelési Tájékoztató</h1>
-          <p className="mt-2 text-sm text-muted-foreground">Hatályos: 2026.12.15.</p>
+          <p className="mt-2 text-sm text-muted-foreground">Hatályos: 2026.12.22.</p>
           <p className="mt-6 text-sm leading-6 text-foreground">
             Ez a tájékoztató leírja, milyen személyes adatokat kezelünk a Matrózkereső (www.matrozkereso.com, a
             továbbiakban: Platform) használata során, mire használjuk őket, ki láthatja őket, meddig őrizzük őket, és
@@ -59,6 +59,19 @@ export default function PrivacyNoticePage() {
                 és a tapasztalati szintedet ilyenkor a belépés után kérjük be.
               </li>
               <li>
+                Ha Apple-fiókkal lépsz be (iPhone-on): az Apple-től a nevedet és az e-mail-címedet kapjuk meg; ha az Apple
+                „E-mail-cím elrejtése” funkcióját választod, az Apple rejtett címét, amelyre a leveleink továbbítódnak.
+                A jelszavadat nem kapjuk meg. Hogy a fiókod törlésekor a hozzáférést az Apple-nél is visszavonhassuk, a
+                belépéskor az Apple-től kapott frissítési azonosítót és az Apple-fiókod azonosítóját is tároljuk.
+              </li>
+              <li>
+                Telefonos alkalmazás (Matrózkereső az App Store-ban és a Google Playen): ha engedélyezed az értesítéseket,
+                a telefonod értesítési azonosítóját (Firebase Cloud Messaging azonosító), a telefon rendszerét (Android vagy
+                iPhone), az app változatát és az utolsó használat idejét, valamint azt, hogy melyik értesítést küldtük el
+                neked. Az alkalmazás nem kér hozzáférést a névjegyeidhez, a helyadatodhoz, a kamerádhoz vagy a
+                mikrofonodhoz; a képet (profilkép, hajókép) a telefon képválasztójából te választod ki.
+              </li>
+              <li>
                 Hajó és szervezés: a hajó neve, típusa, kikötője, fényképe és létszáma; az események (cím, típus, időpont,
                 találkozó, helyszín, kapitányi megjegyzés); a hirdetések (cím, helyszín, időpont, keresett posztok és létszám,
                 kapitányi megjegyzés).
@@ -86,7 +99,9 @@ export default function PrivacyNoticePage() {
               <li>Bejelentés és letiltás: kit jelentettél be vagy tiltottál le, a bejelentés oka és megjegyzése.</li>
               <li>
                 Értesítések: a Platformon belüli értesítések (például új vagy lemondott esemény, döntés egy
-                jelentkezésről, csapatmeghívó) és az értesítések legutóbbi megnézésének ideje.
+                jelentkezésről, csapatmeghívó) és az értesítések legutóbbi megnézésének ideje; a telefonos alkalmazásban
+                ugyanezekről a telefonra küldött (push) értesítések, ha engedélyezted őket. A Profilom › Értesítések alatt
+                a telefonos értesítést bármikor kikapcsolhatod.
               </li>
               <li>
                 Bejelentések és moderálás: egy hirdetésre tett bejelentés (ki tette, melyik hirdetésre, milyen okból, és
@@ -156,6 +171,10 @@ export default function PrivacyNoticePage() {
                 nyújtása, vagyis a veled kötött szerződés teljesítése (GDPR 6. cikk (1) b) pont).
               </li>
               <li>
+                A telefonos (push) értesítések a szolgáltatás részei, és csak akkor mennek, ha az engedélyt a telefonodon
+                megadtad és az értesítést nem kapcsoltad ki a Profilom oldalon. Reklámot nem küldünk velük.
+              </li>
+              <li>
                 A csapataid eseményeiről szóló levelek (napi összefoglaló, sürgős változás) is a szolgáltatás részei, de a
                 Profilom oldalon és a levelek aljáról bármikor kikapcsolhatod őket. Reklámlevelet nem küldünk.
               </li>
@@ -197,7 +216,12 @@ export default function PrivacyNoticePage() {
               </li>
               <li>
                 Az események változásainak naplóját és a saját hibanaplónkat 30 napig, a kiküldött levelek számáról vezetett
-                naplót 90 napig őrizzük.
+                naplót és az elküldött telefonos értesítések naplóját 90 napig őrizzük.
+              </li>
+              <li>
+                A telefon értesítési azonosítóját addig őrizzük, amíg az alkalmazásban be vagy lépve: kijelentkezéskor, a fiók
+                törlésekor vagy ha a Firebase érvénytelennek jelzi, törlődik; ha az értesítést kikapcsolod, nem küldünk rá. Az Apple-tól kapott frissítési azonosítót a fiók
+                törléséig őrizzük; a fiók törlésekor előbb visszavonjuk az Apple-nél a hozzáférést, majd töröljük.
               </li>
               <li>
                 A visszajelzéseidet, a rájuk írt válaszvázlatot és az elküldött választ a fiók törléséig őrizzük, hogy egy
@@ -218,6 +242,12 @@ export default function PrivacyNoticePage() {
                 Vercel Inc. (440 N Barranca Ave #4133, Covina, CA 91723, USA; vercel.com): a weboldal tárhelye és
                 üzemeltetése, valamint az összesített látogatottsági statisztika.
               </li>
+              <li>
+                Google LLC / Google Ireland Limited (Firebase Cloud Messaging, firebase.google.com): a telefonos értesítések
+                kézbesítése. Ehhez megkapja a telefon értesítési azonosítóját és az értesítés szövegét. Az iPhone-ra szánt
+                értesítések az Apple értesítési szolgáltatásán (APNs) keresztül érkeznek. A Firebase mérőszolgáltatását
+                (Analytics) nem használjuk.
+              </li>
               <li>Resend Inc. (resend.com): rendszerlevelek küldése (például regisztráció, jelentkezés, csapatmeghívó, a csapatod eseményei).</li>
               <li>Forward Email LLC (forwardemail.net): a hello@matrozkereso.com címre küldött levelek (például egy rendszerlevélre adott válasz) továbbítása a postafiókunkba.</li>
               <li>
@@ -235,9 +265,11 @@ export default function PrivacyNoticePage() {
               </li>
             </ul>
             <p>
-              A Google- vagy Facebook-belépést a Google Ireland Limited, illetve a Meta Platforms Ireland Limited végzi, a saját
-              adatkezelési tájékoztatója szerint; ők nem a megbízásunkból kezelik az adataidat. A Matrózkereső hozzáférését a
-              Google- vagy Facebook-fiókod beállításaiban bármikor visszavonhatod.
+              A Google-, Apple- vagy Facebook-belépést a Google Ireland Limited, az Apple Distribution International Ltd., illetve
+              a Meta Platforms Ireland Limited végzi, a saját adatkezelési tájékoztatója szerint; ők nem a megbízásunkból
+              kezelik az adataidat. A Matrózkereső hozzáférését a Google-, Apple- vagy Facebook-fiókod beállításaiban
+              bármikor visszavonhatod (az Apple-nél: Beállítások › Apple-fiók › Bejelentkezés és biztonság › Bejelentkezés
+              Apple-fiókkal).
             </p>
             <p>
               Ezek a szolgáltatók az Európai Unión kívül, az Egyesült Államokban is kezelhetnek adatot. Ilyenkor az
@@ -275,8 +307,9 @@ export default function PrivacyNoticePage() {
               <li>Helyesbítés: az adataidat a Profilom oldalon magad is javíthatod.</li>
               <li id="adatok-torlese" className="scroll-mt-24">
                 Törlés: a fiókodat a Profilom oldal alján, a Fiók törlése gombbal magad is törölheted; ezzel a profilod, a
-                hajód, az eseményeid, a jelentkezéseid és a képeid is törlődnek. Ha Google- vagy Facebook-fiókkal
-                regisztráltál, a hozzáférést a fiókod beállításaiban is visszavonhatod. Ha nem tudsz belépni, írj a
+                hajód, az eseményeid, a jelentkezéseid és a képeid is törlődnek. Ha Google-, Apple- vagy
+                Facebook-fiókkal regisztráltál, a hozzáférést a fiókod beállításaiban is visszavonhatod; az Apple-hozzáférést
+                a fiók törlésekor mi is visszavonjuk. Ha nem tudsz belépni, írj a
                 matrozkereso@gmail.com címre, és töröljük helyetted.
               </li>
               <li>Korlátozás és tiltakozás: kérheted az adatkezelés korlátozását, és tiltakozhatsz a jogos érdeken alapuló adatkezelés ellen.</li>
