@@ -70,6 +70,10 @@ jobs:
           printf '%s\n' "$ASC_KEY_P8" > "$RUNNER_TEMP/AuthKey.p8"
           chmod 600 "$RUNNER_TEMP/AuthKey.p8"
 
+      # Minden futás új fejlesztői tanúsítványt kér; a korábbiakat visszavonjuk, különben betelik a fiók korlátja (10).
+      - name: A régi fejlesztői tanúsítványok visszavonása
+        run: node mobile/scripts/revoke-ci-dev-certs.mjs "$RUNNER_TEMP/AuthKey.p8"
+
       # A buildszám futásonként nő (futás.próbálkozás), a verziószám a projektben (MARKETING_VERSION).
       - name: Archiválás
         run: |
