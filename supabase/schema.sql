@@ -1264,6 +1264,7 @@ AS $function$
     FROM public.applications AS application
     JOIN public.ads AS listing ON listing.id = application.ad_id
     WHERE application.user_id = p_profile_user_id
+      AND application.status = 'accepted'
       AND listing.user_id = (SELECT auth.uid())
   );
 $function$;

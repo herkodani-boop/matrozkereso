@@ -11,7 +11,7 @@ A projekt egyetlen teendőlistája. Elöl az ütemterv és a döntések, utána 
 - **Éles adatok:** december 11-én a mintaadatok törölve, azóta valódi fiókok is vannak.
 - **Mobilalkalmazás (4.8):** a fiókok megvannak, az 1–4. lépés (alap, belépés, push, csiszolás) kész és élesen kint, kb. három héttel a terv előtt. Az Apple-belépés visszavonása fióktörléskor december 21-én élesen kint (a beküldés feltétele), az éles iOS-változat első buildje is kész. Az 5. lépés (bolti anyag) december 21-én kész: az App Store Connect adatlapja kitöltve (beküldés nélkül), az adatkezelési tájékoztató kiegészítése élesen, az éles próbafiókok megvannak, a DSA-kereskedői státusz „In Review”. Az éles iOS-build (15.1) december 22-én elkészült, és hozzá van rendelve az 1.0-s verzióhoz (beküldés nélkül). Hátra: a Google Play, az Android zárt teszt és az App Store-beküldés (január 15.).
 - **Teljes projektátnézés (december 22.):** a tíz sürgős pont és az új feladatok a 11. fejezetben.
-- **Jelentkezés menete (december 22., a teszten):** az elfogadás visszavonásáról levél és értesítés megy, vele együtt megszűnik a csapatmeghívó; a jelentkezők listáját külön végpont adja. Az éles kiadáshoz előbb a kód, utána egy adatbázis-lépés kell (jóváhagyással). Az ÁSZF 5. pontja január 8-tól módosul: addig a belépettek a kezdőlapjukon csíkot látnak róla, az ÁSZF oldala mindkét szöveget mutatja, és a napján magától vált (`lib/terms-change.ts`).
+- **Jelentkezés menete (december 22., élesen kint, `main` = 2648b27):** a kapitány csak elfogadás után kapja meg a jelentkező elérhetőségét; az elfogadás visszavonásáról levél és értesítés megy, és vele együtt megszűnik a csapatmeghívó. Részletek a 11. fejezetben.
 - **Következő lépések:**
   - **Te, az ünnepek előtt:** iPhone-próba TestFlightról (megosztó, értesítésre koppintás, „Kint van a hirdetésed” lap gombjai, lehúzásos frissítés, első éles push az éles appal); a füstteszt telefonon (6.3, a legrégebben csúszó pont); az Apple levéltovábbítója; az első Facebook-poszt kijelentkezve; a DSA-ellenőrzés eredményének figyelése (App Store Connect › Business).
   - **Claude:** a Google Play adatlapja és űrlapjai, a zárt teszt sávja (a fiókigazolásaid után); december 26. után a `mentes_elesites` törlése (jóváhagyással).
@@ -500,6 +500,13 @@ A teljes jelentés a „Matrózkereső: teljes projektátnézés” dokumentumba
 | 8 | A napi mentés másolata második helyre, visszaállítási próba a teszten | Claude | M | B, Opus |
 | 9 | A `mentes_elesites` törlése december 26. után (6.5) | jóváhagyás | S | B, Opus |
 | 10 | A regisztráció szövegei és az előre kiválasztott szint | Claude | S | A, Sonnet |
+
+**Elkészült az átnézés után:**
+
+- [x] A jelentkező elérhetősége csak elfogadás után megy a kapitánynak (december 22., jóváhagyással): előbb a kód (`main` = 2648b27), utána az éles adatbázison az `applicant-contact-after-accept-migration.sql`. Csak olvasó méréssel ellenőrizve: a két élő elfogadott jelentkezőt a kapitányuk látja; függő jelentkező akkor nem volt élesen, ezt a teszten próbáltuk. (Claude)
+- [x] Szövegek: adatkezelési tájékoztató 4. pont (hatályos 2026.12.22.), kezdőlap „Töltsd ki a profilodat”. Az ÁSZF 5. pontja 2027. január 8-tól módosul: addig a belépettek a kezdőlapjukon csíkot látnak, az ÁSZF oldala mindkét szöveget mutatja, és a napján magától vált (`lib/terms-change.ts`).
+- [ ] Belépve élesen is megnézni az első függő jelentkezőnél: a neve látszik, az elérhetősége nem. (te; 1 perc)
+- [ ] Január 8. után a csík és a régi ÁSZF-szöveg kivétele a kódból. (Claude; Sonnet, S)
 
 **A próbaüzem előtt (február 1.):**
 

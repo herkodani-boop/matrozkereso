@@ -96,6 +96,9 @@ async function run() {
   let row = await applicantRow()
   check("a kapitány a függő jelentkező nevét látja, az elérhetőségét nem", row?.name === crew.name && row.phone === null && row.email === null && !("birthdate" in row), JSON.stringify(row))
 
+  const profileVisible = async () => ((await captain.client.from("users").select("id").eq("id", crew.id)).data ?? []).length === 1
+  check("a függő jelentkező profilsorát az adatbázis sem adja ki", !(await profileVisible()))
+
   let result = await api(outsider, "/api/applications/applicants", { listingId: ad.id })
   check("kívülálló nem látja a jelentkezőket", result.status === 403, describe(result))
   result = await api(captain, "/api/crew/people", { userIds: [crew.id, outsider.id] })
@@ -112,6 +115,7 @@ async function run() {
   check("a kapitány elfogadhat, és levél megy róla", result.status === 200 && result.body.emailSent && (await applicationStatus(application.id)) === "accepted", describe(result))
   row = await applicantRow()
   check("elfogadás után a jelentkező elérhetősége is megjelenik", row?.email === crew.email && Boolean(row.phone) && result.body.applicantContact?.email === crew.email, JSON.stringify(row))
+  check("és a profilsorát az adatbázis is kiadja", await profileVisible())
   result = await api(captain, "/api/applications/share-contact", { applicationId: application.id })
   check("az elérhetőségről nem megy második levél", result.status === 200 && result.body.emailSent === false, describe(result))
 

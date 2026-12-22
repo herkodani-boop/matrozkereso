@@ -150,7 +150,12 @@ with checks (sorrend, migracio, ellenorzes, megvan) as (
     (50, 'owner-delete-boat-migration.sql', 'a kapitány törölheti a hajóját, az admin visszaállíthatja (az új kód enélkül nem működik)',
       (select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname in ('owner_soft_delete_boat', 'admin_restore_boat')) = 2
       and to_regclass('public.boats_one_live_per_user_idx') is not null
-      and not exists (select 1 from pg_constraint where conname = 'boats_user_id_unique'))
+      and not exists (select 1 from pg_constraint where conname = 'boats_user_id_unique')),
+    (51, 'applicant-contact-after-accept-migration.sql', 'a kapitány csak az elfogadott jelentkező profilsorát olvashatja (előbb a kód legyen kint, utána ez)',
+      exists (
+        select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+        where n.nspname = 'public' and p.proname = 'is_applicant_to_owned_ad' and p.prosrc like '%accepted%'
+      ))
 )
 select sorrend, migracio, megvan, ellenorzes
 from checks
