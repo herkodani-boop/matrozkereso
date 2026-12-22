@@ -41,6 +41,18 @@ set JAVA_HOME=%LOCALAPPDATA%\MatrozDev\jdk-21.0.13.1+2
 gradlew assembleTesztDebug   # app/build/outputs/apk/teszt/debug/app-teszt-debug.apk
 ```
 
+### Csomag a Google Playre
+
+Saját PowerShell-ablakban, a projekt mappájában:
+
+```
+powershell -ExecutionPolicy Bypass -File mobile\scripts\android-release.ps1
+```
+
+A [szkript](scripts/android-release.ps1) az első futáskor létrehozza a feltöltési kulcsot (`%USERPROFILE%\matrozkereso-kulcsok\upload.jks`, a repón kívül), bekéri a jelszavát, szinkronizál, és elkészíti az aláírt csomagot (`Downloads\bolti-anyag\android\matrozkereso-eles.aab`), mellé a kulcs ujjlenyomatait. A jelszó nem kerül fájlba. Új bolti változat előtt a `versionCode`-ot növelni kell a [build.gradle](android/app/build.gradle)-ben. A Play Áruházból telepített appot a Google saját kulcsa írja alá (Play App Signing), ezért az App Linkshez és a Google-belépéshez annak az ujjlenyomata kell.
+
+A kicsinyített (R8) éles változat emulátoron a `gradlew assembleElesRelease -PprobaAlairas` paranccsal próbálható (a fejlesztői kulccsal aláírva).
+
 ## iPhone
 
 Mac nincs: az iOS-építés a GitHub Actions macOS-gépén fut ([.github/workflows/ios.yml](../.github/workflows/ios.yml)), és onnan megy a TestFlightra. A `npx cap sync ios` Windowson nem fut le (szimbolikus linket hozna létre), ez a macOS-gépen történik.

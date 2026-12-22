@@ -39,10 +39,29 @@ android {
             versionNameSuffix "-teszt"
         }
     }
+    // A Play-feltöltés aláírása. A feltöltési kulcs a repón kívül van; a helyét és a jelszavát a
+    // mobile/scripts/android-release.ps1 adja át környezeti változóban. A -PprobaAlairas a fejlesztői (debug)
+    // kulccsal írja alá, hogy a kicsinyített éles változat emulátoron kipróbálható legyen.
+    def uploadStore = System.getenv("MATROZ_UPLOAD_STORE")
+    signingConfigs {
+        if (uploadStore) {
+            upload {
+                storeFile file(uploadStore)
+                storePassword System.getenv("MATROZ_UPLOAD_PASSWORD")
+                keyAlias "upload"
+                keyPassword System.getenv("MATROZ_UPLOAD_PASSWORD")
+            }
+        }
+    }
     buildTypes {
         release {
             minifyEnabled true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            if (uploadStore) {
+                signingConfig signingConfigs.upload
+            } else if (project.hasProperty("probaAlairas")) {
+                signingConfig signingConfigs.debug
+            }
         }
     }
 }
