@@ -114,7 +114,7 @@ Minden pont kész és kint van (december 10.), kivéve az utólag felvett hajót
 - [x] **Napi mentés** a Supabase zárt „mentesek” tárolójába, 14 napig. Visszaállítás: `node scripts/restore-backup.mjs`. Véletlen törlés ellen véd, a teljes projekt elvesztése ellen nem.
 - [x] **Visszajelzés** a felhasználói menüben, az élesen is, bejelentkezett felhasználóknak.
 - [x] **Levél a kapitánynak a lemondásokról.** 3 napon belüli eseménynél azonnal, a többi az esti levélben. Akkor is megy, ha valaki a lemondása után mégis jön.
-- [x] **Hajó törlése fióktörlés nélkül** (december 22., **élesen kint**: a migráció az éles DB-n, utána `main` = ad5c6e7).
+- [x] **Hajó törlése fióktörlés nélkül** (december 22., **élesen kint**: a migráció az éles DB-n, utána `main` = ad5c6e7, a gomb áthelyezése 1617e58).
   - **Döntés:** elrejtés (`is_deleted`), nem végleges törlés; megerősítés a hajó nevének begépelésével.
   - **Felület:** a hajó szerkesztő ablakának alján „Hajó törlése” (a Hajóm főoldaláról került ide, december 22.). Az ablak felsorolja a csapatot, a közelgő eseményeket, az aktív hirdetéseket és a jelentkezéseket ([delete-boat-dialog.tsx](components/skipper-dashboard/delete-boat-dialog.tsx)).
   - **Szerver:** [app/api/boats/delete/route.ts](app/api/boats/delete/route.ts) és [owner-delete-boat-migration.sql](supabase/migrations/owner-delete-boat-migration.sql). A csapat a meglévő elmaradás-értesítést kapja (csengő, levél, push), a jelentkezők levelet; a linkek, meghívók és kérések megszűnnek; a fiók matróz lesz, a szint marad.
