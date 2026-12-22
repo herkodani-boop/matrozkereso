@@ -7,6 +7,7 @@ import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 import { useTouchScrollGuard } from "@/components/use-touch-scroll-guard"
 import { useSwipeToClose } from "@/components/use-swipe-to-close"
+import { useKeyboardLift } from "@/components/use-keyboard-lift"
 import { XIcon } from "lucide-react"
 
 function Dialog({ ...props }: DialogPrimitive.Root.Props) {
@@ -44,6 +45,7 @@ function DialogOverlay({
 // sheet: telefonon alulról nyíló lap, nagyobb képernyőn ugyanaz a középső ablak. A lap telefonon lefelé húzva is
 // bezárul; swipeToClose={false}, ha a tartalma (például egy félkész űrlap) nem veszhet el egy véletlen húzással.
 // dimParent: másik ablakból nyílik, és az alatta lévő ablakot is elhalványítja (a Base UI magától nem teszi).
+// liftAboveKeyboard: rövid ablak beviteli mezővel; telefonon a billentyűzet nyitásakor az ablak feljebb csúszik (csak translate).
 function DialogContent({
   className,
   children,
@@ -51,12 +53,14 @@ function DialogContent({
   sheet = false,
   swipeToClose = true,
   dimParent = false,
+  liftAboveKeyboard = false,
   ...props
 }: DialogPrimitive.Popup.Props & {
   showCloseButton?: boolean
   sheet?: boolean
   swipeToClose?: boolean
   dimParent?: boolean
+  liftAboveKeyboard?: boolean
 }) {
   const canSwipe = sheet && swipeToClose
   // A húzás a rejtett bezárás gombon át zár, így a hívó onOpenChange-e ugyanúgy dönt, mint az X-nél.
@@ -67,6 +71,8 @@ function DialogContent({
   // Billentyűzet-illesztést (a tartó átméretezése, alsó margó, kézi görgetés) NEM végzünk: 2026-12-20/21-én iPhone-on
   // mindhárom változata megszüntette a tartó görgethetőségét, amíg a billentyűzet nyitva volt; lásd memória: dialog-placement.
   useTouchScrollGuard(viewportEl)
+  // Kivétel: a rövid ablakot magát (nem a tartót) feljebb toljuk, ha a billentyűzet a mezőjét takarná.
+  useKeyboardLift(viewportEl, liftAboveKeyboard)
   return (
     <DialogPortal>
       <DialogOverlay forceRender={dimParent} />

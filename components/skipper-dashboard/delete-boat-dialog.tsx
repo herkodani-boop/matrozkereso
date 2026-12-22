@@ -72,7 +72,7 @@ export function DeleteBoatDialog({ boat, onDeleted, onClose }: { boat: { id: str
 
   return (
     <Dialog open onOpenChange={(open) => { if (!open && !busy) onClose() }}>
-      <DialogContent dimParent className="max-w-sm gap-0 rounded-2xl p-0">
+      <DialogContent dimParent liftAboveKeyboard className="max-w-sm gap-0 rounded-2xl p-0">
         <form noValidate onSubmit={handleSubmit} className="flex min-w-0 flex-col gap-4 p-6">
           <DialogHeader className="gap-2">
             <DialogTitle className="pr-6 text-lg font-bold tracking-tight text-foreground">Hajó törlése</DialogTitle>
