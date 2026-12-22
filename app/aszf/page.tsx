@@ -1,11 +1,21 @@
 import type { ReactNode } from "react"
 import Link from "next/link"
 import { SiteFooter } from "@/components/site-footer"
+import { isTermsChangeInForce } from "@/lib/terms-change"
 
 export const metadata = {
   title: "ÁSZF | Matrózkereső",
   description: "A Matrózkereső platform Általános Szerződési Feltételei.",
 }
+
+// Óránként újrarajzolva, hogy a meghirdetett módosítás a napján magától életbe lépjen (lib/terms-change.ts).
+export const revalidate = 3600
+
+// Az 5. pont második bekezdése 2027. január 8-ig, illetve attól a naptól.
+const APPLICATION_TERMS_OLD =
+  "Jelentkezéskor a kapitány látja a jelentkező profiladatait és elérhetőségét. A jelentkezésről a kapitány dönt, és elfogadáskor megoszthatja a saját elérhetőségét. Az elfogadás az adott alkalomra szól, nem jelent csapattagságot."
+const APPLICATION_TERMS_NEW =
+  "Jelentkezéskor a kapitány a jelentkező nevét, profilképét, életkorát, tapasztalati szintjét és üzenetét látja. A jelentkezésről a kapitány dönt. Ha elfogadja, megkapja a jelentkező telefonszámát és e-mail-címét, és ő is megoszthatja a sajátját. Ha az elfogadást visszavonja, a Platform a jelentkezés alapján már nem mutatja egymás elérhetőségét. Az elfogadás az adott alkalomra szól, nem jelent csapattagságot."
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -17,12 +27,22 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 }
 
 export default function AszfPage() {
+  const changed = isTermsChangeInForce()
   return (
     <div className="flex min-h-screen flex-col bg-background">
       <main className="mx-auto w-full max-w-4xl flex-1 px-4 py-10 sm:px-6 sm:py-14">
         <article className="rounded-2xl border border-border bg-card p-6 shadow-sm sm:p-8">
           <h1 className="text-3xl font-bold tracking-tight text-foreground">Általános Szerződési Feltételek</h1>
-          <p className="mt-2 text-sm text-muted-foreground">Hatályos: 2026.12.15.</p>
+          <p className="mt-2 text-sm text-muted-foreground">{changed ? "Hatályos: 2027.01.08." : "Hatályos: 2026.12.15."}</p>
+
+          {changed ? null : (
+            <section id="valtozas" className="mt-6 scroll-mt-24 space-y-2 rounded-xl border border-border bg-brand-soft p-4 text-sm leading-6 text-foreground sm:p-5">
+              <h2 className="text-base font-semibold">Változás 2027. január 8-tól</h2>
+              <p>Az 5. pont második bekezdésének új szövege:</p>
+              <p className="border-l-2 border-brand-ink pl-4">{APPLICATION_TERMS_NEW}</p>
+              <p>Január 7-ig a lenti szöveg érvényes.</p>
+            </section>
+          )}
 
           <Section title="1. A szolgáltató">
             <div className="space-y-1">
@@ -79,11 +99,7 @@ export default function AszfPage() {
 
           <Section title="5. Hirdetések, jelentkezések és csapatok">
             <p>A hirdetések és az események adatainak valósnak és pontosnak kell lenniük.</p>
-            <p>
-              Jelentkezéskor a kapitány látja a jelentkező profiladatait és elérhetőségét. A jelentkezésről a kapitány dönt,
-              és elfogadáskor megoszthatja a saját elérhetőségét. Az elfogadás az adott alkalomra szól, nem jelent
-              csapattagságot.
-            </p>
+            <p>{changed ? APPLICATION_TERMS_NEW : APPLICATION_TERMS_OLD}</p>
             <p>
               Csapatba a kapitány meghívással, vagy a meghívó linkjén érkezett kérés jóváhagyásával vehet fel tagot. A csapattagok látják egymás nevét, posztját és elérhetőségét,
               valamint az eseményekre adott válaszokat. A csapattag bármikor kiléphet a csapatból, és a kapitány bármikor

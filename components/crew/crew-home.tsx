@@ -206,7 +206,7 @@ function CrewGreeting({ firstName, summary }: { firstName: string | null; summar
 // Új matróznak: két lépés, és hogy hogyan jut fel egy hajóra (jelentkezés ≠ csapattagság).
 function CrewGettingStarted({ profileDone }: { profileDone: boolean }) {
   const steps = [
-    { done: profileDone, title: "Töltsd ki a profilodat", text: "Név, telefonszám, tapasztalat: ezt látja a kapitány, amikor jelentkezel.", href: "/profil", action: "Profilom" },
+    { done: profileDone, title: "Töltsd ki a profilodat", text: "Név, tapasztalat, telefonszám. A számodat a kapitány csak akkor kapja meg, ha elfogad.", href: "/profil", action: "Profilom" },
     { done: false, title: "Jelentkezz egy szabad helyre", text: "Egy rövid üzenet elég. Ha elfogadnak, megkapod a kapitány elérhetőségét.", href: "/bongeszes", action: "Szabad helyek" },
   ]
   const nextIndex = steps.findIndex((step) => !step.done)

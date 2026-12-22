@@ -125,11 +125,13 @@ export default function PrivacyNoticePage() {
               </li>
               <li>
                 A kapitány, akinek a hirdetésére jelentkezel: a nevedet, profilképedet, életkorodat (a születési dátumodból
-                számolva), tapasztalati szintedet, telefonszámodat, e-mail-címedet és a jelentkezési üzenetedet.
+                számolva), tapasztalati szintedet és a jelentkezési üzenetedet. A telefonszámodat és az e-mail-címedet csak
+                akkor kapja meg, ha elfogadja a jelentkezésedet.
               </li>
               <li>
                 Ha a kapitány elfogadja a jelentkezésedet, és megosztja az elérhetőségét: te megkapod a kapitány nevét,
-                e-mail-címét és telefonszámát.
+                e-mail-címét és telefonszámát. Ha az elfogadást visszavonja, a Platform a jelentkezés alapján már nem mutatja
+                egymás elérhetőségét.
               </li>
               <li>
                 Egy csapat tagjai, a kapitánnyal együtt: egymás nevét, profilképét, posztját, telefonszámát és

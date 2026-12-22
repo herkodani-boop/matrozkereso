@@ -7,6 +7,7 @@ import { CaptainHome } from "@/components/captain-home/captain-home"
 import { CrewHome } from "@/components/crew/crew-home"
 import { GuestHome } from "@/components/guest-home"
 import { HomeSkeleton } from "@/components/home-skeleton"
+import { TermsChangeNotice } from "@/components/terms-change-notice"
 import { rememberHomeKind } from "@/lib/home-kind"
 import type { OpenListing } from "@/lib/open-listings"
 
@@ -28,13 +29,22 @@ export function HomeContent({ guest }: { guest?: { listings: OpenListing[] } }) 
   }, [resolved, user, hasBoat])
 
   if (guest && (authStatus === "loading" || !user)) return <GuestHome listings={guest.listings} />
-  if (!resolved) return <HomeSkeleton />
+  // A csík már a váz fölött is ott van, hogy a betöltés végén ne tolja lejjebb a lapot.
+  if (!resolved) {
+    return (
+      <div className="flex flex-1 flex-col">
+        <TermsChangeNotice />
+        <HomeSkeleton />
+      </div>
+    )
+  }
 
   if (!user) return <GuestHome />
 
   return (
     // Oszlopként, hogy a kezdőlap szürke háttere rövid tartalomnál is a láblécig érjen.
     <div className="flex flex-1 flex-col">
+      <TermsChangeNotice />
       {boats.length > 0 ? <CaptainHome /> : <CrewHome />}
     </div>
   )
