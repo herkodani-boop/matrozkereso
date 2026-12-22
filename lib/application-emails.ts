@@ -261,6 +261,47 @@ export function sendApplicationRejectedEmail({
   })
 }
 
+// Aki már biztosnak hitte a helyét, annak tudnia kell, hogy mégsem az.
+export function sendApplicationRevokedEmail({
+  email,
+  applicantName,
+  listingTitle,
+  boatName,
+  invitationCancelled,
+}: {
+  email: string
+  applicantName: string
+  listingTitle: string
+  boatName: string | null
+  // A csapatmeghívója is érvényét vesztette.
+  invitationCancelled: boolean
+}) {
+  const boatPart = boatName ? ` (${boatName})` : ""
+  const next = "Ha a kapitány újra dönt, levelet kapsz. Addig a jelentkezésedet visszavonhatod, és más szabad helyre is jelentkezhetsz."
+  const invitation = invitationCancelled ? ["A csapatmeghívód is érvényét vesztette."] : []
+
+  return sendApplicationEmail({
+    to: email,
+    subject: `Visszavonták az elfogadást: ${listingTitle}`,
+    heading: "A kapitány visszavonta az elfogadást",
+    htmlParagraphs: [
+      `Kedves ${escapeHtml(applicantName)}!`,
+      `A jelentkezésed újra elbírálás alatt van: <strong>${escapeHtml(listingTitle)}</strong>${escapeHtml(boatPart)}. A helyed most nem biztos.`,
+      ...invitation,
+      next,
+    ],
+    textParagraphs: [
+      `Kedves ${applicantName}!`,
+      `A jelentkezésed újra elbírálás alatt van: ${listingTitle}${boatPart}. A helyed most nem biztos.`,
+      ...invitation,
+      next,
+    ],
+    ctaLabel: "Jelentkezéseim megnyitása",
+    ctaPath: "/",
+    logLabel: "Elfogadás-visszavonási értesítő",
+  })
+}
+
 // Az elfogadott jelentkező lemondásáról a kapitánynak azonnal tudnia kell, mert felszabadult egy hely.
 export function sendApplicationWithdrawnEmail({
   email,

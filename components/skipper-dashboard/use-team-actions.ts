@@ -180,8 +180,8 @@ export function useTeamActions(data: DashboardData, feedback: ActionFeedback, se
   }
 
   // A meghívottnál a user_id csak az elfogadáskor kerül a sorba, ezért e-mail-cím szerint is keresünk.
-  function findTeamMember(userId: string, email: string) {
-    const normalized = email.trim().toLowerCase()
+  function findTeamMember(userId: string, email: string | null) {
+    const normalized = email?.trim().toLowerCase() ?? ""
     return teamMembers.find(
       (member) => (userId && member.userId === userId) || (normalized && member.email.toLowerCase() === normalized),
     )
@@ -216,7 +216,7 @@ export function useTeamActions(data: DashboardData, feedback: ActionFeedback, se
       showInvitedMember({
         userId: applicant.userId,
         name: applicant.name,
-        email: payload.email ?? applicant.email,
+        email: payload.email ?? applicant.email ?? "",
         avatar: applicant.avatar || "/placeholder.svg",
       })
       setActionNotice(`Meghívót küldtünk: ${applicant.name}. Akkor lesz csapattag, ha elfogadja.`)

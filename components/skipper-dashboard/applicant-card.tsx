@@ -183,20 +183,20 @@ export function ApplicantCard({
       <div className="overflow-hidden rounded-lg bg-card/70">
         <div className="p-3">
           <div className="flex flex-wrap items-center gap-2">
-            <a
+            {applicant.phone ? <a
               href={`tel:${applicant.phone.replace(/\s/g, "")}`}
               className="inline-flex min-w-0 items-center gap-2 text-sm text-foreground underline-offset-2 transition-colors hover:text-emerald-800 hover:underline dark:hover:text-success-ink"
             >
               <Phone className="h-4 w-4 shrink-0 text-emerald-700 dark:text-success-ink" aria-hidden="true" />
               <span className="truncate">{applicant.phone}</span>
-            </a>
-            <a
+            </a> : null}
+            {applicant.email ? <a
               href={`mailto:${applicant.email}`}
               className="inline-flex min-w-0 items-center gap-2 text-sm text-foreground underline-offset-2 transition-colors hover:text-emerald-800 hover:underline dark:hover:text-success-ink"
             >
               <Mail className="h-4 w-4 shrink-0 text-emerald-700 dark:text-success-ink" aria-hidden="true" />
               <span className="truncate">{applicant.email}</span>
-            </a>
+            </a> : null}
           </div>
           <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-border/70 pt-3">
             {applicant.contactShared ? (

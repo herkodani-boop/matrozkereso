@@ -311,7 +311,7 @@ export function ApplicationItem({
         <p className="mt-0.5 text-sm text-muted-foreground">{applicationMeta(application)}</p>
         {application.status === "pending" ? (
           <p className="mt-1.5 text-sm text-muted-foreground">
-            Elküldve {formatDay(application.createdAt.slice(0, 10))}. Ha a kapitány dönt, e-mailt kapsz.
+            Elküldve: {formatDay(application.createdAt.slice(0, 10))} Ha a kapitány dönt, e-mailt kapsz.
           </p>
         ) : null}
         {application.status === "accepted" ? <AcceptedApplicationDetails application={application} /> : null}

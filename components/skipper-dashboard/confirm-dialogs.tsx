@@ -153,9 +153,8 @@ export function ConfirmDialogs({
               <DialogDescription className="text-pretty leading-relaxed">
                 {(() => {
                   const applicant = selected.applicants.find((item) => item.id === confirmRevokeApplicantId)
-                  return applicant
-                    ? `Visszavonod ${applicant.name} elfogadását? A jelentkezés újra elbírálás alá kerül, a megosztott elérhetőségeid eltűnnek nála, és ha az eseményhez is hozzáadtad, onnan is lekerül.`
-                    : "A jelentkezés újra elbírálás alá kerül, a megosztott elérhetőségeid eltűnnek, és az eseményről is lekerül."
+                  const consequences = "A jelentkezés újra elbírálás alá kerül, és erről levelet kap. Egymás elérhetőségét már nem látjátok. Ha felvetted az eseményre vagy meghívtad a csapatodba, az is érvényét veszti."
+                  return applicant ? `Visszavonod ${applicant.name} elfogadását? ${consequences}` : consequences
                 })()}
               </DialogDescription>
             </DialogHeader>

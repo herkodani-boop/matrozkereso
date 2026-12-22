@@ -135,6 +135,31 @@ export async function inviteToTeam({
   return { ok: true, invitationId: String(invitation.id), inviteLink }
 }
 
+// A még el nem fogadott meghívó visszavonása. Aki közben már csatlakozott, tag marad. Igaz, ha volt mit visszavonni.
+export async function cancelTeamInvitation(adminClient: SupabaseClient, boatId: string, email: string): Promise<boolean> {
+  const inviteeEmail = email.trim().toLowerCase()
+  const { data, error } = await adminClient
+    .from("boat_team_invitations")
+    .update({ status: "cancelled" })
+    .eq("boat_id", boatId)
+    .eq("invitee_email", inviteeEmail)
+    .eq("status", "pending")
+    .select("id")
+  if (error) {
+    console.error("Csapatmeghívó visszavonási hiba:", error)
+    return false
+  }
+  if ((data ?? []).length === 0) return false
+  const { error: memberError } = await adminClient
+    .from("boat_team_members")
+    .update({ status: "removed" })
+    .eq("boat_id", boatId)
+    .eq("email", inviteeEmail)
+    .eq("status", "invited")
+  if (memberError) console.error("A meghívott sorának lezárási hibája:", memberError)
+  return true
+}
+
 // A hajókép a tárolóban WebP, amit sok levelező nem jelenít meg, ezért küldés előtt JPEG-re alakítjuk.
 async function createEmailBoatImage(imageUrl: string | null, supabaseUrl: string) {
   if (!imageUrl) return null

@@ -153,6 +153,18 @@ async function loadCrewItems(userId: string, crewHref: string): Promise<Notifica
   })
 }
 
+// Akinek a profilját a kapitány nem olvashatja (például a még el nem fogadott jelentkező), annak a nevét a szerver adja.
+async function loadNames(userIds: string[]): Promise<RawNotificationData["profiles"]> {
+  try {
+    const response = await authorizedFetch("/api/crew/people", { method: "POST", body: JSON.stringify({ userIds }) })
+    const result = (await response.json()) as { people?: { id: string; name: string }[] }
+    return (result.people ?? []).map((person) => ({ id: person.id, full_name: person.name }))
+  } catch (error) {
+    console.error("Nevek betöltési hibája az értesítésekhez:", error)
+    return []
+  }
+}
+
 async function loadCaptainItems(userId: string, boatId: string): Promise<NotificationItem[]> {
   const since = new Date(Date.now() - NOTIFICATION_WINDOW_DAYS * 86_400_000).toISOString()
 
@@ -198,6 +210,9 @@ async function loadCaptainItems(userId: string, boatId: string): Promise<Notific
     ? await supabase.from("users").select("id, full_name").in("id", userIds)
     : { data: [] as RawNotificationData["profiles"], error: null }
   if (profilesResult.error) throw profilesResult.error
+  const profiles = (profilesResult.data ?? []) as RawNotificationData["profiles"]
+  const known = new Set(profiles.map((row) => String(row.id)))
+  const missing = userIds.filter((id) => !known.has(id))
 
   // Az olvasottságot az összefésülés állítja be (felülírja az itteni unread mezőt).
   return buildNotifications({
@@ -209,7 +224,7 @@ async function loadCaptainItems(userId: string, boatId: string): Promise<Notific
     joined,
     joinRequests: joinRequests.requests,
     approvedUserIds: joinRequests.approvedUserIds,
-    profiles: (profilesResult.data ?? []) as RawNotificationData["profiles"],
+    profiles: missing.length > 0 ? [...profiles, ...(await loadNames(missing))] : profiles,
     seenAt: null,
   })
 }

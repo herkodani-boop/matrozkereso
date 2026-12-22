@@ -21,19 +21,18 @@ export function newApplicationPush(captainId: string, application: { id: string;
   }
 }
 
-export function applicationDecisionPush(applicantId: string, decision: "accepted" | "rejected", application: { id: string; listingTitle: string; boatName: string | null }): PushItem {
+type ApplicationDecision = "accepted" | "rejected" | "revoked"
+
+// decidedAt: a döntés ideje. A kulcs része, mert a kapitány meggondolhatja magát: a visszavonás utáni újabb elfogadásról
+// is szólni kell.
+export function applicationDecisionPush(applicantId: string, decision: ApplicationDecision, application: { id: string; listingTitle: string; boatName: string | null; decidedAt: string }): PushItem {
   const what = `${application.listingTitle}${application.boatName ? ` (${application.boatName})` : ""}`
-  return decision === "accepted"
-    ? {
-        userId: applicantId,
-        key: `application-accepted:${application.id}`,
-        message: { title: "Elfogadták a jelentkezésed", body: `${what}. A kapitány hamarosan keres, vagy már meg is osztotta az elérhetőségét.`, url: "/" },
-      }
-    : {
-        userId: applicantId,
-        key: `application-rejected:${application.id}`,
-        message: { title: "Most nem jött össze", body: `${what}: a kapitány ezúttal nem tudott helyet adni. Nézz körül a többi szabad hely között.`, url: "/bongeszes" },
-      }
+  const messages: Record<ApplicationDecision, PushItem["message"]> = {
+    accepted: { title: "Elfogadták a jelentkezésed", body: `${what}. A kapitány hamarosan keres, vagy már meg is osztotta az elérhetőségét.`, url: "/" },
+    rejected: { title: "Most nem jött össze", body: `${what}: a kapitány ezúttal nem tudott helyet adni. Nézz körül a többi szabad hely között.`, url: "/bongeszes" },
+    revoked: { title: "Visszavonták az elfogadást", body: `${what}. A jelentkezésed újra elbírálás alatt van.`, url: "/" },
+  }
+  return { userId: applicantId, key: `application-${decision}:${application.id}:${new Date(application.decidedAt).getTime()}`, message: messages[decision] }
 }
 
 export function teamInvitationPush(userId: string, invitation: { id: string; captainName: string; boatName: string; path: string }): PushItem {

@@ -23,6 +23,14 @@ export function createPublicClient(): SupabaseClient | null {
   return supabaseUrl && supabaseAnonKey ? createClient(supabaseUrl, supabaseAnonKey, { auth: { persistSession: false, autoRefreshToken: false } }) : null
 }
 
+// A hívó nevében: az adatbázis szabályai és az auth.uid() az ő fiókjára érvényesek. A requireUser után hívandó.
+export function createCallerClient(request: NextRequest): SupabaseClient {
+  return createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, {
+    auth: { persistSession: false, autoRefreshToken: false },
+    global: { headers: { Authorization: request.headers.get("authorization") ?? "" } },
+  })
+}
+
 // A hívót a Bearer token azonosítja. Az adminClient megkerüli az adatbázis jogosultsági szabályait,
 // ezért a jogosultságot minden végpontnak magának kell ellenőriznie.
 export async function requireUser(

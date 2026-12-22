@@ -5,7 +5,7 @@
 // döntés a jelentkezésről, meghívó) értesítései ugyanabban a csengőben jelennek meg.
 export type NotificationKind =
   | "confirmed" | "declined" | "applied" | "joined"
-  | "event-new" | "event-changed" | "event-cancelled" | "application-accepted" | "application-rejected"
+  | "event-new" | "event-changed" | "event-cancelled" | "application-accepted" | "application-rejected" | "application-reopened"
   | "invited" | "team-removed" | "member-left" | "join-request" | "team-approved" | "join-rejected"
 
 export type CaptainNotification = {
@@ -127,6 +127,13 @@ export function hungarianArticle(word: string) {
 const EDIT_GRACE_MS = 5 * 60_000
 const shortDate = new Intl.DateTimeFormat("hu-HU", { month: "long", day: "numeric" })
 
+// Függő jelentkezésnek csak akkor van decided_at értéke, ha a kapitány egy korábbi döntését vonta vissza.
+const decisionWords: Record<string, Pick<CaptainNotification, "kind" | "actor" | "headline"> | undefined> = {
+  accepted: { kind: "application-accepted", actor: "Elfogadták", headline: "a jelentkezésedet" },
+  rejected: { kind: "application-rejected", actor: "Most nem jött össze", headline: "a jelentkezésed" },
+  pending: { kind: "application-reopened", actor: "A kapitány újra elbírálja", headline: "a jelentkezésedet" },
+}
+
 export function buildCrewNotifications(raw: RawCrewNotificationData): Omit<CaptainNotification, "unread">[] {
   const since = new Date(raw.since).getTime()
   const items: Omit<CaptainNotification, "unread">[] = []
@@ -150,14 +157,12 @@ export function buildCrewNotifications(raw: RawCrewNotificationData): Omit<Capta
 
   for (const decision of raw.decisions) {
     if (!decision.decided_at || new Date(decision.decided_at).getTime() < since) continue
-    const accepted = decision.status === "accepted"
-    if (!accepted && decision.status !== "rejected") continue
+    const words = decisionWords[decision.status]
+    if (!words) continue
     const subject = [decision.ad_title?.trim() || "Hirdetés", decision.boat_name?.trim()].filter(Boolean).join(" · ")
     items.push({
       id: `decision-${subject}-${decision.decided_at}`,
-      kind: accepted ? "application-accepted" : "application-rejected",
-      actor: accepted ? "Elfogadták" : "Most nem jött össze",
-      headline: accepted ? "a jelentkezésedet" : "a jelentkezésed",
+      ...words,
       subject,
       at: decision.decided_at,
       href: raw.crewHref,

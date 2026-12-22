@@ -5,7 +5,8 @@ const MAX_IDS = 100
 
 // Nevek és profilképek a legénység-nézethez. A users tábla RLS-e csak a saját és a kapitány által
 // látható profilokat engedi, ezért a matróz itt kapja meg a vele egy csapatban lévők (kapitány,
-// csapattagok, a csapat eseményeinek résztvevői) nevét. Mást nem adunk ki, csak nevet és képet.
+// csapattagok, a csapat eseményeinek résztvevői) nevét, a kapitány pedig a hirdetéseire jelentkezőkét is.
+// Mást nem adunk ki, csak nevet és képet.
 export async function POST(request: NextRequest) {
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
   const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
@@ -67,11 +68,15 @@ export async function POST(request: NextRequest) {
   }
 
   const eventIds = (eventsResult.data ?? []).map((row) => String(row.id))
-  const attendeesResult = eventIds.length > 0
-    ? await adminClient.from("boat_event_attendees").select("user_id").in("event_id", eventIds).in("user_id", requested)
-    : { data: [] as { user_id: string }[], error: null }
-  if (attendeesResult.error) {
-    console.error("Csapat-nevek: résztvevők lekérdezési hiba:", attendeesResult.error)
+  const [attendeesResult, applicantsResult] = await Promise.all([
+    eventIds.length > 0
+      ? adminClient.from("boat_event_attendees").select("user_id").in("event_id", eventIds).in("user_id", requested)
+      : Promise.resolve({ data: [] as { user_id: string }[], error: null }),
+    adminClient.from("applications").select("user_id, ad:ads!inner(user_id)").eq("ad.user_id", user.id).in("user_id", requested),
+  ])
+  const thirdError = attendeesResult.error ?? applicantsResult.error
+  if (thirdError) {
+    console.error("Csapat-nevek: résztvevők és jelentkezők lekérdezési hiba:", thirdError)
     return NextResponse.json({ error: "A neveket nem sikerült betölteni." }, { status: 500 })
   }
 
@@ -79,6 +84,7 @@ export async function POST(request: NextRequest) {
     ...(captainsResult.data ?? []).map((row) => String(row.user_id)),
     ...(membersResult.data ?? []).map((row) => String(row.user_id)),
     ...(attendeesResult.data ?? []).map((row) => String(row.user_id)),
+    ...(applicantsResult.data ?? []).map((row) => String(row.user_id)),
   ])
   const allowed = requested.filter((id) => related.has(id))
   if (allowed.length === 0) return NextResponse.json({ people: [] })

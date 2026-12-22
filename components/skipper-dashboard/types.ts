@@ -9,8 +9,9 @@ export type Applicant = {
   name: string
   age?: number
   level: "Kezdő" | "Haladó" | "Profi / Versenyző"
-  phone: string
-  email: string
+  // Csak elfogadott jelentkezésnél; addig a szerver sem adja ki.
+  phone: string | null
+  email: string | null
   avatar: string
   applicationMessage: string | null
   contactShared: boolean

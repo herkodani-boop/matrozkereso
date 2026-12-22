@@ -1,7 +1,9 @@
 import type { MutableRefObject } from "react"
 import { supabase } from "@/lib/supabase"
-import type { ApplicantStatus, Listing, UserRow, Setter, DashboardTab } from "@/components/skipper-dashboard/types"
-import { calculateAge, experienceLevelLabel, resolveAvatarUrl } from "@/components/skipper-dashboard/format-utils"
+import type { ApplicantRecord } from "@/lib/applicants"
+import { authorizedFetch } from "@/components/crew/crew-data"
+import type { ApplicantStatus, Listing, Setter, DashboardTab } from "@/components/skipper-dashboard/types"
+import { experienceLevelLabel } from "@/components/skipper-dashboard/format-utils"
 import { toListing } from "@/components/skipper-dashboard/listings"
 
 export async function loadListings(
@@ -126,13 +128,13 @@ export async function loadApplicants(
 ) {
   setApplicantsLoading(true)
   setApplicantsLoadError(null)
-  const { data, error } = await supabase
-    .from("applications")
-    .select("id, user_id, status, message, captain_contact_shared_at")
-    .eq("ad_id", activeListingId)
-    .order("created_at", { ascending: false })
-
-  if (error) {
+  let records: ApplicantRecord[]
+  try {
+    const response = await authorizedFetch("/api/applications/applicants", { method: "POST", body: JSON.stringify({ listingId: activeListingId }) })
+    const result = (await response.json().catch(() => ({}))) as { applicants?: ApplicantRecord[]; error?: string }
+    if (!response.ok || !result.applicants) throw new Error(result.error || `Váratlan válasz: ${response.status}`)
+    records = result.applicants
+  } catch (error) {
     console.error("Jelentkezők lekérdezési hiba:", error)
     if (!isCancelled()) {
       setApplicantsLoadError("A jelentkezőket nem sikerült betölteni. Ellenőrizd a kapcsolatot, majd próbáld újra.")
@@ -145,62 +147,19 @@ export async function loadApplicants(
     return
   }
 
-  const applications = (data ?? []) as Array<{
-    id: string
-    user_id: string
-    status?: ApplicantStatus
-    message?: string | null
-    captain_contact_shared_at?: string | null
-  }>
-  const userIds = Array.from(new Set(applications.map((application) => application.user_id).filter(Boolean)))
-
-  const profilesByUserId = new Map<string, UserRow>()
-
-  if (userIds.length > 0) {
-    const { data: usersById, error: usersByIdError } = await supabase
-      .from("users")
-      .select("*")
-      .in("id", userIds)
-
-    if (usersByIdError) {
-      console.error("Felhasználók lekérdezési hiba:", usersByIdError)
-    } else {
-      ;(usersById ?? []).forEach((userRow: UserRow) => {
-        if (userRow?.id) {
-          profilesByUserId.set(userRow.id, userRow)
-        }
-      })
-    }
-  }
-
-  const nextStatuses: Record<string, ApplicantStatus> = {}
-  const rawApplicants = applications.map((application) => {
-    const userData = profilesByUserId.get(application.user_id)
-    const status: ApplicantStatus =
-      application.status === "accepted" || application.status === "rejected" ? application.status : "pending"
-    nextStatuses[String(application.id)] = status
-
-    const birthdateValue =
-      userData?.birthdate ??
-      userData?.birth_date ??
-      userData?.date_of_birth
-
-    return {
-      id: String(application.id),
-      userId: String(application.user_id),
-      name: userData?.full_name ?? "Ismeretlen jelentkező",
-      age: birthdateValue ? calculateAge(String(birthdateValue)) : undefined,
-      phone: userData?.phone ?? "Nincs megadva",
-      email: userData?.email ?? "Nincs megadva",
-      avatar: resolveAvatarUrl(userData),
-        level: experienceLevelLabel(userData?.level),
-      contactShared: Boolean(application.captain_contact_shared_at),
-      applicationMessage:
-        typeof application.message === "string" && application.message.trim().length > 0
-          ? application.message.trim()
-          : null,
-    }
-  })
+  const nextStatuses: Record<string, ApplicantStatus> = Object.fromEntries(records.map((record) => [record.id, record.status]))
+  const rawApplicants = records.map((record) => ({
+    id: record.id,
+    userId: record.userId,
+    name: record.name ?? "Ismeretlen jelentkező",
+    age: record.age ?? undefined,
+    phone: record.phone,
+    email: record.email,
+    avatar: record.avatarUrl ?? "/placeholder.svg",
+    level: experienceLevelLabel(record.level),
+    contactShared: record.contactShared,
+    applicationMessage: record.message,
+  }))
 
   setListings((prev) =>
     prev.map((listing) => {

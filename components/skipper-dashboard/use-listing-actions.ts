@@ -13,7 +13,7 @@ import type { ActionFeedback } from "@/components/skipper-dashboard/use-action-f
 import type { ListingView } from "@/components/skipper-dashboard/use-listing-view"
 
 export function useListingActions(data: DashboardData, view: ListingView, feedback: ActionFeedback) {
-  const { setListings, setSelectedId, events, setEvents, statuses, setStatuses } = data
+  const { setListings, setSelectedId, events, setEvents, statuses, setStatuses, setTeamMembers } = data
   const { setApplicantFilter, setPinnedApplicantIds, selected, activeApplicantFilter } = view
   const { setActionNotice, setActionError } = feedback
 
@@ -184,6 +184,7 @@ export function useListingActions(data: DashboardData, view: ListingView, feedba
       let mutationSucceeded = false
       let acceptedWithContact = false
       let decisionEmailSent = false
+      let applicantContact: { phone: string | null; email: string | null } | null = null
 
       if (status === "accepted") {
         const { data: { session } } = await supabase.auth.getSession()
@@ -199,28 +200,19 @@ export function useListingActions(data: DashboardData, view: ListingView, feedba
           },
           body: JSON.stringify({ applicationId: id, shareContact: shareContactOnAccept }),
         })
-        const payload = (await response.json()) as { ok?: boolean; error?: string; contactShared?: boolean; emailSent?: boolean }
+        const payload = (await response.json()) as { ok?: boolean; error?: string; contactShared?: boolean; emailSent?: boolean; applicantContact?: { phone: string | null; email: string | null } | null }
         if (!response.ok || !payload.ok) {
           mutationError = payload.error || "A jelentkezést nem sikerült elfogadni."
         } else {
           mutationSucceeded = true
           acceptedWithContact = payload.contactShared === true
           decisionEmailSent = payload.emailSent === true
-        }
-      } else if (isRevokingAcceptedContact) {
-        const result = await supabase.rpc("revoke_application_contact", {
-          p_application_id: id,
-          p_event_id: matchingEvent?.id ?? null,
-        })
-        if (result.error) {
-          mutationError = result.error.message
-        } else {
-          mutationSucceeded = Boolean(result.data)
+          applicantContact = payload.applicantContact ?? null
         }
       } else {
         const response = await authorizedFetch("/api/applications/decide", {
           method: "POST",
-          body: JSON.stringify({ applicationId: id, decision: status === "rejected" ? "reject" : "reopen" }),
+          body: JSON.stringify({ applicationId: id, decision: status === "rejected" ? "reject" : isRevokingAcceptedContact ? "revoke" : "reopen" }),
         })
         const payload = (await response.json().catch(() => ({}))) as { ok?: boolean; error?: string; emailSent?: boolean }
         if (!response.ok || !payload.ok) {
@@ -238,13 +230,13 @@ export function useListingActions(data: DashboardData, view: ListingView, feedba
         return
       }
 
-      if (acceptedWithContact) {
+      if (status === "accepted") {
         setListings((prev) =>
           prev.map((listing) => listing.id === selected.id
             ? {
                 ...listing,
                 applicants: listing.applicants.map((applicant) =>
-                  applicant.id === id ? { ...applicant, contactShared: true } : applicant,
+                  applicant.id === id ? { ...applicant, ...applicantContact, contactShared: acceptedWithContact } : applicant,
                 ),
               }
             : listing,
@@ -253,12 +245,17 @@ export function useListingActions(data: DashboardData, view: ListingView, feedba
       }
 
       if (status === "pending") {
+        // A visszavont elfogadással a csapatmeghívója is megszűnt.
+        const applicantEmail = selected.applicants.find((item) => item.id === id)?.email?.trim().toLowerCase()
+        if (applicantEmail) {
+          setTeamMembers((prev) => prev.filter((member) => member.status !== "invited" || member.email.toLowerCase() !== applicantEmail))
+        }
         setListings((prev) =>
           prev.map((listing) => listing.id === selected.id
             ? {
                 ...listing,
                 applicants: listing.applicants.map((applicant) =>
-                  applicant.id === id ? { ...applicant, contactShared: false } : applicant,
+                  applicant.id === id ? { ...applicant, phone: null, email: null, contactShared: false } : applicant,
                 ),
               }
             : listing,
@@ -286,7 +283,7 @@ export function useListingActions(data: DashboardData, view: ListingView, feedba
         : status === "pending"
           ? isReopeningRejectedApplication
             ? "Az elutasítást visszavontad. A jelentkezés újra elbírálás alatt van."
-            : "Az elfogadást visszavontad. A jelentkezés újra elbírálás alatt van."
+            : `Az elfogadást visszavontad. A jelentkezés újra elbírálás alatt van.${decisionEmailSent ? " E-mailben is értesítettük." : ""}`
           : decisionEmailSent
             ? "Jelentkezés elutasítva, e-mailben értesítettük."
             : "Jelentkezés elutasítva.")

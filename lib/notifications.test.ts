@@ -102,6 +102,17 @@ describe("buildCrewNotifications", () => {
     expect(items[0].href).toBe("/csapataim?hajo=sirocco&esemeny=szereles")
   })
 
+  it("tells when the captain took back a decision, but not about applications still waiting for the first one", () => {
+    const items = buildCrewNotifications({
+      ...base,
+      decisions: [
+        { ad_title: "Kékszalag", boat_name: "Szélvész", status: "pending", decided_at: ago(1) },
+        { ad_title: "Őszi túra", boat_name: "Nemere", status: "pending", decided_at: null },
+      ],
+    })
+    expect(items.map((item) => `${item.actor} ${item.headline}: ${item.subject}`)).toEqual(["A kapitány újra elbírálja a jelentkezésedet: Kékszalag · Szélvész"])
+  })
+
   it("ignores events created long ago and never edited, and decisions outside the window", () => {
     const items = buildCrewNotifications({
       ...base,

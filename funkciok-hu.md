@@ -118,6 +118,7 @@ A kezdőlap három változatban jelenik meg:
   - ez nem csapattagság;
   - „Mégsem tudok menni”: a jelentkező lekerül az eseményről, és a kapitány levelet kap.
 - Elutasítva („Most nem jött össze”): a jelentkező levelet kap róla. A sor elrejthető; ezt csak az adott böngésző jegyzi meg.
+- Ha a kapitány visszavonja az elfogadást, a jelentkezés újra elbírálás alá kerül. A jelentkező levelet és értesítést kap róla, a csengőben „A kapitány újra elbírálja” áll. Vele együtt megszűnik a megosztott elérhetőség, az eseményen a részvétele és a még el nem fogadott csapatmeghívója; aki már csatlakozott, tag marad.
 - Egy hirdetésre egy ember egyszer jelentkezhet.
 
 ## Nyitott hirdetések a főoldalon
@@ -136,7 +137,8 @@ A kezdőlap három változatban jelenik meg:
 - Szerkesztés: posztok, létszám, kezdőbarát jelölés, üzenet. Az eseményhez tartozó hirdetés neve, napja és helyszíne az eseményből jön; az önállóé itt írható át.
 - A hirdetés követi az eseményét (`listing-follows-event-migration.sql`): új névnél, napnál vagy helyszínnél átíródik, törölt eseménynél lezárul.
 - Hirdetésekhez érkező jelentkezők megtekintése.
-- Jelentkezők elfogadása vagy elutasítása; az elutasítás visszavonható.
+- Jelentkezők elfogadása vagy elutasítása; mindkettő visszavonható.
+- Elfogadásig a jelentkező neve, képe, életkora, szintje és üzenete látszik; a telefonszáma és az e-mail-címe az elfogadás után (`/api/applications/applicants`).
 - Elfogadott jelentkező és korábbi tag a csapatba csak meghívóval kerülhet, amelyet neki is el kell fogadnia.
 - Meghívás a csapatba (`team-links-and-mail-migration.sql`):
   - egy link az egész csapatnak (`/csatlakozas/<kód>`): 30 napig él, kikapcsolható, újra cserélhető. Aki megnyitja, belépés vagy regisztráció után kéri a felvételét;

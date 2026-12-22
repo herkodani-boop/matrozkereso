@@ -77,10 +77,19 @@ const event: MailEvent = {
 describe("értesítések szövege", () => {
   it("minden eseményhez saját kulcs és a megfelelő oldal", () => {
     expect(newApplicationPush("c1", { id: "a1", applicantName: "Anna", listingTitle: "Kékszalag" })).toMatchObject({ userId: "c1", key: "application-new:a1", message: { title: "Új jelentkező: Anna" } })
-    expect(applicationDecisionPush("u1", "accepted", { id: "a1", listingTitle: "Kékszalag", boatName: "Szélvész" }).message.url).toBe("/")
-    expect(applicationDecisionPush("u1", "rejected", { id: "a1", listingTitle: "Kékszalag", boatName: null }).key).toBe("application-rejected:a1")
+    expect(applicationDecisionPush("u1", "accepted", { id: "a1", listingTitle: "Kékszalag", boatName: "Szélvész", decidedAt: "2027-06-01T10:00:00Z" }).message.url).toBe("/")
+    expect(applicationDecisionPush("u1", "rejected", { id: "a1", listingTitle: "Kékszalag", boatName: null, decidedAt: "2027-06-01T10:00:00Z" }).key).toMatch(/^application-rejected:a1:/)
     expect(teamInvitationPush("u1", { id: "i1", captainName: "Péter", boatName: "Szélvész", path: "/accept-team-invite?token=t" }).message.url).toBe("/accept-team-invite?token=t")
     expect(reminderPush("u1", event, 2)).toMatchObject({ key: "reminder:e1:2", message: { title: "Jössz? Két nap múlva: Kékszalag", url: "/csapataim?hajo=b1" } })
+  })
+
+  it("a visszavont, majd újra megadott elfogadásról is szól", () => {
+    const application = { id: "a1", listingTitle: "Kékszalag", boatName: "Szélvész" }
+    const first = applicationDecisionPush("u1", "accepted", { ...application, decidedAt: "2027-06-01T10:00:00Z" })
+    const revoked = applicationDecisionPush("u1", "revoked", { ...application, decidedAt: "2027-06-02T10:00:00Z" })
+    const second = applicationDecisionPush("u1", "accepted", { ...application, decidedAt: "2027-06-03T10:00:00Z" })
+    expect(revoked.message).toMatchObject({ title: "Visszavonták az elfogadást", url: "/" })
+    expect(new Set([first.key, revoked.key, second.key]).size).toBe(3)
   })
 
   it("a sürgős változás a levél tárgyát mondja", () => {

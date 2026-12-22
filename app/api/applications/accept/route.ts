@@ -46,7 +46,7 @@ export async function POST(request: NextRequest) {
 
   const { data: application, error: applicationError } = await adminClient
     .from("applications")
-    .select("id, ad_id, status")
+    .select("id, ad_id, user_id, status")
     .eq("id", applicationId)
     .maybeSingle()
 
@@ -111,7 +111,7 @@ export async function POST(request: NextRequest) {
     .update({ status: "accepted", ...contactFields })
     .eq("id", applicationId)
     .eq("status", "pending")
-    .select("id")
+    .select("id, decided_at")
     .maybeSingle()
 
   if (updateError) {
@@ -123,10 +123,15 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "A jelentkezés állapota időközben megváltozott." }, { status: 409 })
   }
 
-  // Az elfogadás már megtörtént; az értesítő hibája nem fordítja vissza.
-  const context = await loadApplicationEmailContext(adminClient, applicationId)
+  // Az elfogadás már megtörtént; az értesítő hibája nem fordítja vissza. A jelentkező elérhetőségét a kapitány most
+  // kapja meg először (lib/applicants.ts).
+  const [context, applicant] = await Promise.all([
+    loadApplicationEmailContext(adminClient, applicationId),
+    adminClient.from("users").select("phone, email").eq("id", application.user_id).maybeSingle(),
+  ])
+  if (applicant.error) console.error("A jelentkező elérhetőségének lekérdezési hibája:", applicant.error)
   if (context) {
-    const push = applicationDecisionPush(context.applicant.id, "accepted", { id: applicationId, listingTitle: context.listingTitle, boatName: context.boatName })
+    const push = applicationDecisionPush(context.applicant.id, "accepted", { id: applicationId, listingTitle: context.listingTitle, boatName: context.boatName, decidedAt: updatedApplication.decided_at ?? new Date().toISOString() })
     after(() => sendPushes(adminClient, [push]))
   }
   const emailSent = context?.applicant.email && (await claimEmailQuota(adminClient, user.id, "application-update"))
@@ -146,5 +151,5 @@ export async function POST(request: NextRequest) {
       })
     : false
 
-  return NextResponse.json({ ok: true, applicationId: updatedApplication.id, contactShared: shareContact, emailSent })
+  return NextResponse.json({ ok: true, applicationId: updatedApplication.id, contactShared: shareContact, emailSent, applicantContact: applicant.data ?? null })
 }
