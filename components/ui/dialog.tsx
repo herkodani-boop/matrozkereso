@@ -43,17 +43,20 @@ function DialogOverlay({
 
 // sheet: telefonon alulról nyíló lap, nagyobb képernyőn ugyanaz a középső ablak. A lap telefonon lefelé húzva is
 // bezárul; swipeToClose={false}, ha a tartalma (például egy félkész űrlap) nem veszhet el egy véletlen húzással.
+// dimParent: másik ablakból nyílik, és az alatta lévő ablakot is elhalványítja (a Base UI magától nem teszi).
 function DialogContent({
   className,
   children,
   showCloseButton = true,
   sheet = false,
   swipeToClose = true,
+  dimParent = false,
   ...props
 }: DialogPrimitive.Popup.Props & {
   showCloseButton?: boolean
   sheet?: boolean
   swipeToClose?: boolean
+  dimParent?: boolean
 }) {
   const canSwipe = sheet && swipeToClose
   // A húzás a rejtett bezárás gombon át zár, így a hívó onOpenChange-e ugyanúgy dönt, mint az X-nél.
@@ -66,7 +69,7 @@ function DialogContent({
   useTouchScrollGuard(viewportEl)
   return (
     <DialogPortal>
-      <DialogOverlay />
+      <DialogOverlay forceRender={dimParent} />
       {/* items-center helyett my-auto: a rövid ablak (megerősítés, kis űrlap) telefonon is függőlegesen középen áll, a
           képernyőnél magasabb ablak pedig a tetejétől görgethető: a szabad hely hiányában az auto margó 0, így a teteje
           nem csúszik ki a görgethető területből. Középen a tartalom növekedése (hibaüzenet) szimmetrikus, nem ugrik. */}

@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react"
 import { supabase } from "@/lib/supabase"
+import { DeleteBoatDialog } from "@/components/skipper-dashboard/delete-boat-dialog"
 import { useAuth } from "@/components/auth-provider"
 import { ImagePlus } from "lucide-react"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
@@ -40,6 +41,7 @@ export function BoatRegistrationModal({
   existingBoat,
   onOpenChange,
   onBoatSaved,
+  onBoatDeleted,
   fromCrew = false,
 }: {
   open: boolean
@@ -47,6 +49,7 @@ export function BoatRegistrationModal({
   existingBoat: Boat | null
   onOpenChange: (open: boolean) => void
   onBoatSaved: (boat: Boat) => void
+  onBoatDeleted: (message: string) => void
   // Matrózként nyitotta (Profilom, kezdőlap: ?hajo=uj): elmondjuk, mi változik a fiókján.
   fromCrew?: boolean
 }) {
@@ -71,6 +74,7 @@ export function BoatRegistrationModal({
   }, [photoPreviewUrl])
   const currentPhotoUrl = photoPreviewUrl ?? existingBoat?.image_url ?? null
   const [isSaving, setIsSaving] = useState(false)
+  const [isDeleteOpen, setIsDeleteOpen] = useState(false)
   const [isOptimizingImage, setIsOptimizingImage] = useState(false)
   const [errors, setErrors] = useState<{
     name?: string
@@ -562,7 +566,28 @@ export function BoatRegistrationModal({
                     : "Hajó mentése"}
             </Button>
             {errors.submit ? <p className="text-sm text-destructive" role="alert">{errors.submit}</p> : null}
+            {mode === "edit" && existingBoat ? (
+              <button
+                type="button"
+                disabled={isSaving}
+                onClick={() => setIsDeleteOpen(true)}
+                className="-mb-3 -mt-2 inline-flex h-11 items-center self-center text-[15px] font-semibold text-destructive underline-offset-4 hover:underline disabled:opacity-60"
+              >
+                Hajó törlése
+              </button>
+            ) : null}
           </form>
+          {/* A szerkesztő ablakon belül, de az űrlapon kívül: a Mégse ide hoz vissza, a beírt módosítások megmaradnak. */}
+          {isDeleteOpen && existingBoat ? (
+            <DeleteBoatDialog
+              boat={existingBoat}
+              onDeleted={(message) => {
+                setIsDeleteOpen(false)
+                onBoatDeleted(message)
+              }}
+              onClose={() => setIsDeleteOpen(false)}
+            />
+          ) : null}
         </div>
         <ImageCropDialog
           file={pendingPhoto}

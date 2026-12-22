@@ -1,7 +1,7 @@
 "use client"
 
 import Image from "next/image"
-import { ShipWheel, MapPin, Users, PencilLine, Trash2 } from "lucide-react"
+import { ShipWheel, MapPin, Users, PencilLine } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import { PRIMARY_BOAT } from "@/components/skipper-dashboard/types"
 import { resolveCrewTypeLabel } from "@/components/skipper-dashboard/format-utils"
@@ -17,7 +17,7 @@ export function BoatSummary({
   modals: Modals
 }) {
   const { boat } = data
-  const { setIsBoatModalOpen, setBoatModalMode, setIsDeleteBoatOpen } = modals
+  const { setIsBoatModalOpen, setBoatModalMode } = modals
 
   return (
     <section className="mb-6" aria-label="Hajó kezelése">
@@ -51,7 +51,7 @@ export function BoatSummary({
             <PencilLine className="h-4 w-4" aria-hidden="true" />
           </button>
         </div>
-        <div className="flex flex-wrap items-center gap-x-6 gap-y-2 px-5 pt-4 pb-2 text-sm text-foreground sm:pb-4">
+        <div className="flex flex-wrap gap-x-6 gap-y-2 px-5 py-4 text-sm text-foreground">
           <span className="flex items-center gap-1.5">
             <ShipWheel className="h-4 w-4 text-brand-ink" aria-hidden="true" />
             {boat?.type ?? PRIMARY_BOAT.type}
@@ -67,14 +67,6 @@ export function BoatSummary({
           <span className="flex items-center gap-1.5 text-muted-foreground">
             Csapat: {resolveCrewTypeLabel(boat?.team_type)}
           </span>
-          <button
-            type="button"
-            onClick={() => setIsDeleteBoatOpen(true)}
-            className="-my-1 inline-flex h-11 items-center gap-1.5 font-semibold text-destructive underline-offset-4 hover:underline max-sm:w-full sm:-my-3 sm:ml-auto"
-          >
-            <Trash2 className="h-4 w-4" aria-hidden="true" />
-            Hajó törlése
-          </button>
         </div>
       </div>
     </section>

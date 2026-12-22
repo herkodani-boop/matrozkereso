@@ -152,7 +152,7 @@ export const GROUPS: { id: string; title: string; questions: Question[] }[] = [
       },
       {
         question: "Hogyan törlöm a hajómat?",
-        answer: "A Hajóm oldalon, a hajó adatai alatt a Hajó törlése gombbal. A fiókod megmarad, és utána új hajót is felvehetsz. A közelgő eseményeid elmaradnak, a hirdetéseid lezárulnak, erről a csapat és a jelentkezők értesítést kapnak. Ha véletlenül törölted, írj nekünk.",
+        answer: "A Hajóm oldalon nyisd meg a hajó szerkesztését (ceruza ikon), és alul nyomd meg a Hajó törlése gombot. A fiókod megmarad, és utána új hajót is felvehetsz. A közelgő eseményeid elmaradnak, a hirdetéseid lezárulnak, erről a csapat és a jelentkezők értesítést kapnak. Ha véletlenül törölted, írj nekünk.",
       },
       {
         question: "Hogyan törlöm a fiókomat?",
