@@ -12,7 +12,7 @@ A projekt egyetlen teendőlistája. Elöl az ütemterv és a döntések, utána 
 - **Mobilalkalmazás (4.8):** a fiókok megvannak, az 1–4. lépés (alap, belépés, push, csiszolás) kész és élesen kint, kb. három héttel a terv előtt. Az Apple-belépés visszavonása fióktörléskor december 21-én élesen kint (a beküldés feltétele), az éles iOS-változat első buildje is kész. Az 5. lépés (bolti anyag) december 21-én kész: az App Store Connect adatlapja kitöltve (beküldés nélkül), az adatkezelési tájékoztató kiegészítése élesen, az éles próbafiókok megvannak, a DSA-kereskedői státusz „In Review”. Hátra: az új éles iOS-build (december 21-én a 14. futás kétszer sem kapott macOS-gépet a GitHubon, a kódunk nem hibás), a hozzárendelése az 1.0-s verzióhoz, a Google Play, az Android zárt teszt és az App Store-beküldés (január 15.).
 - **Következő lépések:**
   - **Te, az ünnepek előtt:** iPhone-próba TestFlightról (megosztó, értesítésre koppintás, „Kint van a hirdetésed” lap gombjai, lehúzásos frissítés, első éles push az éles appal); a füstteszt telefonon (6.3, a legrégebben csúszó pont); az Apple levéltovábbítója; az első Facebook-poszt kijelentkezve; a DSA-ellenőrzés eredményének figyelése (App Store Connect › Business).
-  - **Claude:** az éles iOS-build újrapróbálása és hozzárendelése az 1.0-hoz; a Google Play (aláírt androidos build, adatlap, adatbiztonság, IARC); a hajó törlésének élesítése (4.2, jóváhagyással, a próbaüzem előtt); december 26. után a `mentes_elesites` törlése (jóváhagyással).
+  - **Claude:** az éles iOS-build újrapróbálása és hozzárendelése az 1.0-hoz; a Google Play (aláírt androidos build, adatlap, adatbiztonság, IARC); december 26. után a `mentes_elesites` törlése (jóváhagyással).
   - **Te, január 10-ig:** 12–20 androidos tesztelő és 2–3 kapitány, lehetőleg ugyanazokból a csapatokból.
 - **Teszt oldal:** a test.matrozkereso.com marad a fejlesztés helye, „Tesztüzem” sávval.
 - **Határidő:** a szövetségi naptárban az első verseny 2027. április 17-én van, az első nagyhajós verseny május 1-jén, a Balatoni Évadnyitó május 8-án. A kapitányok a tavasz előtt szervezik a csapatot, ezért a próbaüzemnek februárban indulnia kell.
@@ -114,14 +114,13 @@ Minden pont kész és kint van (december 10.), kivéve az utólag felvett hajót
 - [x] **Napi mentés** a Supabase zárt „mentesek” tárolójába, 14 napig. Visszaállítás: `node scripts/restore-backup.mjs`. Véletlen törlés ellen véd, a teljes projekt elvesztése ellen nem.
 - [x] **Visszajelzés** a felhasználói menüben, az élesen is, bejelentkezett felhasználóknak.
 - [x] **Levél a kapitánynak a lemondásokról.** 3 napon belüli eseménynél azonnal, a többi az esti levélben. Akkor is megy, ha valaki a lemondása után mégis jön.
-- [ ] **Hajó törlése fióktörlés nélkül** (december 22.: elkészült a `test` ágon, a migráció csak a teszt DB-n; az élesítés jóváhagyásra vár).
+- [x] **Hajó törlése fióktörlés nélkül** (december 22., **élesen kint**: a migráció az éles DB-n, utána `main` = ad5c6e7).
   - **Döntés:** elrejtés (`is_deleted`), nem végleges törlés; megerősítés a hajó nevének begépelésével.
   - **Felület:** a Hajóm oldalon a hajó adatai alatt „Hajó törlése”. Az ablak felsorolja a csapatot, a közelgő eseményeket, az aktív hirdetéseket és a jelentkezéseket ([delete-boat-dialog.tsx](components/skipper-dashboard/delete-boat-dialog.tsx)).
   - **Szerver:** [app/api/boats/delete/route.ts](app/api/boats/delete/route.ts) és [owner-delete-boat-migration.sql](supabase/migrations/owner-delete-boat-migration.sql). A csapat a meglévő elmaradás-értesítést kapja (csengő, levél, push), a jelentkezők levelet; a linkek, meghívók és kérések megszűnnek; a fiók matróz lesz, a szint marad.
   - **Visszaállítás:** az admin oldalon a törölt hajónál „Visszaállítás”. A lezárt hirdetések lezárva maradnak; ha a kapitány közben új hajót vett fel, nem lehet. A múltbeli események és a hajókép ezért rejtve megmaradnak, a fióktörlésig; ez bekerült az adatkezelési tájékoztatóba.
   - **Egy élő hajó fiókonként:** a `boats_one_live_per_user_idx` váltja az éles `boats_user_id_unique` szabályt, amely az elrejtett hajót is számolta volna.
   - Ellenőrizve a teszt DB-n ideiglenes kapitánnyal, taggal és jelentkezőkkel: törlés, levelek, visszaállítás, új hajó, fióktörlés; 360/390/430/1440 px, világosan és sötéten (Letöltések › hajo-torles-kepek). Az appban és az admin gombja kézzel még nincs kipróbálva.
-  - Élesítés: **előbb a migráció** az éles DB-n, utána a kód; a tájékoztató hatályának dátuma a kiadás napja.
 - [x] **Apróságok:** mentés után az értesítő sáv telefonon nem takarja a következő ablak gombjait; a nyitóoldal pontosan írja, mi kell a regisztrációhoz.
 
 **A teszten nincs időzített futás** (a Vercel csak az élesen indítja). Az esti levelet ott így lehet kipróbálni: `node scripts/run-daily-job.mjs https://test.matrozkereso.com`. Valódi leveleket küld a tesztcsapatoknak.
