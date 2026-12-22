@@ -146,7 +146,11 @@ with checks (sorrend, migracio, ellenorzes, megvan) as (
     (49, 'apple-signin-tokens-migration.sql', 'apple_signin_tokens tábla (az Apple-belépés visszavonása fióktörléskor, csak a szerver látja)',
       to_regclass('public.apple_signin_tokens') is not null
       and (select relrowsecurity from pg_class where oid = to_regclass('public.apple_signin_tokens'))
-      and not coalesce(has_table_privilege('authenticated', to_regclass('public.apple_signin_tokens'), 'SELECT'), true))
+      and not coalesce(has_table_privilege('authenticated', to_regclass('public.apple_signin_tokens'), 'SELECT'), true)),
+    (50, 'owner-delete-boat-migration.sql', 'a kapitány törölheti a hajóját, az admin visszaállíthatja (az új kód enélkül nem működik)',
+      (select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname in ('owner_soft_delete_boat', 'admin_restore_boat')) = 2
+      and to_regclass('public.boats_one_live_per_user_idx') is not null
+      and not exists (select 1 from pg_constraint where conname = 'boats_user_id_unique'))
 )
 select sorrend, migracio, megvan, ellenorzes
 from checks

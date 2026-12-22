@@ -33,6 +33,8 @@ export type ChangedAd = {
   end_date: string | null
   location: string | null
   is_active: boolean
+  is_deleted: boolean
+  deletion_reason: string | null
   cancelled_at: string | null
   boat: { name: string | null; is_deleted: boolean } | { name: string | null; is_deleted: boolean }[] | null
 }
@@ -53,6 +55,13 @@ function toFacts(known: KnownFacts): ListingFacts {
   return { startDate: known.start_date ?? null, endDate: known.end_date ?? null, location: place(known.location) }
 }
 
+// Törölt hajóról és hirdetésről nem írunk, kivéve, ha a kapitány a hajóját törölte (owner_soft_delete_boat): akkor a
+// hirdetés is törölt, de előtte elmaradtnak jelöltük, és erről a jelentkezőnek tudnia kell.
+function isSilenced(ad: ChangedAd, boatDeleted: boolean) {
+  const boatDeletedByCaptain = boatDeleted && ad.is_deleted && ad.deletion_reason === "owner" && ad.cancelled_at !== null
+  return (boatDeleted || ad.is_deleted) && !boatDeletedByCaptain
+}
+
 // Kinek kell írni. told: akik az esemény változásáról a csapat levelét kapják ("hirdetés:felhasználó"). Nekik, az
 // elmúlt alkalmaknál és a lezárt hirdetés el nem bírált jelentkezőinek nem írunk, csak megjegyezzük az új állapotot.
 export function findListingNews(ads: ChangedAd[], applications: ApplicationRow[], told: Set<string>, todayKey: string): Found {
@@ -62,7 +71,7 @@ export function findListingNews(ads: ChangedAd[], applications: ApplicationRow[]
     const ad = adById.get(application.ad_id)
     const boat = firstRow(ad?.boat)
     const known = application.known_facts
-    if (!ad || !boat || boat.is_deleted || !known || known.cancelled) continue
+    if (!ad || !boat || isSilenced(ad, boat.is_deleted) || !known || known.cancelled) continue
     const next: KnownFacts = ad.cancelled_at ? { cancelled: true } : { start_date: ad.start_date, end_date: ad.end_date, location: ad.location }
     if (sameFacts(known, next)) continue
 
@@ -93,8 +102,8 @@ async function loadNews(adminClient: SupabaseClient, boatId: string | null): Pro
   const ads = await selectAll<ChangedAd>((from, to) => {
     const query = adminClient
       .from("ads")
-      .select("id, user_id, boat_id, event_id, title, commitment, start_date, end_date, location, is_active, cancelled_at, boat:boats(name, is_deleted)")
-      .eq("is_deleted", false)
+      .select("id, user_id, boat_id, event_id, title, commitment, start_date, end_date, location, is_active, is_deleted, deletion_reason, cancelled_at, boat:boats(name, is_deleted)")
+      .or("is_deleted.eq.false,and(deletion_reason.eq.owner,cancelled_at.not.is.null)")
       .gte("facts_changed_at", since)
       .order("id")
       .range(from, to)

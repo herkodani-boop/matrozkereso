@@ -205,6 +205,11 @@ export default function PrivacyNoticePage() {
                 az eseményekre adott válaszaid azonnal törlődnek. A zárt biztonsági mentésekből legfeljebb 14 nap múlva
                 tűnnek el; ezeket csak adatvesztés esetén használjuk.
               </li>
+              <li>
+                Ha a hajódat törlöd, de a fiókodat nem, a hajó adatait, képét, csapatát, eseményeit és hirdetéseit rejtve
+                őrizzük a fiókod törléséig, hogy a tévedésből törölt hajót kérésedre visszaállíthassuk. Ha azt szeretnéd,
+                hogy hamarabb véglegesen töröljük, írj nekünk.
+              </li>
               <li>A lejárt vagy lezárt hirdetéseket a fiók törléséig őrizzük, hogy a kapitány visszanézhesse őket.</li>
               <li>Az értesítéseket a fiók törléséig őrizzük; a Platform az elmúlt két hét értesítéseit mutatja.</li>
               <li>A szabad hely értesítést a leállításáig vagy a fiók törléséig őrizzük.</li>

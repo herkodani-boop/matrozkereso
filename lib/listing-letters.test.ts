@@ -8,7 +8,7 @@ import { readApplicationToken } from "./mail-links"
 
 const ad: ChangedAd = {
   id: "f08f7baf-1c2d-4e5f-8a9b-0c1d2e3f4a5b", user_id: "kapitany", boat_id: "sirocco", event_id: "evadnyito", title: "Balatoni Évadnyitó", commitment: "egy-verseny",
-  start_date: "2027-05-09", end_date: null, location: "Balatonfüred", is_active: true, cancelled_at: null, boat: { name: "Sirocco", is_deleted: false },
+  start_date: "2027-05-09", end_date: null, location: "Balatonfüred", is_active: true, is_deleted: false, deletion_reason: null, cancelled_at: null, boat: { name: "Sirocco", is_deleted: false },
 }
 const application: ApplicationRow = { id: "0b6f8f2e-3c1d-4a5b-9e7f-1a2b3c4d5e6f", ad_id: ad.id, user_id: "vera", status: "pending", known_facts: { start_date: "2027-05-08", end_date: null, location: "Balatonfüred" } }
 const TODAY = "2027-04-20"
@@ -50,6 +50,15 @@ describe("findListingNews", () => {
     expect(find({ ad: cancelled }).letters[0].change.now).toBeNull()
     expect(find({ ad: cancelled }).letters[0].next).toEqual({ cancelled: true })
     expect(find({ ad: cancelled, application: { known_facts: { cancelled: true } } })).toEqual({ letters: [], silent: [] })
+  })
+
+  it("tells the applicants when the captain deleted the boat", () => {
+    const gone = { cancelled_at: "2027-04-19T08:00:00Z", is_active: false, is_deleted: true, deletion_reason: "owner", boat: { name: "Sirocco", is_deleted: true } }
+    expect(find({ ad: gone }).letters[0].change.now).toBeNull()
+    expect(find({ ad: { ...gone, deletion_reason: "admin" } }).letters).toEqual([])
+    expect(find({ ad: { ...gone, cancelled_at: null } }).letters).toEqual([])
+    // Csak a hirdetést törölte, a hajó megvan: erről eddig sem írtunk.
+    expect(find({ ad: { ...gone, boat: { name: "Sirocco", is_deleted: false } } }).letters).toEqual([])
   })
 
   it("skips deleted boats and unknown listings", () => {

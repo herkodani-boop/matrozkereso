@@ -11,6 +11,7 @@ import { ShareListingDialog } from "@/components/listing/share"
 import { ListingEditDialog } from "@/components/skipper-dashboard/listing-edit-dialog"
 import { applicantsToldText, toListing } from "@/components/skipper-dashboard/listings"
 import { BoatRegistrationModal } from "@/components/skipper-dashboard/boat-registration-modal"
+import { DeleteBoatDialog } from "@/components/skipper-dashboard/delete-boat-dialog"
 import { InviteDialog, nameFromEmail } from "@/components/skipper-dashboard/invite-dialog"
 import { useDashboardData } from "@/components/skipper-dashboard/use-dashboard-data"
 import { useActionFeedback } from "@/components/skipper-dashboard/use-action-feedback"
@@ -79,6 +80,8 @@ export function SkipperDashboard() {
     setIsBoatModalOpen,
     boatModalMode,
     setBoatModalMode,
+    isDeleteBoatOpen,
+    setIsDeleteBoatOpen,
     openModal,
     openListingModalFromEvent,
   } = modals
@@ -193,6 +196,23 @@ export function SkipperDashboard() {
           if (created && boatFromCrew) router.push("/")
         }}
       />
+
+      {isDeleteBoatOpen && boat ? (
+        <DeleteBoatDialog
+          boat={boat}
+          onDeleted={(message) => {
+            setIsDeleteBoatOpen(false)
+            setBoat(null)
+            setHasBoat(false)
+            // Az előző hajó csapata, eseményei és hirdetései se maradjanak itt, ha rögtön újat vesz fel.
+            setListingsRefreshKey((key) => key + 1)
+            window.dispatchEvent(new Event("boats-updated"))
+            setActionError(null)
+            setActionNotice(message)
+          }}
+          onClose={() => setIsDeleteBoatOpen(false)}
+        />
+      ) : null}
 
       <ProfileDialogs data={data} feedback={feedback} team={team} profileDialog={profileDialog} user={user} />
       {isInviteModalOpen && boat?.id ? (

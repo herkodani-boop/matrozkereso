@@ -151,6 +151,10 @@ export const GROUPS: { id: string; title: string; questions: Question[] }[] = [
         answer: <>A <Link href="/profil#email-cim" className={link}>Profilom oldalon</Link>. A mostani és az új címedre is küldünk egy levelet, és a cím akkor változik meg, ha mindkettőben a gombra kattintottál. Ha a régi címedet már nem éred el, írj nekünk.</>,
       },
       {
+        question: "Hogyan törlöm a hajómat?",
+        answer: "A Hajóm oldalon, a hajó adatai alatt a Hajó törlése gombbal. A fiókod megmarad, és utána új hajót is felvehetsz. A közelgő eseményeid elmaradnak, a hirdetéseid lezárulnak, erről a csapat és a jelentkezők értesítést kapnak. Ha véletlenül törölted, írj nekünk.",
+      },
+      {
         question: "Hogyan törlöm a fiókomat?",
         answer: <>A <Link href="/profil" className={link}>Profilom oldal</Link> alján. A törlés végleges: a profilod, a hajód, az eseményeid és a jelentkezéseid is törlődnek.</>,
       },

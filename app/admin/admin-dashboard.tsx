@@ -358,14 +358,16 @@ function PlatformManagement({
     }
   }
 
-  async function handleUserRestore(row: AdminRow) {
+  async function handleRestore(row: AdminRow) {
     try {
       await mutate(
-        { category: "users", id: row.id, action: "restore" },
-        "A felhasználó és a törléskor vele együtt törölt adatai vissza lettek állítva.",
+        { category: activeArea, id: row.id, action: "restore" },
+        activeArea === "boats"
+          ? "A hajó, az eseményei és a hirdetései vissza lettek állítva. A lezárt hirdetések lezárva maradtak."
+          : "A felhasználó és a törléskor vele együtt törölt adatai vissza lettek állítva.",
       )
     } catch (mutationError) {
-      setError(mutationError instanceof Error ? mutationError.message : "A felhasználó visszaállítása nem sikerült.")
+      setError(mutationError instanceof Error ? mutationError.message : "A visszaállítás nem sikerült.")
     }
   }
 
@@ -693,12 +695,12 @@ function PlatformManagement({
                         ))}
                         {activeArea !== "reports" ? <td className="px-4 py-3">
                           <div className="flex justify-end gap-2">
-                            {activeArea === "users" && Boolean(row.is_deleted) && (
+                            {(activeArea === "users" || activeArea === "boats") && Boolean(row.is_deleted) && (
                               <Button
                                 type="button"
                                 variant="outline"
                                 size="sm"
-                                onClick={() => void handleUserRestore(row)}
+                                onClick={() => void handleRestore(row)}
                               >
                                 <RotateCcw className="size-4" aria-hidden="true" />
                                 <span>Visszaállítás</span>

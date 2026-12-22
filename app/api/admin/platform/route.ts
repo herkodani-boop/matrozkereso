@@ -747,6 +747,7 @@ async function handleMutation(request: NextRequest, operation: "update" | "actio
     if (category === "users") {
       return handleUserAction(body.id, body.action, result.access.userId, client)
     }
+    if (category === "boats" && body.action === "restore") return restoreBoat(body.id, client)
     if (body.action !== "delete") return errorResponse("Érvénytelen művelet.", 400)
 
     if (category === "boats") {
@@ -798,6 +799,20 @@ async function handleMutation(request: NextRequest, operation: "update" | "actio
   if (!data) return errorResponse("Az elem nem található, vagy már törölve lett.", 404)
 
   return NextResponse.json({ row: data })
+}
+
+const RESTORE_BOAT_ERRORS: Record<string, { message: string; status: number }> = {
+  "not-found": { message: "A hajó nem található, vagy már vissza lett állítva.", status: 404 },
+  "owner-deleted": { message: "A hajó kapitánya le van tiltva. Előbb a felhasználót állítsd vissza.", status: 409 },
+  "owner-has-boat": { message: "A kapitány közben új hajót vett fel, és egyszerre csak egy hajója lehet.", status: 409 },
+}
+
+async function restoreBoat(boatId: string, client: SupabaseClient) {
+  const { data, error } = await client.rpc("admin_restore_boat", { p_boat_id: boatId })
+  if (data === "ok") return NextResponse.json({ ok: true })
+  if (error) console.error("Admin hajó-visszaállítási hiba:", error)
+  const failure = RESTORE_BOAT_ERRORS[String(data)] ?? { message: "Nem sikerült visszaállítani a hajót.", status: 500 }
+  return errorResponse(failure.message, failure.status)
 }
 
 async function handleUserAction(

@@ -94,12 +94,15 @@ export function toEventUpdate(row: UpdateRow): EventUpdate {
 
 export const UPDATE_COLUMNS = "id, event_id, boat_id, boat_name, kind, snapshot, affected_ids, going_ids, created_at, urgent_sent_at"
 
-// Az eseményekhez tartozó hajók, csapatok és válaszok.
-export async function loadTeams(adminClient: SupabaseClient, rows: EventRow[], extraBoatIds: string[] = []) {
+// Az eseményekhez tartozó hajók, csapatok és válaszok. withDeleted: a most törölt hajó csapata is kell, hogy az
+// eseményei elmaradásáról levelet kapjon.
+export async function loadTeams(adminClient: SupabaseClient, rows: EventRow[], extraBoatIds: string[] = [], { withDeleted = false } = {}) {
   const boatIds = [...rows.map((row) => String(row.boat_id)), ...extraBoatIds]
   const [boats, members, attendees] = await Promise.all([
-    selectByIds<{ id: string; name: string | null; user_id: string }>(boatIds, (chunk, from, to) =>
-      adminClient.from("boats").select("id, name, user_id").in("id", chunk).eq("is_deleted", false).order("id").range(from, to)),
+    selectByIds<{ id: string; name: string | null; user_id: string }>(boatIds, (chunk, from, to) => {
+      const query = adminClient.from("boats").select("id, name, user_id").in("id", chunk).order("id").range(from, to)
+      return withDeleted ? query : query.eq("is_deleted", false)
+    }),
     selectByIds<{ boat_id: string; user_id: string | null; accepted_at: string | null }>(boatIds, (chunk, from, to) =>
       adminClient.from("boat_team_members").select("boat_id, user_id, accepted_at").in("boat_id", chunk).eq("status", "active").order("id").range(from, to)),
     selectByIds<{ event_id: string; user_id: string; status: string }>(rows.map((row) => String(row.id)), (chunk, from, to) =>

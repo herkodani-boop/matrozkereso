@@ -17,6 +17,7 @@ export function useModals() {
   const [nonce, setNonce] = useState(0)
   const [isBoatModalOpen, setIsBoatModalOpen] = useState(false)
   const [boatModalMode, setBoatModalMode] = useState<"create" | "edit">("create")
+  const [isDeleteBoatOpen, setIsDeleteBoatOpen] = useState(false)
 
   function openModal(
     view: "boat" | "listing",
@@ -59,6 +60,8 @@ export function useModals() {
     setIsBoatModalOpen,
     boatModalMode,
     setBoatModalMode,
+    isDeleteBoatOpen,
+    setIsDeleteBoatOpen,
     openModal,
     openListingModalFromEvent,
   }

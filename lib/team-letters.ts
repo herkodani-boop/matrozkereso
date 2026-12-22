@@ -96,7 +96,7 @@ export async function sendUrgentLetters(adminClient: SupabaseClient, boatId: str
 
   const todayKey = budapestDateKey()
   const rows = await loadUpcomingEvents(adminClient, todayKey, [boatId])
-  const { events, teams, answers } = await loadTeams(adminClient, rows, [boatId])
+  const { events, teams, answers } = await loadTeams(adminClient, rows, [boatId], { withDeleted: true })
   const team = teams.find((row) => row.boatId === boatId)
   const eventById = new Map<string, MailEvent>(events.map((event) => [event.id, event]))
   const updates = (data ?? []).map((row) => toEventUpdate(row as unknown as Parameters<typeof toEventUpdate>[0]))
@@ -174,7 +174,7 @@ export async function sendUrgentPushes(adminClient: SupabaseClient, boatId: stri
 
     const todayKey = budapestDateKey()
     const rows = await loadUpcomingEvents(adminClient, todayKey, [boatId])
-    const { events, teams, answers } = await loadTeams(adminClient, rows, [boatId])
+    const { events, teams, answers } = await loadTeams(adminClient, rows, [boatId], { withDeleted: true })
     const team = teams.find((row) => row.boatId === boatId)
     if (!team) return 0
     const eventById = new Map<string, MailEvent>(events.map((event) => [event.id, event]))

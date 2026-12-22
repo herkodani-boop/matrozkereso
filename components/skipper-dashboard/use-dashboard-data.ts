@@ -137,8 +137,12 @@ export function useDashboardData(user: ReturnType<typeof useAuth>["user"]) {
           setBoat(null)
           setHasBoat(false)
           setTeamMembers([])
+          setFormerMembers([])
           setListings([])
           setSelectedId("")
+          setEvents([])
+          setPastEventsTotal(0)
+          setPastEventsFetched(0)
         }
       } catch (error) {
         console.error("Hajó lekérdezési hiba:", error)
