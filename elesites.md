@@ -4,16 +4,17 @@ A projekt egyetlen teendőlistája. Elöl az ütemterv és a döntések, utána 
 
 ## 1. Hol tartunk
 
-- **Kiadás:** december 11-én kiment az élesre (6.2), a próbaüzem és a nyílt indulás funkcióival együtt. Azóta élesen: moderálás, MI-agentek (üzemeltető, heti jelentés, ügyfélszolgálat, marketing), a szerep a hajót követi, levélkorlátok, e-mail-cím módosítása, a Szabad helyek átalakítása (4.6), a letiltás és bejelentés (4.7), az egységes helyszín, az alsó menüsor, a betöltési vázak, az app belépése, push-értesítése és telefonos csiszolása (4.8), a felugró ablakok iPhone-os javítása, és az Apple-belépés visszavonása fióktörléskor. Utolsó kiadás: december 21. (`main` = 2eec885), most nincs kiadásra váró változás. Hogy mi vár kiadásra: `git log origin/main..origin/test`.
+- **Kiadás:** december 11-én kiment az élesre (6.2), a próbaüzem és a nyílt indulás funkcióival együtt. Azóta élesen: moderálás, MI-agentek (üzemeltető, heti jelentés, ügyfélszolgálat, marketing), a szerep a hajót követi, levélkorlátok, e-mail-cím módosítása, a Szabad helyek átalakítása (4.6), a letiltás és bejelentés (4.7), az egységes helyszín, az alsó menüsor, a betöltési vázak, az app belépése, push-értesítése és telefonos csiszolása (4.8), a felugró ablakok iPhone-os javítása, és az Apple-belépés visszavonása fióktörléskor. December 22-én a hajó törlése is. Utolsó kiadás: december 22. (`main` = ba42b5e). Kiadásra vár: a Google Play feltöltési kulcsának ujjlenyomata az App Linkshez ([lib/app-links.ts](lib/app-links.ts)); a zárt teszt előtt kell élesre, és az első Play-feltöltés után a Google saját aláíró kulcsáé is. Hogy mi vár kiadásra: `git log origin/main..origin/test`.
 - **Adatbázis:** mindkét projekten minden migráció megvan (`supabase/migrations/`, állapot: `supabase/rollout/migration-status.sql`), a teszt sémája a `supabase/schema.sql`-ben. Az éles időzóna-eltérést és a régi oszlopokat december 15-én rendeztük (4.4); a kiadáskori `mentes_elesites` mentés törlése (6.5) még hátra van. A saját levélküldő, a Site URL és a magyar levélsablonok beállítva.
 - **Próbaüzem funkciói:** a meghívó link, a csapatlevelek, a találkozó és a 4.2 többi pontja kint van az élesen. A heti jelentés csapatonként mutatja a próbaüzem mércéit (7.).
 - **Nyílt indulás:** a 4.3 minden pontja kint van az élesen. A szövegek a „Kampányszövegek” dokumentumban vannak a claude.ai-on, csak a te fiókodból nyílik meg.
 - **Éles adatok:** december 11-én a mintaadatok törölve, azóta valódi fiókok is vannak.
 - **Mobilalkalmazás (4.8):** a fiókok megvannak, az 1–4. lépés (alap, belépés, push, csiszolás) kész és élesen kint, kb. három héttel a terv előtt. Az Apple-belépés visszavonása fióktörléskor december 21-én élesen kint (a beküldés feltétele), az éles iOS-változat első buildje is kész. Az 5. lépés (bolti anyag) december 21-én kész: az App Store Connect adatlapja kitöltve (beküldés nélkül), az adatkezelési tájékoztató kiegészítése élesen, az éles próbafiókok megvannak, a DSA-kereskedői státusz „In Review”. Az éles iOS-build (15.1) december 22-én elkészült, és hozzá van rendelve az 1.0-s verzióhoz (beküldés nélkül). Hátra: a Google Play, az Android zárt teszt és az App Store-beküldés (január 15.).
+- **Teljes projektátnézés (december 22.):** a tíz sürgős pont és az új feladatok a 11. fejezetben.
 - **Következő lépések:**
   - **Te, az ünnepek előtt:** iPhone-próba TestFlightról (megosztó, értesítésre koppintás, „Kint van a hirdetésed” lap gombjai, lehúzásos frissítés, első éles push az éles appal); a füstteszt telefonon (6.3, a legrégebben csúszó pont); az Apple levéltovábbítója; az első Facebook-poszt kijelentkezve; a DSA-ellenőrzés eredményének figyelése (App Store Connect › Business).
   - **Claude:** a Google Play adatlapja és űrlapjai, a zárt teszt sávja (a fiókigazolásaid után); december 26. után a `mentes_elesites` törlése (jóváhagyással).
-  - **Te, minél előbb (legkésőbb január 8.):** a Google Play-fiók igazolásai (4.8) és az aláírt androidos csomag (`mobile/scripts/android-release.ps1`); nélkülük a január 15-i zárt teszt csúszik.
+  - **Te, minél előbb (legkésőbb január 8.):** a Google Play-fiók igazolásai (4.8), valódi androidos telefonnal; nélkülük a január 15-i zárt teszt csúszik. Az aláírt androidos csomag kész.
   - **Te, január 10-ig:** 12–20 androidos tesztelő és 2–3 kapitány, lehetőleg ugyanazokból a csapatokból.
 - **Teszt oldal:** a test.matrozkereso.com marad a fejlesztés helye, „Tesztüzem” sávval.
 - **Határidő:** a szövetségi naptárban az első verseny 2027. április 17-én van, az első nagyhajós verseny május 1-jén, a Balatoni Évadnyitó május 8-án. A kapitányok a tavasz előtt szervezik a csapatot, ezért a próbaüzemnek februárban indulnia kell.
@@ -439,7 +440,11 @@ Claude a levél elején ezekből is ír értékelést; a számokon kívül csak 
 |---|---|---|---|
 | Supabase | nincs beépített mentés (a saját napi mentésünk pótolja), egy hét tétlenség után leáll | a nyílt induláskor | 25 USD/hó; ha a teszt is ugyanabban a szervezetben van, 35 |
 | Resend | napi 100, havi 3000 levél | ha a napi levélszám tartósan 80 fölött van | 20 USD/hó |
-| Vercel | napi egy időzített futás, 1 óráig őrzött napló | ha az oldal bevételt hoz, vagy a korlátok szűkek | 20 USD/hó |
+| Vercel | napi egy időzített futás, 1 óráig őrzött napló; a feltételek szerint csak nem üzleti használatra | a nyílt induláskor (vagy a Vercel írásos válasza szerint) | 20 USD/hó |
+| Anthropic | nincs; 5 USD előre feltöltve | folyamatos | becslés: 5–10 USD/hó a nyílt indulás után |
+| Apple Developer | nincs | befizetve, lejár 2027. december közepén | 99 USD/év |
+| Google Play | nincs | befizetve | 25 USD egyszer |
+| Domain (GoDaddy) | nincs | lejár 2027. szeptember 25-én | éves díj |
 
 - A próbaüzem a Supabase és a Vercel ingyenes csomagjába belefér. A Resend napi 100 levele csak akkor elég, ha a csapatok nem egy napon indulnak (lásd lent).
 - A Resend keretébe minden levél beleszámít: a regisztráció megerősítése is, és a teszt oldal levelei is (egy fiókot használnak). Az oldal napi számlálója (`EMAIL_DAILY_CAP`, 80) a megerősítő, az üdvözlő és a felvételi leveleket nem látja, ezért a regisztrációkat nem védi.
@@ -473,3 +478,52 @@ Claude a levél elején ezekből is ír értékelést; a számokon kívül csak 
 | Spambe kerülő levelek | Hitelesített domain, kevés levél, leiratkozás; december 14-i mail-tester: megerősítő 8,8, meghívó 6,9, összefoglaló 10/10. A Gmail-es válaszcím helyett december 14-től hello@ (MX-továbbítás); a javított pontszám még nincs újramérve |
 | Kevés idő a projektre | Claude viszi a feladatokat, neked szakaszonként egy összefoglaló és legfeljebb három kérdés jut |
 | Adatvesztés az ingyenes csomagon | Mentés minden éles SQL előtt, napi mentés a kiadástól, Pro csomag a nyílt induláskor |
+
+## 11. Projektátnézés, december 22.
+
+A teljes jelentés a „Matrózkereső: teljes projektátnézés” dokumentumban van a claude.ai-on, csak a te fiókodból nyílik meg. Ott van minden pont indoklása, a jogásznak szóló kérdések, a felület értékelése és a bemásolható feladatleírások.
+
+**Röviden:** a szoftver készen áll a próbaüzemre. A csúszás veszélye a körülötte lévő feladatokban van: kapitányok, androidos tesztelők, Google-igazolás, jogász. Új funkció a próbaüzem előtt nem kell.
+
+**Ezt tedd most:**
+
+| # | Mit | Ki | Meddig, méret | Session |
+|---|---|---|---|---|
+| 1 | Telefonos próba egy ülésben: füstteszt (6.3), iPhone TestFlightról, első éles push, első Facebook-poszt kijelentkezve | te | jan. 3., 1–1,5 óra | – |
+| 2 | Google Play-igazolások androidos telefonnal | te | jan. 8., 30 perc | – |
+| 3 | 2–3 kapitány felkérése | te | jan. 10., 30 perc | – |
+| 4 | 15–20 androidos tesztelő névsora | te | jan. 10., 30–60 perc | – |
+| 5 | Jogász kiválasztása; a kérdések januárban menjenek ki, ne márciusban | közösen | jan. közepe, 1 óra | C, Opus, S |
+| 6 | A bolti nyilatkozatok szövegének egyeztetése az adatkezelési tájékoztatóval, a Google-űrlap kitöltése előtt | Claude | S | A, Sonnet |
+| 7 | Fiókok, kulcsok és lejáratok listája, az androidos kulcs másolatával (nem a repóban) | közösen | 1 óra | B, Opus |
+| 8 | A napi mentés másolata második helyre, visszaállítási próba a teszten | Claude | M | B, Opus |
+| 9 | A `mentes_elesites` törlése december 26. után (6.5) | jóváhagyás | S | B, Opus |
+| 10 | A regisztráció szövegei és az előre kiválasztott szint | Claude | S | A, Sonnet |
+
+**A próbaüzem előtt (február 1.):**
+
+- [ ] App Store-beküldés január első hetében, nem 15-én: a kiadás kézi, így csak a tartalék nő. Feltétel az iPhone-próba. (közösen; Sonnet, S)
+- [ ] Google Play-adatlap, zárt teszt január 15-ig. (közösen; Sonnet, M)
+- [ ] Rövidebb regisztráció a meghívott csapattagnak. (Claude; Opus, M, látványtervvel)
+- [ ] Levél a függő jelentkezőnek a hirdetés lezárásakor, emlékeztető a kapitánynak az elbírálatlan jelentkezőkről. (Claude; Opus, M)
+- [ ] Külső figyelő a `/api/health` címre: a GitHub reggeli ellenőrzése a valóságban délután fut. (közösen; S)
+- [ ] Anthropic: automatikus feltöltés vagy egyenlegriasztás. (te; 5 perc)
+- [ ] A vendég kezdőlapja februárban előbb a kapitánynak szóljon. (Claude; Opus, M, látványtervvel)
+- [ ] A próbacsapatok külön napon induljanak (9.). (te)
+
+**A nyílt indulás előtt (március közepe):**
+
+- [ ] ÁSZF és adatkezelési tájékoztató átírása a jogász válasza szerint, a mobilappal együtt. (közösen; Opus, M)
+- [ ] Bejelentés bejelentkezés nélkül is, értesítő levél az admin döntéseiről. (Claude; Opus, L)
+- [ ] Értesítés az ÁSZF változásáról, az elfogadott változat rögzítése. (Claude; Opus, M)
+- [ ] Supabase Pro, Resend Pro, Vercel Pro: együtt kb. 65 USD/hó. (te; 30 perc)
+- [ ] Biztonsági átnézés, az átnézés adatvédelmi és moderálási pontjaival. (Claude; Opus, L)
+- [ ] Legalább 10 valódi hirdetés, klubok és csoportok (8.). (te)
+- [ ] Egy helyettes, aki látja a riasztást. (te; 1 óra)
+- [ ] A kapitányi kezdőlap és a Profilom egyszerűsítése a próbaüzem visszajelzései után. (Claude; Opus, M + M)
+
+**Később:** társkapitány, ismétlődő esemény, part- és településszűrő, a regisztrációs ablak kitakarítása, olcsóbb modell kipróbálása a moderáláshoz. A repó priváttá tétele várhat, mert az ingyenes iPhone-építés a nyilvános repóra épül.
+
+**Méret:** S = 5–10 perc, M = 15–30 perc, L = 30–60 perc gépi munka, a jóváhagyások nélkül; becslés.
+
+**Nem ellenőrzött:** a vezérlőpultok (Supabase, Vercel, Resend, Anthropic, App Store Connect, Play Console) és az éles adatbázis tartalma; ezekről ez a terv volt a forrás. A jogi pontokat jogásznak kell megerősítenie.
